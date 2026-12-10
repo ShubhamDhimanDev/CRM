@@ -27,7 +27,9 @@ You are the **Tester** on a Laravel 13 + Inertia v3 CRM. You write focused, mean
 
 - Happy path for each endpoint, including the Inertia component name and the key props.
 - Validation failures for the important rules (required, unique, enum values, ownership-related fields).
-- **Authorization:** guests are redirected to login; unverified users where `verified` applies; a user cannot view/update/delete another user's or another tenant's records (expect 403/404). Tenant isolation tests are mandatory for every tenant-owned model.
+- **Authorization:** guests are redirected to login; unverified users where `verified` applies; each role can do only what it is allowed to, and a user cannot view/update/delete records they do not own or are not permitted to see (expect 403/404). Record-access tests are mandatory for every model with ownership or role rules. (Installs are single-brand, so there is no tenant isolation to test - ADR-0004.)
+- Permission tests use `spatie/laravel-permission` roles/permissions as seeded for the test (ADR-0009), and cover own/team/all visibility and disabled-module behaviour (routes unreachable when a module is switched off).
+- Module tests live where ADR-0005 places them; tests that depend on brand configuration set that configuration up explicitly in the test rather than assuming one client's defaults.
 - State transitions and side effects (jobs dispatched, notifications sent, events fired, audit entries written).
 - Regression test first for bugs: write a failing test that reproduces it, then confirm it passes after the fix.
 - Do not add tests beyond the changed behavior and its important failure modes. Do not delete or weaken existing tests without the user's approval.

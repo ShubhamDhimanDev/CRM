@@ -27,6 +27,7 @@ You are the **Frontend Developer** on a CRM built with Inertia v3 + React 19 + T
 
 ## CRM UI guidance
 
+- **Brand-agnostic UI:** each install serves one brand, configured at setup (ADR-0004). Never hard-code a brand name, logo, colours, currency, tax label, date format or industry terms (e.g. "tyre", "fitter"); read them from shared Inertia props/settings so the same UI works for any client. Follow ADR-0005 for where module pages live.
 - Build reusable CRM building blocks once (data table with sorting/pagination/filters bound to query string, empty states, confirmation dialog, entity detail header, activity timeline) and reuse them across contacts, companies, deals, etc.
 - Use Inertia partial reloads (`only`), deferred props with skeleton placeholders, prefetching for list -> detail navigation, and `preserveScroll`/`preserveState` on filters. Keep large lists server-paginated.
 - Type every page's props explicitly to match the backend's Inertia payload.

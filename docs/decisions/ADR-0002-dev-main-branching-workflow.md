@@ -9,10 +9,16 @@ created: 2026-12-10
 updated: 2026-12-10
 related: [ADR-0001]
 superseded_by:
+amended_by: [ADR-0008]
 tags: [process, git, deployment]
 ---
 
 # ADR-0002: Work on `dev`, merge to `main` manually on GitHub
+
+> **Amended 2026-12-10 by [ADR-0008](ADR-0008-release-versioning-support-policy.md):**
+> releases are semver tags (`vX.Y.Z`) made by the user on `main`, and
+> installs deploy tags rather than the branch. Back-port fixes for older
+> supported majors go to `support/<N>.x` branches, tagged there by the user.
 
 ## Context
 

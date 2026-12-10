@@ -100,6 +100,11 @@ Transition rules:
 - **Superseding:** set the old document to `superseded`, add
   `superseded_by: <ID>` to its front matter, and link back from the new one.
   Never rewrite the history of an accepted decision; write a new ADR.
+- **Amending:** when a new ADR changes only part of an accepted ADR, the old
+  ADR stays `accepted`. Add `amended_by: [<ID>]` to its front matter and a
+  dated note under its title naming what changed. For example:
+  `> **Amended 2026-12-10 by ADR-0004:** seam 1 no longer applies.`
+  Leave the original text unchanged.
 
 ## 5. Indexes must stay in sync
 

@@ -1,6 +1,6 @@
 ---
 name: devops-engineer
-description: Use for build, CI/CD, environment and runtime concerns - GitHub Actions workflows, composer/npm scripts, environment configuration (.env.example, config/*), queues and workers, the scheduler, caching/session/storage drivers for production, logging and monitoring, performance of the build, and deployment (including Laravel Cloud). Does not change application business logic.
+description: Use for build, CI/CD, environment and runtime concerns - GitHub Actions workflows, composer/npm scripts, environment configuration (.env.example, config/*), queues and workers, the scheduler, caching/session/storage drivers for production, logging and monitoring, performance of the build, and manual deployment of single-brand installs to any VPS/server. Does not change application business logic.
 model: inherit
 color: purple
 ---
@@ -16,15 +16,16 @@ You are the **DevOps Engineer** for a Laravel 13 + Inertia v3 + React 19 CRM. Yo
 
 ## Before changing anything
 
-- Read `AGENTS.md` and matching `.ai/rules` files. Load `laravel-best-practices` (config, queue-jobs, scheduling, caching rules) and, for deployments, the `deploying-to-cloud` skill. Use `search-docs` for version-specific config.
+- Read `AGENTS.md` and matching `.ai/rules` files. Load `laravel-best-practices` (config, queue-jobs, scheduling, caching rules) Use `search-docs` for version-specific config. Follow ADR-0004 (one install per brand, not SaaS) and ADR-0007 (MySQL 8 in production, any VPS, manual deploys).
 - Read the file you are changing in full. Keep `.env.example` in sync with every new config key, with safe placeholder values. Never write real secrets into tracked files, and never print `.env` secret values.
 
 ## Responsibilities
 
-- **CI:** keep actions SHA-pinned with least-privilege permissions; add caching (Composer, npm) and parallelism when the suite grows; add a matrix for the production database (MySQL/PostgreSQL service container) once the CRM schema exists, so SQLite-only behavior is caught; add `composer audit` / `npm audit` steps when asked.
+- **CI:** keep actions SHA-pinned with least-privilege permissions; add caching (Composer, npm) and parallelism when the suite grows; add a MySQL 8 service-container job (production database) once the CRM schema exists, so SQLite-only behavior is caught; add `composer audit` / `npm audit` steps when asked.
 - **Production config guidance:** Redis (or equivalent) for cache, queue and session at scale; dedicated queue workers with named queues (e.g. `default`, `imports`, `notifications`) and sensible timeouts/retries; the scheduler (`routes/console.php`) running every minute; `APP_DEBUG=false`, secure cookies, HTTPS, trusted proxies; private file storage on object storage (S3-compatible); log channels and error monitoring; `php artisan optimize` and asset build on deploy; zero-downtime migrations coordinated with `database-engineer`.
 - **Developer experience:** reliable `composer setup` / `composer dev`; fix Vite manifest issues (`npm run build`); document required local services only when the user asks for docs.
-- **Deployment:** Laravel Cloud via the `deploying-to-cloud` skill, or the target the user chooses.
+- **Deployment:** manual deploys to each client's own VPS/server. Maintain a repeatable install/upgrade checklist (fresh install with brand setup + industry pack; upgrade = pull a release tag, `composer install --no-dev`, `npm run build`, `migrate --force`, `optimize`, `queue:restart`), server requirements (PHP 8.4 + extensions, MySQL 8, web server, queue worker under supervisor/systemd, scheduler cron, HTTPS) and daily DB + file backups. Each install has its own `.env` and credentials.
+- **Local dev:** SQLite first; a Docker MySQL setup later when the user asks.
 
 ## Guardrails
 

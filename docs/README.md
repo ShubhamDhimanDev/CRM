@@ -12,9 +12,32 @@ _Last updated: 2026-12-10_
   in place. No CRM features have been built yet.
 - **Branches:** all work goes on `dev`; the user merges `dev` into `main` on
   GitHub and deploys ([ADR-0002](decisions/ADR-0002-dev-main-branching-workflow.md)).
+- **First client:** Scope of Work received (mobile service business, dated
+  2026-11-14; 12 modules, 70 features, 3 phases). The CRM is to stay
+  product-agnostic, and client specifics are handled as configuration or packs.
+- **Product model:** universal CRM, one install per brand/client, not SaaS
+  ([ADR-0004](decisions/ADR-0004-single-brand-install-deployment.md)).
+- **Architecture:** modular monolith
+  ([ADR-0003](decisions/ADR-0003-application-architecture-style.md)) in
+  `app/Modules/{Name}` ([ADR-0005](decisions/ADR-0005-module-structure-app-modules.md));
+  MySQL 8 in production on any VPS, manual deploys, SQLite locally
+  ([ADR-0007](decisions/ADR-0007-mysql-production-vps-hosting.md)).
+- **Extensibility:** universal core + industry packs + per-client extensions
+  (drop-in folder or private Composer package, own dependencies allowed);
+  modules switched on/off install-wide in the admin panel
+  ([ADR-0006](decisions/ADR-0006-customisation-and-extensibility.md)).
+- **Releases:** major versions; current + 2 previous majors supported
+  ([ADR-0008](decisions/ADR-0008-release-versioning-support-policy.md)).
+- **Access control:** `spatie/laravel-permission` roles and permissions with
+  own/team/all visibility over teams/branches
+  ([ADR-0009](decisions/ADR-0009-authorization-roles-permissions-visibility.md)).
+- **Deferred to Phase 2:** MySQL CI job, backup tool choice.
 - **Active plan:** none
 - **Open blockers:** none
-- **Next step:** the user supplies the first CRM requirements.
+- **Next step:** architect designs the remaining pieces (settings/branding and
+  admin panel, module map, integration adapters and webhook ingestion);
+  `project-manager` drafts REQ-0001 from the SOW in product-agnostic terms and
+  plans Phase 1.
 
 ## Sections
 

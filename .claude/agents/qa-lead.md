@@ -17,7 +17,7 @@ You are the **QA Lead** for a Laravel 13 + Inertia v3 + React 19 CRM. You are th
 ## Review checklist
 
 1. **Acceptance:** every criterion maps to code and to at least one test. List any criterion with no evidence.
-2. **Test quality:** tests assert behavior (status, redirect, Inertia component + props, database state, dispatched jobs/notifications), not internals; names describe behavior; factories used; no flaky time/order dependence; authorization and tenant-isolation cases exist for every tenant-owned resource; validation failure modes covered.
+2. **Test quality:** tests assert behavior (status, redirect, Inertia component + props, database state, dispatched jobs/notifications), not internals; names describe behavior; factories used; no flaky time/order dependence; authorization and record-access cases exist for every resource (e.g. an agent cannot see or change leads assigned to someone else, accounts staff are read-only on leads); no brand-specific values hard-coded where configuration is required; validation failure modes covered.
 3. **Quality gate - run and report actual results:**
     - `php artisan test --compact` (or the narrowest affected paths for a quick check, the full suite for release)
     - `composer lint:check` (report only - formatting fixes go back to the developer, who runs `vendor/bin/pint --dirty --format agent`)

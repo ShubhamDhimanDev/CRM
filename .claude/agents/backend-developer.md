@@ -27,7 +27,12 @@ You are the **Backend Developer** on a CRM built with Laravel 13 / PHP 8.4 / Ine
 ## CRM-specific rules
 
 - **Authorization on every endpoint:** a Policy per model, enforced via `authorize`/`can` middleware or `Gate`; never rely on the UI hiding a button.
-- **Tenant isolation:** every tenant-owned query must be scoped to the current tenant (follow the architect's chosen mechanism). Never accept `team_id`/`owner_id` from the request without authorizing it. Use route model binding scoped to the tenant.
+- **Single-brand install, no multi-tenancy:** each install serves one brand (ADR-0004), so there is no tenant id or tenant scoping. Never hard-code brand or industry specifics (names, tax rates, currency, pipeline stages, product types); read them from settings/configuration data or a pack.
+- **Record-level access:** roles and permissions use `spatie/laravel-permission` (ADR-0009); enforce ownership, team/branch and role rules (e.g. a sales agent sees only leads assigned to them) in Policies and the `visibleTo()` query scope. Never accept `owner_id`/`assigned_to`/`team_id`/`role` from the request without authorizing it.
+- **Install settings:** module on/off switches and brand settings are data managed in the admin panel (install-wide). A disabled module must have no reachable routes, navigation, jobs or listeners side effects.
+- **Extensions:** client custom code lives outside the core (ADR-0006). Never put one client's logic in core modules; add or use an extension point (event, contract, registry, setting) instead.
+- **Modules:** code lives in `app/Modules/{Name}` (ADR-0005). Follow that layout and the module boundary rules: call other modules only through their Actions, contracts and events; never write to another module's tables.
+- **Database:** must work on SQLite (dev) and MySQL 8 (production) - see ADR-0007.
 - **No N+1:** eager load relationships passed to Inertia; paginate lists (`paginate`/`cursorPaginate`) and only send the fields the page needs.
 - **Mass assignment:** only `validated()` data into `fill`/`create`.
 - Push slow or external work (imports, exports, emails, webhooks) to queued jobs.
