@@ -6,10 +6,10 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
-- **Phase:** Setup. The agent team, documentation system and git repo are
-  in place. No CRM features have been built yet.
+- **Phase:** M0 (foundations) build. The Platform module skeleton and the
+  module architecture tests are done; no CRM features have been built yet.
 - **Branches:** all work goes on `dev`; the user merges `dev` into `main` on
   GitHub and deploys ([ADR-0002](decisions/ADR-0002-dev-main-branching-workflow.md)).
 - **First client:** Scope of Work received (mobile service business, dated
@@ -70,16 +70,21 @@ _Last updated: 2026-12-10_
 - **M0 design gates complete (2026-12-11):** TASK-0001 to TASK-0011 and
   TASK-0012 (package approvals) are `done`; every design schema was reviewed
   by `database-engineer`.
-- **Ready to start (`todo`):** TASK-0013 (platform module scaffold and
-  architecture tests, the first code task; every other M0 build task depends
-  on it) and TASK-0039 (queues, scheduler and operations, `devops-engineer`).
+- **Done (2026-12-11):** TASK-0013 (Platform module scaffold, listener
+  discovery in modules, architecture tests for DES-0001 rules 1-6), QA
+  [REV-0001](reviews/REV-0001-task-0013-platform-module-scaffold.md) GO WITH
+  FOLLOW-UPS.
+- **Ready to start (`todo`):** TASK-0014 (Platform foundation migrations,
+  `database-engineer`) and TASK-0039 (queues, scheduler and operations,
+  `devops-engineer`).
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in
   settings: deal won, draft), PayPal needed, 2FA per role, SOW changes C1-C6.
 - **Server extensions:** `composer.json` requires `ext-bcmath` and `ext-intl`
   (approved 2026-12-11); every install server needs both.
-- **Next step:** start building M0 with TASK-0013 (`backend-developer`), and
-  TASK-0039 in parallel.
+- **Next step:** TASK-0014 and TASK-0039 in parallel; `project-manager` turns
+  REV-0001 follow-ups into tasks, and `software-architect` decides the
+  rule-4 shared-kernel list and module seeding.
 
 ## Sections
 

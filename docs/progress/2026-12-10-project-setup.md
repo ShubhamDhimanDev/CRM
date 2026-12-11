@@ -5,7 +5,7 @@ type: log
 status: final
 owner: main-session
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-11
 related: [ADR-0001, ADR-0002, ADR-0003]
 tags: [setup]
 ---
@@ -140,57 +140,76 @@ indexes. No CRM features exist yet.
   contract). Amendment notes written in DES-0002, DES-0007 and DES-0008.
   TASK-0009 `done`: all M0 design gates (TASK-0001 to TASK-0011) are complete.
   No further tasks unblocked; all M0 build tasks chain from TASK-0013.
+- (2026-12-11) `backend-developer` built TASK-0013: the Platform module
+  skeleton (`PlatformModule`, `ModuleDefinition` contract, `DependencyKind`
+  enum, `PlatformServiceProvider` registered first among module providers),
+  listener discovery in `app/Modules/*/Listeners`, and architecture tests for
+  DES-0001 rules 1-6 driven by each module's definition class. Each rule was
+  shown to fail with temporary fixture modules, since removed. The run was
+  interrupted twice (network error, usage limit) and resumed from disk. The
+  main session reran the gate: 66 tests pass, Larastan 0 errors,
+  `composer ci:check` passes. TASK-0013 `in-review`.
+- (2026-12-11) `qa-lead` reviewed TASK-0013 in REV-0001: GO WITH FOLLOW-UPS,
+  six Minor findings, every rule shown to fail on a real violation. The main
+  session fixed finding 1 (rules 2-3 no longer exempt a module's definition
+  class) and proved it with a fixture. TASK-0013 `done`; TASK-0014 unblocked
+  to `todo`. Committed on `dev`.
 
 ## Status changes
 
-| ID                       | From      | To                                   |
-| ------------------------ | --------- | ------------------------------------ |
-| ADR-0001                 | -         | accepted                             |
-| ADR-0002                 | -         | accepted                             |
-| ADR-0003                 | -         | proposed                             |
-| ADR-0003                 | proposed  | accepted                             |
-| ADR-0004                 | -         | accepted                             |
-| ADR-0005                 | -         | accepted                             |
-| ADR-0006                 | -         | proposed                             |
-| ADR-0007                 | -         | accepted                             |
-| ADR-0006                 | proposed  | accepted                             |
-| ADR-0008                 | -         | accepted                             |
-| ADR-0009                 | -         | accepted                             |
-| REQ-0001                 | -         | draft                                |
-| PLAN-0001                | -         | draft                                |
-| REQ-0001                 | draft     | approved                             |
-| PLAN-0001                | draft     | approved                             |
-| TASK-0001..0045          | -         | created (1 todo, 1 done, 43 backlog) |
-| TASK-0001                | todo      | in-review                            |
-| DES-0001                 | -         | draft                                |
-| DES-0001                 | draft     | approved                             |
-| TASK-0001                | in-review | done                                 |
-| TASK-0002/0003/0004/0013 | backlog   | todo                                 |
-| TASK-0002/0003/0004      | todo      | in-review                            |
-| DES-0002/0003/0004       | -         | draft                                |
-| DES-0002/0003/0004       | draft     | approved                             |
-| TASK-0002/0004           | in-review | done                                 |
-| TASK-0003                | in-review | done                                 |
-| TASK-0005/0006           | backlog   | todo                                 |
-| TASK-0005/0006           | todo      | in-review                            |
-| DES-0005/0006            | -         | draft                                |
-| DES-0005/0006            | draft     | approved                             |
-| TASK-0005/0006           | in-review | done                                 |
-| TASK-0007/0010           | backlog   | todo                                 |
-| TASK-0007/0010           | todo      | in-review                            |
-| DES-0007/0008            | -         | draft                                |
-| DES-0007/0008            | draft     | approved                             |
-| TASK-0007/0010           | in-review | done                                 |
-| TASK-0008/0011/0039      | backlog   | todo                                 |
-| TASK-0008/0011           | todo      | in-review                            |
-| DES-0009/0010            | -         | draft                                |
-| DES-0009/0010            | draft     | approved                             |
-| TASK-0008/0011           | in-review | done                                 |
-| TASK-0009                | backlog   | todo                                 |
-| TASK-0009                | todo      | in-review                            |
-| DES-0011                 | -         | draft                                |
-| DES-0011                 | draft     | approved                             |
-| TASK-0009                | in-review | done                                 |
+| ID                       | From        | To                                   |
+| ------------------------ | ----------- | ------------------------------------ |
+| ADR-0001                 | -           | accepted                             |
+| ADR-0002                 | -           | accepted                             |
+| ADR-0003                 | -           | proposed                             |
+| ADR-0003                 | proposed    | accepted                             |
+| ADR-0004                 | -           | accepted                             |
+| ADR-0005                 | -           | accepted                             |
+| ADR-0006                 | -           | proposed                             |
+| ADR-0007                 | -           | accepted                             |
+| ADR-0006                 | proposed    | accepted                             |
+| ADR-0008                 | -           | accepted                             |
+| ADR-0009                 | -           | accepted                             |
+| REQ-0001                 | -           | draft                                |
+| PLAN-0001                | -           | draft                                |
+| REQ-0001                 | draft       | approved                             |
+| PLAN-0001                | draft       | approved                             |
+| TASK-0001..0045          | -           | created (1 todo, 1 done, 43 backlog) |
+| TASK-0001                | todo        | in-review                            |
+| DES-0001                 | -           | draft                                |
+| DES-0001                 | draft       | approved                             |
+| TASK-0001                | in-review   | done                                 |
+| TASK-0002/0003/0004/0013 | backlog     | todo                                 |
+| TASK-0002/0003/0004      | todo        | in-review                            |
+| DES-0002/0003/0004       | -           | draft                                |
+| DES-0002/0003/0004       | draft       | approved                             |
+| TASK-0002/0004           | in-review   | done                                 |
+| TASK-0003                | in-review   | done                                 |
+| TASK-0005/0006           | backlog     | todo                                 |
+| TASK-0005/0006           | todo        | in-review                            |
+| DES-0005/0006            | -           | draft                                |
+| DES-0005/0006            | draft       | approved                             |
+| TASK-0005/0006           | in-review   | done                                 |
+| TASK-0007/0010           | backlog     | todo                                 |
+| TASK-0007/0010           | todo        | in-review                            |
+| DES-0007/0008            | -           | draft                                |
+| DES-0007/0008            | draft       | approved                             |
+| TASK-0007/0010           | in-review   | done                                 |
+| TASK-0008/0011/0039      | backlog     | todo                                 |
+| TASK-0008/0011           | todo        | in-review                            |
+| DES-0009/0010            | -           | draft                                |
+| DES-0009/0010            | draft       | approved                             |
+| TASK-0008/0011           | in-review   | done                                 |
+| TASK-0009                | backlog     | todo                                 |
+| TASK-0009                | todo        | in-review                            |
+| DES-0011                 | -           | draft                                |
+| DES-0011                 | draft       | approved                             |
+| TASK-0009                | in-review   | done                                 |
+| TASK-0013                | todo        | in-progress                          |
+| TASK-0013                | in-progress | in-review                            |
+| REV-0001                 | -           | open (GO WITH FOLLOW-UPS)            |
+| TASK-0013                | in-review   | done                                 |
+| TASK-0014                | backlog     | todo                                 |
 
 ## Decisions made
 
@@ -223,10 +242,15 @@ indexes. No CRM features exist yet.
 
 - Open questions for the user: release cadence for majors; whether client
   contracts state that the vendor owns extension code and licenses it.
-- Start building M0: TASK-0013 (platform module scaffold and architecture
-  tests, `backend-developer`) and TASK-0039 (queues, scheduler, operations,
-  `devops-engineer`).- User decides whether to add `ext-bcmath` and `ext-intl` to composer.json
-  (dependency change).
+- Start TASK-0014 (Platform foundation migrations, `database-engineer`) and
+  TASK-0039 (queues, scheduler, operations, `devops-engineer`).
+- `project-manager`: turn REV-0001 findings into tasks: behavioural test for
+  listener discovery (4), a route test with the first Platform route (5),
+  move global test helpers into `ModuleBoundaries` (6).
+- Architect to decide, from TASK-0013: whether `App\Console` and
+  `App\Listeners` join the shared-kernel list for rule 4; how the root
+  `DatabaseSeeder` may call module seeders (internal under rule 1); and when
+  the boundary rules cover client extensions (ADR-0006).
 - Optional later minor release: country presets for `crm:install`.
 - Client signs off C1-C6.
 - Confirm the web-push package (`minishlink/web-push` assumed) before TASK-0036.

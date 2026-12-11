@@ -27,16 +27,15 @@ each milestone starts.
 
 ## To do
 
-| ID                                                            | Title                                                         | Owner             | Priority | Plan                                                | Updated    |
-| ------------------------------------------------------------- | ------------------------------------------------------------- | ----------------- | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0039](TASK-0039-queues-scheduler-operations.md)         | Set up named queues and the scheduler for dev and servers     | devops-engineer   | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
-| [TASK-0013](TASK-0013-scaffold-platform-module-arch-tests.md) | Scaffold the Platform module and the first architecture tests | backend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
+| ID                                                       | Title                                                     | Owner             | Priority | Plan                                                | Updated    |
+| -------------------------------------------------------- | --------------------------------------------------------- | ----------------- | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0014](TASK-0014-platform-foundation-migrations.md) | Create the Platform foundation migrations                 | database-engineer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-11 |
+| [TASK-0039](TASK-0039-queues-scheduler-operations.md)    | Set up named queues and the scheduler for dev and servers | devops-engineer   | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
 
 ## Backlog
 
 | ID                                                            | Title                                                                     | Owner              | Priority | Plan                                                | Updated    |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0014](TASK-0014-platform-foundation-migrations.md)      | Create the Platform foundation migrations                                 | database-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
 | [TASK-0015](TASK-0015-audit-log-writer.md)                    | Build the append-only audit log writer                                    | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
 | [TASK-0016](TASK-0016-settings-service-brand-settings.md)     | Build the settings service with brand, locale, tax and numbering settings | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
 | [TASK-0017](TASK-0017-install-permissions-registry.md)        | Install spatie/laravel-permission and build the permission registry       | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
@@ -72,6 +71,7 @@ each milestone starts.
 
 | ID                                                                   | Title                                                                         | Owner              | Priority | Plan                                                | Updated    |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0013](TASK-0013-scaffold-platform-module-arch-tests.md)        | Scaffold the Platform module and the first architecture tests                 | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-11 |
 | [TASK-0009](TASK-0009-design-invoices-payments-gateways.md)          | Design invoices, payments and the multi-gateway contract                      | software-architect | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
 | [TASK-0008](TASK-0008-design-catalogue-quotes-tax-numbering.md)      | Design the catalogue, quotes, money, tax and numbering                        | software-architect | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
 | [TASK-0011](TASK-0011-design-scheduling-bookings.md)                 | Design scheduling: technicians, booking windows and bookings                  | software-architect | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |

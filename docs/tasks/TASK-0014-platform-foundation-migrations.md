@@ -2,14 +2,14 @@
 id: TASK-0014
 title: Create the Platform foundation migrations
 type: task
-status: backlog
+status: todo
 owner: database-engineer
 priority: high
 plan: PLAN-0001
 plan_rows: [12]
 depends_on: [TASK-0002, TASK-0003, TASK-0006, TASK-0013]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-11
 related: [REQ-0001, ADR-0007, ADR-0009]
 tags: [m0, platform, migrations, schema]
 ---
@@ -49,6 +49,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-11 - main session - unblocked: TASK-0013 done (TASK-0002/0003/0006 already done); moved to `todo`.
 
 ## Outcome
 
