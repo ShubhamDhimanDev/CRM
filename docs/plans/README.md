@@ -6,4 +6,4 @@ risks. Written by `project-manager`; approved by the user. Template:
 
 | ID                                         | Title                                                                         | Status   | Requirement                                                    | Tasks done                     | Updated    |
 | ------------------------------------------ | ----------------------------------------------------------------------------- | -------- | -------------------------------------------------------------- | ------------------------------ | ---------- |
-| [PLAN-0001](PLAN-0001-phase-1-delivery.md) | Phase 1 delivery - platform foundations and lead-to-cash core (release 1.0.0) | approved | [REQ-0001](../requirements/REQ-0001-universal-crm-baseline.md) | 15 / 45 (M0 design gates done) | 2026-12-11 |
+| [PLAN-0001](PLAN-0001-phase-1-delivery.md) | Phase 1 delivery - platform foundations and lead-to-cash core (release 1.0.0) | approved | [REQ-0001](../requirements/REQ-0001-universal-crm-baseline.md) | 16 / 45 (M0 design gates done) | 2026-12-11 |

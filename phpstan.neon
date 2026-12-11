@@ -11,3 +11,10 @@ parameters:
         - routes/
 
     level: 7
+
+    ignoreErrors:
+        # TASK-0015: no model uses the audit trait yet, so PHPStan cannot analyse it.
+        # Remove this entry when the first audited model lands (PHPStan reports it as unmatched then).
+        -
+            identifier: trait.unused
+            path: app/Modules/Platform/Contracts/Concerns/RecordsAudit.php

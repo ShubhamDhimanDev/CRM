@@ -83,14 +83,20 @@ _Last updated: 2026-12-11_
 - **Release condition:** the Platform migrations must pass `migrate:fresh`,
   rollback and re-migrate on MySQL 8 before the first staging or production
   deploy (TASK-0040); the queue setup is verified on a server there too.
-- **Ready to start (`todo`):** TASK-0015 (append-only audit log writer,
-  `backend-developer`).
+- **Done (2026-12-11):** TASK-0015 (append-only audit log writer: `RecordAudit`
+  action, `RecordsAudit` trait, `AuditLogQuery`, request metadata via
+  Context). QA [REV-0004](reviews/REV-0004-task-0015-audit-log-writer.md):
+  NO-GO, two blockers fixed, then GO WITH FOLLOW-UPS.
+- **Ready to start (`todo`):** TASK-0016 (settings service) and TASK-0017
+  (spatie/laravel-permission and the permission registry), both
+  `backend-developer`.
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in
   settings: deal won, draft), PayPal needed, 2FA per role, SOW changes C1-C6.
 - **Server extensions:** `composer.json` requires `ext-bcmath` and `ext-intl`
   (approved 2026-12-11); every install server needs both.
-- **Next step:** TASK-0015; `project-manager` turns REV-0001 to REV-0003
+- **Next step:** TASK-0016 and TASK-0017; widen the audit secret-name list
+  (REV-0004 finding 3) before the first integration; `project-manager` turns REV-0001 to REV-0003
   follow-ups into tasks; `software-architect` decides the rule-4
   shared-kernel list and module seeding.
 

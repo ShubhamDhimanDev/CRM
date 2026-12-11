@@ -177,6 +177,27 @@ indexes. No CRM features exist yet.
   message, which can hold record data; guide notes on `retry_after`) and
   added DES-0002's amendment note for `settings.updated_by`. TASK-0014 and
   TASK-0039 `done`; TASK-0015 unblocked to `todo`. Committed on `dev`.
+- (2026-12-11) `backend-developer` built TASK-0015: `AuditLog` model and
+  builder that refuse updates and deletes, `ActorType`/`AuditSource`/
+  `ContextKey` enums, `AuditEntry` data, the `RecordAudit` action (one
+  redaction rule: hidden, encrypted, model-listed and secret-named keys stored
+  as `[redacted]`; long strings cut at 1,000 characters), the `RecordsAudit`
+  trait (changed keys only, timestamps excluded), `AuditLogQuery` (actor,
+  subject, event and date filters, cursor pagination), a web middleware and a
+  worker listener that put request id, IP, user agent, actor and source in
+  hidden Context. Added a narrow `trait.unused` ignore in `phpstan.neon` until
+  the first audited model exists. The main session reran the gate: 170 tests
+  pass, Larastan 0 errors, `composer ci:check` passes. TASK-0015 `in-review`.
+- (2026-12-11) `qa-lead` reviewed TASK-0015 in REV-0004: NO-GO on two
+  blockers (`updateOrInsert` could change an entry; objects in diffs and
+  context were stored unredacted, a model even with its encrypted value
+  decrypted). `backend-developer` fixed both plus findings 4-6 (actor
+  captured at dispatch, labels skip redacted fields, unknown actor and
+  over-long event/alias throw). The re-review found lists of models still
+  leaking; the main session made `RecordAudit` walk collections, paginators
+  and resources item by item, proven by a test that fails without the fix.
+  Second re-review: GO WITH FOLLOW-UPS. TASK-0015 `done`; TASK-0016 and
+  TASK-0017 unblocked to `todo`. 193 tests pass. Committed on `dev`.
 
 ## Status changes
 
@@ -238,6 +259,14 @@ indexes. No CRM features exist yet.
 | REV-0002/0003            | -           | open (GO WITH FOLLOW-UPS)            |
 | TASK-0014/0039           | in-review   | done                                 |
 | TASK-0015                | backlog     | todo                                 |
+| TASK-0015                | todo        | in-progress                          |
+| TASK-0015                | in-progress | in-review                            |
+| REV-0004                 | -           | open (NO-GO)                         |
+| TASK-0015                | in-review   | in-progress                          |
+| TASK-0015                | in-progress | in-review                            |
+| REV-0004                 | NO-GO       | GO WITH FOLLOW-UPS (still open)      |
+| TASK-0015                | in-review   | done                                 |
+| TASK-0016/0017           | backlog     | todo                                 |
 
 ## Decisions made
 
@@ -270,7 +299,15 @@ indexes. No CRM features exist yet.
 
 - Open questions for the user: release cadence for majors; whether client
   contracts state that the vendor owns extension code and licenses it.
-- Start TASK-0015 (append-only audit log writer, `backend-developer`).
+- Start TASK-0016 (settings service) and TASK-0017 (permissions).
+- `software-architect` with `security-analyst`: widen the audit secret-name
+  list in DES-0003 (REV-0004 finding 3) before the first integration.
+- `project-manager`: place REV-0004 follow-ups 7-12 (raw-write hardening and
+  an architecture test, trusted proxies, per-entry user lookup in jobs,
+  Fortify login/logout/2FA audit listeners, test gaps, global test classes).
+- Turn on the global morph map (`Relation::enforceMorphMap()`) with a `User`
+  alias before or with TASK-0017/TASK-0020; audited models need aliases
+  (DES-0003 A9). Fortify login/logout auditing is still to be assigned.
 - Release condition: run the Platform migrations on MySQL 8 (TASK-0014
   criterion 1) and verify the queue setup on a server, both in TASK-0040.
 - `project-manager`: turn REV-0002/0003 follow-ups into tasks: an automated

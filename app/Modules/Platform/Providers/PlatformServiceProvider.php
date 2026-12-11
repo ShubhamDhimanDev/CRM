@@ -3,8 +3,11 @@
 namespace App\Modules\Platform\Providers;
 
 use App\Modules\Platform\Enums\QueueName;
+use App\Modules\Platform\Http\Middleware\CaptureRequestContext;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Foundation\Http\Kernel;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,6 +30,12 @@ class PlatformServiceProvider extends ServiceProvider
 
         Route::middleware('web')->group(function (): void {
             $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+        });
+
+        $this->callAfterResolving(HttpKernel::class, function (HttpKernel $kernel): void {
+            if ($kernel instanceof Kernel) {
+                $kernel->appendMiddlewareToGroup('web', CaptureRequestContext::class);
+            }
         });
 
         if ($this->app->runningInConsole()) {

@@ -2,14 +2,14 @@
 id: TASK-0016
 title: Build the settings service with brand, locale, tax and numbering settings
 type: task
-status: backlog
+status: todo
 owner: backend-developer
 priority: high
 plan: PLAN-0001
 plan_rows: [13]
 depends_on: [TASK-0014, TASK-0015]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-11
 related: [REQ-0001, ADR-0004, ADR-0006]
 tags: [m0, platform, settings, branding]
 ---
@@ -48,6 +48,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-11 - main session - unblocked: all dependencies `done` (TASK-0015 done); moved to `todo`.
 
 ## Outcome
 
