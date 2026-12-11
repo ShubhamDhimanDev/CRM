@@ -31,13 +31,55 @@ _Last updated: 2026-12-10_
 - **Access control:** `spatie/laravel-permission` roles and permissions with
   own/team/all visibility over teams/branches
   ([ADR-0009](decisions/ADR-0009-authorization-roles-permissions-visibility.md)).
-- **Deferred to Phase 2:** MySQL CI job, backup tool choice.
-- **Active plan:** none
+- **Deferred to Phase 2:** MySQL CI job, daily backups (#68) and backup tool
+  choice.
+- **Requirements:**
+  [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
+  baseline (70 capabilities), approved 2026-12-10.
+- **Client sign-off needed:** SOW deviations C1-C6 in REQ-0001 (backups to
+  Phase 2, email instead of SMS for now, Shoulds may slip to 1.x, Google
+  Workspace only in Phase 1, client-owned Meta/Google apps).
+- **Environments:** one vendor staging server; every feature is verified on
+  staging before release to client installs.
+- **Active plan:** [PLAN-0001](plans/PLAN-0001-phase-1-delivery.md) Phase 1
+  (41 SOW features + A1-A4 + foundations, M0-M4, release 1.0.0), approved
+  2026-12-10. Milestone **M0 (foundations)** in progress: TASK-0001 to
+  TASK-0045 on the [task board](tasks/README.md).
+- **Approved designs (2026-12-10/11):**
+  [DES-0001](designs/DES-0001-module-map-phase-1.md) module map,
+  [DES-0002](designs/DES-0002-platform-settings-admin-registries.md)
+  settings/branding/admin panel,
+  [DES-0003](designs/DES-0003-authorization-visibility-audit.md)
+  authorization/teams/visibility/invitations/audit,
+  [DES-0004](designs/DES-0004-integration-adapters-webhooks.md)
+  integrations/webhooks,
+  [DES-0005](designs/DES-0005-custom-fields-tags-saved-views.md) custom
+  fields/tags/saved views/list registry (empty values sort last),
+  [DES-0006](designs/DES-0006-install-upgrade-pack-format.md) `crm:install`,
+  `crm:upgrade`, version store and pack format,
+  [DES-0007](designs/DES-0007-crm-core-domain-schema.md) CRM core domain and
+  schema (a lead is a deal),
+  [DES-0008](designs/DES-0008-automation-notifications-templates-timed-jobs.md)
+  automation, notifications, templates and timed jobs,
+  [DES-0009](designs/DES-0009-money-tax-catalogue-quotes-numbering.md) money
+  rule, tax, catalogue, quotes, numbering,
+  [DES-0010](designs/DES-0010-scheduling-bookings.md) scheduling and bookings,
+  [DES-0011](designs/DES-0011-invoices-payments-gateways.md) invoices,
+  payments, receipts and gateway contract. DES-0001, 0002, 0006, 0007 and
+  0008 carry amendment notes from DES-0009 to DES-0011.
+- **M0 design gates complete (2026-12-11):** TASK-0001 to TASK-0011 and
+  TASK-0012 (package approvals) are `done`; every design schema was reviewed
+  by `database-engineer`.
+- **Ready to start (`todo`):** TASK-0013 (platform module scaffold and
+  architecture tests, the first code task; every other M0 build task depends
+  on it) and TASK-0039 (queues, scheduler and operations, `devops-engineer`).
 - **Open blockers:** none
-- **Next step:** architect designs the remaining pieces (settings/branding and
-  admin panel, module map, integration adapters and webhook ingestion);
-  `project-manager` drafts REQ-0001 from the SOW in product-agnostic terms and
-  plans Phase 1.
+- **Client decisions pending:** invoice trigger and auto mode (defaulted in
+  settings: deal won, draft), PayPal needed, 2FA per role, SOW changes C1-C6.
+- **Server extensions:** `composer.json` requires `ext-bcmath` and `ext-intl`
+  (approved 2026-12-11); every install server needs both.
+- **Next step:** start building M0 with TASK-0013 (`backend-developer`), and
+  TASK-0039 in parallel.
 
 ## Sections
 

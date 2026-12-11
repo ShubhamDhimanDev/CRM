@@ -48,23 +48,149 @@ indexes. No CRM features exist yet.
 - Main session added the missing `accounts` (finance) default role to
   ADR-0009, matching the SOW's fifth role.
 - Agents and `AGENTS.md` updated for spatie permissions, extensions and the
-  versioning policy.
+  versioning policy. Committed to `dev` as `ce356b1`.
+- `project-manager` drafted REQ-0001 (70 SOW features as generic
+  capabilities: 37 Must, 26 Should, 7 Nice; 42 in Phase 1) and PLAN-0001
+  (Phase 1: 42 features + platform foundations, 9 design gates, milestones
+  M0-M4, 115 placeholder task rows). Main session checked the Phase 1 count
+  against the SOW feature table. Both are `draft`, awaiting the user.
+- The user answered the drafts' questions: one Meta app per client; Google
+  Workspace first (Microsoft 365 later); email-only first (SMS later);
+  recommended packages approved, payments open for Stripe and PayPal;
+  invite-only users; leads CSV export and receipt email in Phase 1; Shoulds
+  may slip to 1.x; one vendor staging server; backups to Phase 2.
+  `project-manager` applied them: Phase 1 is now 41 SOW features + A1-A4,
+  120 plan rows, and REQ-0001 lists client sign-off items C1-C6.
+- The user approved REQ-0001 and PLAN-0001. `project-manager` created the M0
+  tasks TASK-0001 to TASK-0045 (5 large rows split; TASK-0012 package
+  approvals `done`).
+- `software-architect` wrote DES-0001 (module map, 15 modules, dependency
+  matrix, architecture-test rules) for TASK-0001, now `in-review` pending the
+  user's approval of DES-0001.
+- The user approved DES-0001. TASK-0001 `done`; TASK-0002, TASK-0003,
+  TASK-0004 and TASK-0013 unblocked to `todo`. `software-architect` started on
+  the TASK-0002 to TASK-0004 designs (DES-0002 to DES-0004).
+- DES-0002 (settings/branding/admin panel/registries), DES-0003
+  (authorization/teams/visibility/invitations/audit) and DES-0004
+  (integrations/webhooks) drafted; TASK-0002 to TASK-0004 `in-review`.
+- The user approved DES-0002, DES-0003 and DES-0004. TASK-0002 and TASK-0004
+  `done`; TASK-0003 stays `in-review` until `database-engineer` reviews its
+  schema section, which gates TASK-0005, TASK-0006, TASK-0007 and TASK-0014.
+- `database-engineer` reviewed the DES-0003 schema: passed with
+  non-behavioural corrections (restrict-on-delete foreign keys, audit column
+  renamed to `diff`, extra indexes, SQLite/MySQL portability notes, audit
+  growth notes). TASK-0003 `done`; TASK-0005 and TASK-0006 `todo`.
+- `software-architect` drafted DES-0005 (custom fields with typed value rows,
+  tags, saved views, list registry) and DES-0006 (`crm:install`,
+  `crm:upgrade`, version store, PHP-array industry packs seeded once per item);
+  TASK-0005 and TASK-0006 `in-review`. `database-engineer` reviewed the
+  DES-0005 schema: passed with non-behavioural corrections (fewer value
+  indexes, binary collation for tag names on MySQL, date/number/sort notes);
+  one question for the user on where empty custom-field values sort.
+- The user approved DES-0005 and DES-0006 and decided that records without a
+  value sort last in both directions (added to DES-0005). TASK-0005 and
+  TASK-0006 `done`; TASK-0007 and TASK-0010 unblocked to `todo`.
+- (2026-12-11) `software-architect` drafted DES-0007 (CRM core domain and
+  schema; D3 decided as one record for lead and deal) and DES-0008
+  (automation, notifications, templates, timed jobs via a `scheduled_actions`
+  table); TASK-0007 and TASK-0010 `in-review`. `database-engineer` reviewed
+  the DES-0007 schema: passed with non-behavioural corrections and raised 5
+  behaviour questions (note deletion, board card order, inactive lead
+  sources, deal value precision, re-creating deleted automation tasks).
+- (2026-12-11) The user approved DES-0007 and DES-0008 with the recommended
+  answers: notes and call logs soft-deleted and audited; board ordered by time
+  in stage (no manual order); lead sources get an on/off switch; deal value
+  follows TASK-0008's money rule (3-decimal currencies supported); deleted
+  automation tasks are not re-created. The architect applied them to DES-0007
+  (K16-K20). TASK-0007 and TASK-0010 `done`; TASK-0008, TASK-0011 and
+  TASK-0039 unblocked to `todo`.
+- (2026-12-11) `software-architect` drafted DES-0009 (install-wide money rule
+  on `decimal(19,4)` and `BcMath\Number`, tax, catalogue, quotes, gap-free
+  numbering, PDFs, public links) and DES-0010 (scheduling and bookings);
+  TASK-0008 and TASK-0011 `in-review`. `database-engineer` reviewed both
+  schemas: passed with non-behavioural corrections; 3 behaviour questions for
+  the user.
+- (2026-12-11) The user approved DES-0009 and DES-0010 with the recommended
+  answers: case-insensitive SKUs (`sku_normalized`), checkpointed bulk price
+  change runs, and deleting a deal cancels its scheduled bookings (new
+  `DealDeleted` event). The architect also made Quotes cancel a deleted deal's
+  open quotes and revoke their links. Amendment notes written in DES-0001,
+  0002, 0006, 0007 and 0008. TASK-0008 and TASK-0011 `done`; TASK-0009
+  unblocked to `todo`.
+- (2026-12-11) The user approved requiring `ext-bcmath` and `ext-intl` in
+  `composer.json`. Added `ext-bcmath` (lock refreshed with
+  `composer update --lock`; no package versions changed; 42 tests pass).
+  `ext-intl` is held: the local PHP has `php_intl.dll` but `;extension=intl`
+  is commented out in `C:\php\php.ini`, so Composer's platform check would
+  stop the app.
+- (2026-12-11) With the user's OK, enabled `extension=intl` in
+  `C:\php\php.ini` (backup `C:\php\php.ini.bak-2026-12-11`) and added
+  `ext-intl` to `composer.json`; lock refreshed, no package versions changed,
+  42 tests pass.
+- (2026-12-11) `software-architect` drafted DES-0011 (invoices, payments,
+  receipts, gateway contract; invoice trigger defaults to deal won and
+  automatic invoices default to drafts); TASK-0009 `in-review`.
+  `database-engineer` reviewed its schema: passed with non-behavioural
+  corrections (lock order, payment deadlock fix, dashboard index) and 3
+  behaviour questions.
+- (2026-12-11) The user approved DES-0011 with the recommended answers:
+  discarded automatic drafts kept as `discarded` tombstones, gateway refunds
+  stored in `payment_refunds` (new permission `payments.refund.acknowledge`),
+  and voiding expires open checkouts (`expireCheckout` on the gateway
+  contract). Amendment notes written in DES-0002, DES-0007 and DES-0008.
+  TASK-0009 `done`: all M0 design gates (TASK-0001 to TASK-0011) are complete.
+  No further tasks unblocked; all M0 build tasks chain from TASK-0013.
 
 ## Status changes
 
-| ID       | From     | To       |
-| -------- | -------- | -------- |
-| ADR-0001 | -        | accepted |
-| ADR-0002 | -        | accepted |
-| ADR-0003 | -        | proposed |
-| ADR-0003 | proposed | accepted |
-| ADR-0004 | -        | accepted |
-| ADR-0005 | -        | accepted |
-| ADR-0006 | -        | proposed |
-| ADR-0007 | -        | accepted |
-| ADR-0006 | proposed | accepted |
-| ADR-0008 | -        | accepted |
-| ADR-0009 | -        | accepted |
+| ID                       | From      | To                                   |
+| ------------------------ | --------- | ------------------------------------ |
+| ADR-0001                 | -         | accepted                             |
+| ADR-0002                 | -         | accepted                             |
+| ADR-0003                 | -         | proposed                             |
+| ADR-0003                 | proposed  | accepted                             |
+| ADR-0004                 | -         | accepted                             |
+| ADR-0005                 | -         | accepted                             |
+| ADR-0006                 | -         | proposed                             |
+| ADR-0007                 | -         | accepted                             |
+| ADR-0006                 | proposed  | accepted                             |
+| ADR-0008                 | -         | accepted                             |
+| ADR-0009                 | -         | accepted                             |
+| REQ-0001                 | -         | draft                                |
+| PLAN-0001                | -         | draft                                |
+| REQ-0001                 | draft     | approved                             |
+| PLAN-0001                | draft     | approved                             |
+| TASK-0001..0045          | -         | created (1 todo, 1 done, 43 backlog) |
+| TASK-0001                | todo      | in-review                            |
+| DES-0001                 | -         | draft                                |
+| DES-0001                 | draft     | approved                             |
+| TASK-0001                | in-review | done                                 |
+| TASK-0002/0003/0004/0013 | backlog   | todo                                 |
+| TASK-0002/0003/0004      | todo      | in-review                            |
+| DES-0002/0003/0004       | -         | draft                                |
+| DES-0002/0003/0004       | draft     | approved                             |
+| TASK-0002/0004           | in-review | done                                 |
+| TASK-0003                | in-review | done                                 |
+| TASK-0005/0006           | backlog   | todo                                 |
+| TASK-0005/0006           | todo      | in-review                            |
+| DES-0005/0006            | -         | draft                                |
+| DES-0005/0006            | draft     | approved                             |
+| TASK-0005/0006           | in-review | done                                 |
+| TASK-0007/0010           | backlog   | todo                                 |
+| TASK-0007/0010           | todo      | in-review                            |
+| DES-0007/0008            | -         | draft                                |
+| DES-0007/0008            | draft     | approved                             |
+| TASK-0007/0010           | in-review | done                                 |
+| TASK-0008/0011/0039      | backlog   | todo                                 |
+| TASK-0008/0011           | todo      | in-review                            |
+| DES-0009/0010            | -         | draft                                |
+| DES-0009/0010            | draft     | approved                             |
+| TASK-0008/0011           | in-review | done                                 |
+| TASK-0009                | backlog   | todo                                 |
+| TASK-0009                | todo      | in-review                            |
+| DES-0011                 | -         | draft                                |
+| DES-0011                 | draft     | approved                             |
+| TASK-0009                | in-review | done                                 |
 
 ## Decisions made
 
@@ -97,7 +223,10 @@ indexes. No CRM features exist yet.
 
 - Open questions for the user: release cadence for majors; whether client
   contracts state that the vendor owns extension code and licenses it.
-- Architect: designs for settings/branding/admin panel, module map, and
-  integration adapters/webhook ingestion.
-- `project-manager` drafts REQ-0001 from the SOW in product-agnostic terms and
-  plans Phase 1.
+- Start building M0: TASK-0013 (platform module scaffold and architecture
+  tests, `backend-developer`) and TASK-0039 (queues, scheduler, operations,
+  `devops-engineer`).- User decides whether to add `ext-bcmath` and `ext-intl` to composer.json
+  (dependency change).
+- Optional later minor release: country presets for `crm:install`.
+- Client signs off C1-C6.
+- Confirm the web-push package (`minishlink/web-push` assumed) before TASK-0036.

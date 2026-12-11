@@ -1,0 +1,54 @@
+---
+id: TASK-0043
+title: Audit and complete the M0 foundation tests
+type: task
+status: backlog
+owner: tester
+priority: medium
+plan: PLAN-0001
+plan_rows: [36]
+depends_on: [TASK-0015, TASK-0017, TASK-0018, TASK-0019, TASK-0020, TASK-0025]
+created: 2026-12-10
+updated: 2026-12-10
+related: [REQ-0001, ADR-0005, ADR-0009]
+tags: [m0, tests, platform]
+---
+
+# TASK-0043: Audit and complete the M0 foundation tests
+
+## Description
+
+Review the tests written in M0 and add what is missing for the foundations' failure modes.
+
+Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row #36. Requirement: [REQ-0001](../requirements/REQ-0001-universal-crm-baseline.md). SOW refs: #64, #65, A3.
+
+## Acceptance criteria
+
+- [ ] An architecture test fails if spatie's role/permission write APIs are used outside the Platform module.
+- [ ] Tests prove settings cache invalidation, module 404s and Gate denial for disabled modules, own/team visibility helpers, and audit entries for every authorization change.
+- [ ] Tests prove `/register` is unavailable and the invitation flow rejects expired, revoked and used links.
+- [ ] The full suite passes with `php artisan test --compact`; results are recorded in the activity log.
+
+## Implementation notes
+
+- Files/areas: `tests/Unit/Architecture/`, `tests/Feature/Modules/Platform/`, `tests/Feature/Auth/`.
+- Depends on: [TASK-0015](TASK-0015-audit-log-writer.md), [TASK-0017](TASK-0017-install-permissions-registry.md), [TASK-0018](TASK-0018-module-registry-navigation.md), [TASK-0019](TASK-0019-teams-record-visibility.md), [TASK-0020](TASK-0020-invitation-only-user-admin.md), [TASK-0025](TASK-0025-invitation-acceptance-page.md).
+- Read the `testing-best-practices` skill first.
+
+## Checklist
+
+- [ ] Code implemented
+- [ ] Tests added and passing (`php artisan test --compact <paths>`)
+- [ ] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
+- [ ] `npm run check` / `npm run types:check` clean (frontend)
+- [ ] Reviewed (link REV)
+
+## Activity log
+
+<!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
+
+- 2026-12-10 - project-manager - created.
+
+## Outcome
+
+_Filled in when done or cancelled._
