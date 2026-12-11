@@ -126,4 +126,20 @@ return [
         'table' => 'failed_jobs',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Failed Job Alerts
+    |--------------------------------------------------------------------------
+    |
+    | Every job that fails for good is logged at error level. When "mail_to"
+    | holds one or more comma-separated addresses, an alert email is also
+    | sent to them, at most once per job class per throttle window.
+    |
+    */
+
+    'failed_alert' => [
+        'mail_to' => env('QUEUE_FAILED_ALERT_MAIL_TO'),
+        'throttle_minutes' => 15,
+    ],
+
 ];

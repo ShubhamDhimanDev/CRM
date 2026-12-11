@@ -74,17 +74,25 @@ _Last updated: 2026-12-11_
   discovery in modules, architecture tests for DES-0001 rules 1-6), QA
   [REV-0001](reviews/REV-0001-task-0013-platform-module-scaffold.md) GO WITH
   FOLLOW-UPS.
-- **Ready to start (`todo`):** TASK-0014 (Platform foundation migrations,
-  `database-engineer`) and TASK-0039 (queues, scheduler and operations,
-  `devops-engineer`).
+- **Done (2026-12-11):** TASK-0014 (12 Platform foundation migrations,
+  [REV-0002](reviews/REV-0002-task-0014-platform-foundation-migrations.md))
+  and TASK-0039 (named queues and scheduler in `composer run dev`, failed-job
+  log and email alert, server guide,
+  [REV-0003](reviews/REV-0003-task-0039-queues-scheduler-operations.md)),
+  both GO WITH FOLLOW-UPS.
+- **Release condition:** the Platform migrations must pass `migrate:fresh`,
+  rollback and re-migrate on MySQL 8 before the first staging or production
+  deploy (TASK-0040); the queue setup is verified on a server there too.
+- **Ready to start (`todo`):** TASK-0015 (append-only audit log writer,
+  `backend-developer`).
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in
   settings: deal won, draft), PayPal needed, 2FA per role, SOW changes C1-C6.
 - **Server extensions:** `composer.json` requires `ext-bcmath` and `ext-intl`
   (approved 2026-12-11); every install server needs both.
-- **Next step:** TASK-0014 and TASK-0039 in parallel; `project-manager` turns
-  REV-0001 follow-ups into tasks, and `software-architect` decides the
-  rule-4 shared-kernel list and module seeding.
+- **Next step:** TASK-0015; `project-manager` turns REV-0001 to REV-0003
+  follow-ups into tasks; `software-architect` decides the rule-4
+  shared-kernel list and module seeding.
 
 ## Sections
 

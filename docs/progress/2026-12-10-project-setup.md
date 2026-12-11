@@ -154,6 +154,29 @@ indexes. No CRM features exist yet.
   session fixed finding 1 (rules 2-3 no longer exempt a module's definition
   class) and proved it with a fixture. TASK-0013 `done`; TASK-0014 unblocked
   to `todo`. Committed on `dev`.
+- (2026-12-11) The user started TASK-0014 and TASK-0039 in parallel.
+  `database-engineer` wrote 12 Platform migrations (DES-0002/0003/0005) with
+  a schema test of tables, 34 indexes and 16 foreign keys; migrate, rollback
+  and re-migrate pass on SQLite. MySQL 8 not run (Docker daemon off, no Sail;
+  nothing installed). Deviation: `settings.updated_by` is restrict, not
+  DES-0002's `nullOnDelete`, per DES-0003; DES-0002 needs an amendment.
+  Install/upgrade and pack tables left to TASK-0027. `devops-engineer` added
+  the queue worker (all seven named queues by priority) and the scheduler to
+  `php artisan dev` through Laravel 13's dev-command registry (composer.json
+  unchanged), a `QueueName` enum, daily `queue:prune-failed`, a failed-job
+  listener that logs and optionally emails `QUEUE_FAILED_ALERT_MAIL_TO`
+  (throttled; to become an Owner/Admin notification after TASK-0017), and
+  the `queue-workers-and-scheduler` guide. The main session limited the
+  dev-process registration to console runs and reran the gate: 137 tests
+  pass, Larastan 0 errors, `composer ci:check` passes. Both `in-review`.
+- (2026-12-11) `qa-lead` reviewed both: REV-0002 (TASK-0014) and REV-0003
+  (TASK-0039), GO WITH FOLLOW-UPS each. The only Major, no MySQL 8 run yet,
+  is recorded as a release condition for TASK-0040. The main session fixed
+  REV-0003 findings 1, 2 and 5 (alert throttle released on send failure;
+  alert email carries the exception class and failed job ID, not the
+  message, which can hold record data; guide notes on `retry_after`) and
+  added DES-0002's amendment note for `settings.updated_by`. TASK-0014 and
+  TASK-0039 `done`; TASK-0015 unblocked to `todo`. Committed on `dev`.
 
 ## Status changes
 
@@ -210,6 +233,11 @@ indexes. No CRM features exist yet.
 | REV-0001                 | -           | open (GO WITH FOLLOW-UPS)            |
 | TASK-0013                | in-review   | done                                 |
 | TASK-0014                | backlog     | todo                                 |
+| TASK-0014/0039           | todo        | in-progress                          |
+| TASK-0014/0039           | in-progress | in-review                            |
+| REV-0002/0003            | -           | open (GO WITH FOLLOW-UPS)            |
+| TASK-0014/0039           | in-review   | done                                 |
+| TASK-0015                | backlog     | todo                                 |
 
 ## Decisions made
 
@@ -242,8 +270,19 @@ indexes. No CRM features exist yet.
 
 - Open questions for the user: release cadence for majors; whether client
   contracts state that the vendor owns extension code and licenses it.
-- Start TASK-0014 (Platform foundation migrations, `database-engineer`) and
-  TASK-0039 (queues, scheduler, operations, `devops-engineer`).
+- Start TASK-0015 (append-only audit log writer, `backend-developer`).
+- Release condition: run the Platform migrations on MySQL 8 (TASK-0014
+  criterion 1) and verify the queue setup on a server, both in TASK-0040.
+- `project-manager`: turn REV-0002/0003 follow-ups into tasks: an automated
+  `down()` check, owners for DES-0009's `number_sequences` and `public_links`
+  tables, a `FailedJobAlert` mail test, the in-app Owner/Admin failed-job
+  alert (TASK-0033 or a new task), and moving global test helpers (with
+  REV-0001 finding 6).
+- `security-analyst` (TASK-0044): confirm the failed-job alert email content.
+- `software-architect`: consider a second S1 worker for `imports,reports` so long jobs don't delay
+  alerts; align `utf8mb4_bin` on `invitations.token_hash` with DES-0009.
+- TASK-0020: replace the starter kit's self-service account deletion, which
+  restrict foreign keys to `users` will block.
 - `project-manager`: turn REV-0001 findings into tasks: behavioural test for
   listener discovery (4), a route test with the first Platform route (5),
   move global test helpers into `ModuleBoundaries` (6).

@@ -19,12 +19,19 @@ related:
         ADR-0007,
         ADR-0009,
     ]
-amended_by: [DES-0009, DES-0011]
+amended_by: [DES-0009, DES-0011, TASK-0014]
 superseded_by:
 tags: [platform, settings, branding, admin-panel, registries, pwa]
 ---
 
 # DES-0002: Platform settings, branding delivery, admin panel and registries
+
+> **Amended 2026-12-11 by [TASK-0014](../tasks/TASK-0014-platform-foundation-migrations.md)
+> ([REV-0002](../reviews/REV-0002-task-0014-platform-foundation-migrations.md)):**
+> `settings.updated_by` uses `restrictOnDelete`, not `nullOnDelete`, matching
+> DES-0003's rule that every foreign key to `users` outside `team_user` is
+> restrict. The column stays nullable for values written by `crm:install` /
+> `crm:upgrade`.
 
 > **Amended 2026-12-11 by [DES-0009](DES-0009-money-tax-catalogue-quotes-numbering.md):**
 > `platform.regional.currency` is locked once any money value is stored;
