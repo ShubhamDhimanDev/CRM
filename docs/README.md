@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-14_
 
 - **Phase:** M0 (foundations) build. The Platform module skeleton and the
   module architecture tests are done; no CRM features have been built yet.
@@ -87,15 +87,31 @@ _Last updated: 2026-12-11_
   action, `RecordsAudit` trait, `AuditLogQuery`, request metadata via
   Context). QA [REV-0004](reviews/REV-0004-task-0015-audit-log-writer.md):
   NO-GO, two blockers fixed, then GO WITH FOLLOW-UPS.
-- **Ready to start (`todo`):** TASK-0016 (settings service) and TASK-0017
-  (spatie/laravel-permission and the permission registry), both
-  `backend-developer`.
+- **Done (2026-12-14):** TASK-0016 (settings service: brand, business,
+  regional, email, tax and payment terms; cached reads with a version token;
+  audited `UpdateSettings`; money locks; Owners' bank-details email;
+  [REV-0005](reviews/REV-0005-task-0016-settings-service.md)) and TASK-0017
+  (`spatie/laravel-permission` 8.6, permission registry and sync, audited role
+  Actions, Owner via `Gate::before`, six role templates, enforced morph map,
+  workers reload changed permissions;
+  [REV-0006](reviews/REV-0006-task-0017-permissions-registry.md)). Both GO
+  WITH FOLLOW-UPS. DES-0002 amended: Platform owns tax and payment terms
+  (user decision 2026-12-14); numbering stays in M2.
+- **Open security gap (REV-0006 finding 1):** a non-Owner with user or role
+  management permissions can raise their own access (DES-0003 gap). Must be
+  closed by `software-architect` and `security-analyst` before the user and
+  role admin pages (TASK-0023/0024).
+- **Ready to start (`todo`):** TASK-0018 (module registry and navigation),
+  TASK-0019 (teams and visibility), TASK-0022 (brand settings to the
+  frontend), TASK-0027 (`crm:install` and packs), TASK-0028 (custom fields),
+  TASK-0033 (notifications backend).
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in
   settings: deal won, draft), PayPal needed, 2FA per role, SOW changes C1-C6.
 - **Server extensions:** `composer.json` requires `ext-bcmath` and `ext-intl`
   (approved 2026-12-11); every install server needs both.
-- **Next step:** TASK-0016 and TASK-0017; widen the audit secret-name list
+- **Next step:** close the REV-0006 escalation gap in DES-0003; continue M0
+  with the six unblocked tasks; widen the audit secret-name list
   (REV-0004 finding 3) before the first integration; `project-manager` turns REV-0001 to REV-0003
   follow-ups into tasks; `software-architect` decides the rule-4
   shared-kernel list and module seeding.

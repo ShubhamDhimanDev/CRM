@@ -15,6 +15,7 @@ use DateTimeInterface;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\Support\Arrayable;
+use Illuminate\Database\ClassMorphViolationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Enumerable;
@@ -202,7 +203,11 @@ class RecordAudit
      */
     private function morphAliasOf(Model $subject): string
     {
-        $alias = $subject->getMorphClass();
+        try {
+            $alias = $subject->getMorphClass();
+        } catch (ClassMorphViolationException) {
+            $alias = $subject::class;
+        }
 
         if ($alias === $subject::class) {
             throw new LogicException(

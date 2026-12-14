@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\User;
+use App\Modules\Platform\Enums\DefaultRole;
+use App\Modules\Platform\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +50,18 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * A new user holding the given role; a default role template is created when
+ * it does not exist yet.
+ */
+function userWithRole(DefaultRole|Role $role): User
+{
+    if ($role instanceof DefaultRole) {
+        $role = Role::query()->where('name', $role->value)->first()
+            ?? Role::factory()->template($role)->create();
+    }
+
+    return User::factory()->create()->assignRole($role);
 }

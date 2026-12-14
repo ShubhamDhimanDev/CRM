@@ -6,10 +6,11 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-14
 related:
     [
         TASK-0003,
+        TASK-0016,
         REQ-0001,
         PLAN-0001,
         DES-0001,
@@ -19,11 +20,19 @@ related:
         ADR-0007,
         ADR-0009,
     ]
+amended_by: [TASK-0016]
 superseded_by:
 tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 ---
 
 # DES-0003: Authorization, teams, record visibility, invitations and the audit log
+
+> **Amended 2026-12-14 by [TASK-0016](../tasks/TASK-0016-settings-service-brand-settings.md)
+> (details in
+> [DES-0002, amendment 2026-12-14](DES-0002-platform-settings-admin-registries.md#amendment-2026-12-14-platform-tax-payment-terms-and-numbering)):**
+> the Platform permissions gain `platform.commerce_settings.update` (tax,
+> payment terms and bank details, numbering), granted by default to
+> `admin` and `accounts`.
 
 ## Context & goals
 

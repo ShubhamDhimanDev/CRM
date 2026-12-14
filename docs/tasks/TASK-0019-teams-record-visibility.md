@@ -2,14 +2,14 @@
 id: TASK-0019
 title: Implement the teams tree and own/team/all record visibility
 type: task
-status: backlog
+status: todo
 owner: backend-developer
 priority: high
 plan: PLAN-0001
 plan_rows: [16]
 depends_on: [TASK-0014, TASK-0015, TASK-0017]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-14
 related: [REQ-0001, ADR-0004, ADR-0009]
 tags: [m0, platform, teams, visibility]
 ---
@@ -49,6 +49,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-14 - main session - unblocked: all dependencies `done` (TASK-0016 and TASK-0017 done); moved to `todo`.
 
 ## Outcome
 

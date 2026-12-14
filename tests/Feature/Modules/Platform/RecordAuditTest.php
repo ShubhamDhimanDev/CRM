@@ -266,10 +266,9 @@ it('refuses an event or a morph alias longer than its 100-character column', fun
 ]);
 
 it('refuses a subject without a morph alias', function () {
-    Relation::morphMap($this->previousMorphMap, false);
-    $user = User::factory()->create();
+    $unaliased = (new class extends Model {})->forceFill(['id' => 7]);
 
-    $record = fn () => app(RecordAudit::class)->handle(new AuditEntry('platform.user.updated', subject: $user));
+    $record = fn () => app(RecordAudit::class)->handle(new AuditEntry('platform.user.updated', subject: $unaliased));
 
     expect($record)->toThrow(LogicException::class, 'has no morph alias')
         ->and(AuditLog::query()->exists())->toBeFalse();

@@ -198,75 +198,122 @@ indexes. No CRM features exist yet.
   and resources item by item, proven by a test that fails without the fix.
   Second re-review: GO WITH FOLLOW-UPS. TASK-0015 `done`; TASK-0016 and
   TASK-0017 unblocked to `todo`. 193 tests pass. Committed on `dev`.
+- (2026-12-14) The user started TASK-0016 and TASK-0017 in parallel
+  (`backend-developer` each). TASK-0016: typed settings service
+  (`Contracts\Settings`, cached forever under one key, scoped memo per
+  request/job, cleared after commit), audited `UpdateSettings` Action
+  (changed keys only, `SettingsUpdated` event), groups `platform.brand`,
+  `platform.business`, `platform.regional`, `platform.email`, `Data\Currency`
+  (ISO 4217), brand applied to the framework by a web middleware and a queue
+  listener, `APP_NAME` kept only as the fallback, and an architecture test
+  against brand values read from `config()`. Not built, pending a decision:
+  tax (`catalogue.tax`) and payment terms/bank details (`billing.payment_terms`),
+  owned by modules that don't exist yet per DES-0002, and numbering patterns
+  (DES-0009 `number_sequences`, a new migration). TASK-0017:
+  `spatie/laravel-permission` 8.6.1 (teams off, its gate hook off), its
+  migration moved into Platform plus `label`/`description`/`is_system` on
+  `roles`, a permission registry with name validation, `crm:permissions:sync`
+  (creates, never deletes; six role templates), audited role Actions with
+  Owner/system-role/last-Owner rules, one `Gate::before` rule (active Owner
+  passes; only declared permissions count), `Relation::enforceMorphMap()` with
+  `platform.user`/`role`/`permission`/`setting`. The main session reran the
+  gate on the combined work: 345 tests pass, Larastan 0 errors, Pint clean,
+  `composer audit` clean, `migrate:fresh` and sync twice (12 permissions, 6
+  roles, then no changes). Both `in-review`; not committed. MySQL 8 not run.
+- (2026-12-14) The user chose option (a): Platform owns tax and payment terms.
+  `software-architect` amended DES-0001/0002/0003/0006/0009/0011
+  (`platform.tax` with rates as a settings list whose percentages never
+  change, `platform.payment_terms` with unencrypted bank details, permission
+  `platform.commerce_settings.update`, numbering kept in M2). The user
+  approved it and decided: `prices_include_tax` locks once money is stored
+  (DES-0002 P9, money-value registry), and every active Owner is emailed when
+  bank details change (P10, masked values, queued). `backend-developer` built
+  both groups, the guard hook, the money locks and the alert.
+- (2026-12-14) `qa-lead` reviewed both: REV-0005 (TASK-0016) and REV-0006
+  (TASK-0017), GO WITH FOLLOW-UPS. Fixed before commit: settings cache could
+  keep rolled-back or stale values (now written after commit with a version
+  token); a repeated bank-details label hid changes (labels distinct, alert
+  matches robustly); a set currency could be cleared; the brand `config()`
+  scan missed `config()->string(...)` (`FailedJobAlert` now reads the brand
+  from settings); queue workers kept revoked permissions (version-checked
+  reload per job). Both agents paused once at the usage limit and resumed.
+  The main session reran the gate: 423 tests pass, Larastan 0 errors,
+  `composer ci:check` passes. TASK-0016 and TASK-0017 `done`; TASK-0018,
+  0019, 0022, 0027, 0028 and 0033 unblocked to `todo`.
 
 ## Status changes
 
-| ID                       | From        | To                                   |
-| ------------------------ | ----------- | ------------------------------------ |
-| ADR-0001                 | -           | accepted                             |
-| ADR-0002                 | -           | accepted                             |
-| ADR-0003                 | -           | proposed                             |
-| ADR-0003                 | proposed    | accepted                             |
-| ADR-0004                 | -           | accepted                             |
-| ADR-0005                 | -           | accepted                             |
-| ADR-0006                 | -           | proposed                             |
-| ADR-0007                 | -           | accepted                             |
-| ADR-0006                 | proposed    | accepted                             |
-| ADR-0008                 | -           | accepted                             |
-| ADR-0009                 | -           | accepted                             |
-| REQ-0001                 | -           | draft                                |
-| PLAN-0001                | -           | draft                                |
-| REQ-0001                 | draft       | approved                             |
-| PLAN-0001                | draft       | approved                             |
-| TASK-0001..0045          | -           | created (1 todo, 1 done, 43 backlog) |
-| TASK-0001                | todo        | in-review                            |
-| DES-0001                 | -           | draft                                |
-| DES-0001                 | draft       | approved                             |
-| TASK-0001                | in-review   | done                                 |
-| TASK-0002/0003/0004/0013 | backlog     | todo                                 |
-| TASK-0002/0003/0004      | todo        | in-review                            |
-| DES-0002/0003/0004       | -           | draft                                |
-| DES-0002/0003/0004       | draft       | approved                             |
-| TASK-0002/0004           | in-review   | done                                 |
-| TASK-0003                | in-review   | done                                 |
-| TASK-0005/0006           | backlog     | todo                                 |
-| TASK-0005/0006           | todo        | in-review                            |
-| DES-0005/0006            | -           | draft                                |
-| DES-0005/0006            | draft       | approved                             |
-| TASK-0005/0006           | in-review   | done                                 |
-| TASK-0007/0010           | backlog     | todo                                 |
-| TASK-0007/0010           | todo        | in-review                            |
-| DES-0007/0008            | -           | draft                                |
-| DES-0007/0008            | draft       | approved                             |
-| TASK-0007/0010           | in-review   | done                                 |
-| TASK-0008/0011/0039      | backlog     | todo                                 |
-| TASK-0008/0011           | todo        | in-review                            |
-| DES-0009/0010            | -           | draft                                |
-| DES-0009/0010            | draft       | approved                             |
-| TASK-0008/0011           | in-review   | done                                 |
-| TASK-0009                | backlog     | todo                                 |
-| TASK-0009                | todo        | in-review                            |
-| DES-0011                 | -           | draft                                |
-| DES-0011                 | draft       | approved                             |
-| TASK-0009                | in-review   | done                                 |
-| TASK-0013                | todo        | in-progress                          |
-| TASK-0013                | in-progress | in-review                            |
-| REV-0001                 | -           | open (GO WITH FOLLOW-UPS)            |
-| TASK-0013                | in-review   | done                                 |
-| TASK-0014                | backlog     | todo                                 |
-| TASK-0014/0039           | todo        | in-progress                          |
-| TASK-0014/0039           | in-progress | in-review                            |
-| REV-0002/0003            | -           | open (GO WITH FOLLOW-UPS)            |
-| TASK-0014/0039           | in-review   | done                                 |
-| TASK-0015                | backlog     | todo                                 |
-| TASK-0015                | todo        | in-progress                          |
-| TASK-0015                | in-progress | in-review                            |
-| REV-0004                 | -           | open (NO-GO)                         |
-| TASK-0015                | in-review   | in-progress                          |
-| TASK-0015                | in-progress | in-review                            |
-| REV-0004                 | NO-GO       | GO WITH FOLLOW-UPS (still open)      |
-| TASK-0015                | in-review   | done                                 |
-| TASK-0016/0017           | backlog     | todo                                 |
+| ID                                 | From        | To                                   |
+| ---------------------------------- | ----------- | ------------------------------------ |
+| ADR-0001                           | -           | accepted                             |
+| ADR-0002                           | -           | accepted                             |
+| ADR-0003                           | -           | proposed                             |
+| ADR-0003                           | proposed    | accepted                             |
+| ADR-0004                           | -           | accepted                             |
+| ADR-0005                           | -           | accepted                             |
+| ADR-0006                           | -           | proposed                             |
+| ADR-0007                           | -           | accepted                             |
+| ADR-0006                           | proposed    | accepted                             |
+| ADR-0008                           | -           | accepted                             |
+| ADR-0009                           | -           | accepted                             |
+| REQ-0001                           | -           | draft                                |
+| PLAN-0001                          | -           | draft                                |
+| REQ-0001                           | draft       | approved                             |
+| PLAN-0001                          | draft       | approved                             |
+| TASK-0001..0045                    | -           | created (1 todo, 1 done, 43 backlog) |
+| TASK-0001                          | todo        | in-review                            |
+| DES-0001                           | -           | draft                                |
+| DES-0001                           | draft       | approved                             |
+| TASK-0001                          | in-review   | done                                 |
+| TASK-0002/0003/0004/0013           | backlog     | todo                                 |
+| TASK-0002/0003/0004                | todo        | in-review                            |
+| DES-0002/0003/0004                 | -           | draft                                |
+| DES-0002/0003/0004                 | draft       | approved                             |
+| TASK-0002/0004                     | in-review   | done                                 |
+| TASK-0003                          | in-review   | done                                 |
+| TASK-0005/0006                     | backlog     | todo                                 |
+| TASK-0005/0006                     | todo        | in-review                            |
+| DES-0005/0006                      | -           | draft                                |
+| DES-0005/0006                      | draft       | approved                             |
+| TASK-0005/0006                     | in-review   | done                                 |
+| TASK-0007/0010                     | backlog     | todo                                 |
+| TASK-0007/0010                     | todo        | in-review                            |
+| DES-0007/0008                      | -           | draft                                |
+| DES-0007/0008                      | draft       | approved                             |
+| TASK-0007/0010                     | in-review   | done                                 |
+| TASK-0008/0011/0039                | backlog     | todo                                 |
+| TASK-0008/0011                     | todo        | in-review                            |
+| DES-0009/0010                      | -           | draft                                |
+| DES-0009/0010                      | draft       | approved                             |
+| TASK-0008/0011                     | in-review   | done                                 |
+| TASK-0009                          | backlog     | todo                                 |
+| TASK-0009                          | todo        | in-review                            |
+| DES-0011                           | -           | draft                                |
+| DES-0011                           | draft       | approved                             |
+| TASK-0009                          | in-review   | done                                 |
+| TASK-0013                          | todo        | in-progress                          |
+| TASK-0013                          | in-progress | in-review                            |
+| REV-0001                           | -           | open (GO WITH FOLLOW-UPS)            |
+| TASK-0013                          | in-review   | done                                 |
+| TASK-0014                          | backlog     | todo                                 |
+| TASK-0014/0039                     | todo        | in-progress                          |
+| TASK-0014/0039                     | in-progress | in-review                            |
+| REV-0002/0003                      | -           | open (GO WITH FOLLOW-UPS)            |
+| TASK-0014/0039                     | in-review   | done                                 |
+| TASK-0015                          | backlog     | todo                                 |
+| TASK-0015                          | todo        | in-progress                          |
+| TASK-0015                          | in-progress | in-review                            |
+| REV-0004                           | -           | open (NO-GO)                         |
+| TASK-0015                          | in-review   | in-progress                          |
+| TASK-0015                          | in-progress | in-review                            |
+| REV-0004                           | NO-GO       | GO WITH FOLLOW-UPS (still open)      |
+| TASK-0015                          | in-review   | done                                 |
+| TASK-0016/0017                     | backlog     | todo                                 |
+| TASK-0016/0017                     | todo        | in-progress                          |
+| TASK-0016/0017                     | in-progress | in-review                            |
+| REV-0005/0006                      | -           | open (GO WITH FOLLOW-UPS)            |
+| TASK-0016/0017                     | in-review   | done                                 |
+| TASK-0018/0019/0022/0027/0028/0033 | backlog     | todo                                 |
 
 ## Decisions made
 
@@ -299,7 +346,15 @@ indexes. No CRM features exist yet.
 
 - Open questions for the user: release cadence for majors; whether client
   contracts state that the vendor owns extension code and licenses it.
-- Start TASK-0016 (settings service) and TASK-0017 (permissions).
+- `software-architect` with `security-analyst`: close the delegated
+  permission escalation gap in DES-0003 (REV-0006 finding 1) before
+  TASK-0023/0024.
+- Start the unblocked M0 tasks: TASK-0018, 0019, 0022, 0027, 0028, 0033.
+- `project-manager`: remove "numbering" from TASK-0016's title and TASK-0021;
+  place REV-0005/0006 follow-ups; place the M2 numbering admin page.
+- `database-engineer`: confirm the `tax_rate_key` columns before plan row 70.
+- `software-architect`: confirm that sync recreating a deleted non-system
+  role template (for example `field_technician`) is intended (TASK-0017).
 - `software-architect` with `security-analyst`: widen the audit secret-name
   list in DES-0003 (REV-0004 finding 3) before the first integration.
 - `project-manager`: place REV-0004 follow-ups 7-12 (raw-write hardening and

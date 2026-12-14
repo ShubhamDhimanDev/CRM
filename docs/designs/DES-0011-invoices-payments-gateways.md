@@ -6,10 +6,11 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-14
 related:
     [
         TASK-0009,
+        TASK-0016,
         REQ-0001,
         PLAN-0001,
         DES-0001,
@@ -24,11 +25,24 @@ related:
         ADR-0007,
         ADR-0009,
     ]
+amended_by: [TASK-0016]
 superseded_by:
 tags: [billing, invoices, payments, stripe, paypal, receipts, overdue]
 ---
 
 # DES-0011: Invoices, payments, receipts and the multi-gateway contract
+
+> **Amended 2026-12-14 by [TASK-0016](../tasks/TASK-0016-settings-service-brand-settings.md)
+> (user decision 2026-12-14; details in
+> [DES-0002, amendment 2026-12-14](DES-0002-platform-settings-admin-registries.md#amendment-2026-12-14-platform-tax-payment-terms-and-numbering)):**
+> `billing.payment_terms` is now the Platform group `platform.payment_terms`
+> (same fields, read through `Contracts\Settings`); Billing still copies it
+> into the invoice snapshot at issue. `invoice_lines.tax_rate_id` becomes
+> `tax_rate_key` string(64), not null, without a foreign key (tax rates are
+> a keyed list in `platform.tax`; `database-engineer` to confirm). Accounts
+> edit payment terms through the new Platform permission
+> `platform.commerce_settings.update` (default `admin`, `accounts`);
+> `billing.settings.update` stays for `billing.invoicing`.
 
 ## Context & goals
 

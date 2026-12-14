@@ -2,8 +2,11 @@
 
 namespace App\Modules\Platform\Notifications;
 
+use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Data\Settings\BrandSettings;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Throwable;
 
 /**
  * Tells the install's operators that a queued job failed for good.
@@ -11,6 +14,8 @@ use Illuminate\Notifications\Notification;
  * Sent synchronously (never queued): the queue may be the thing that is broken.
  * The exception message is left out because it can hold record data (SQL
  * values, URLs); it is in the application log with the failed job ID.
+ * The brand name comes from settings; when they cannot be read (the
+ * database or cache may be what failed), `APP_NAME` is used.
  */
 class FailedJobAlert extends Notification
 {
@@ -38,7 +43,7 @@ class FailedJobAlert extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $appName = config()->string('app.name');
+        $appName = $this->brandName();
 
         $message = (new MailMessage)
             ->error()
@@ -56,5 +61,17 @@ class FailedJobAlert extends Notification
         }
 
         return $message->line("Further failures of this job are logged but not emailed for {$this->throttleMinutes} minutes.");
+    }
+
+    /**
+     * The brand name, or the `APP_NAME` fallback when settings cannot be read.
+     */
+    private function brandName(): string
+    {
+        try {
+            return app(Settings::class)->get(BrandSettings::class)->name();
+        } catch (Throwable) {
+            return BrandSettings::fromArray([])->name();
+        }
     }
 }

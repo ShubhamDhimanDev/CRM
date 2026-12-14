@@ -6,10 +6,11 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-14
 related:
     [
         TASK-0008,
+        TASK-0016,
         REQ-0001,
         PLAN-0001,
         DES-0001,
@@ -24,11 +25,50 @@ related:
         ADR-0007,
         ADR-0009,
     ]
+amended_by: [TASK-0016]
 superseded_by:
 tags: [money, tax, catalogue, quotes, numbering, pdf, public-links]
 ---
 
 # DES-0009: Money rule, tax calculation, catalogue, quotes, numbering, PDF documents and public links
+
+> **Amended 2026-12-14 by [TASK-0016](../tasks/TASK-0016-settings-service-brand-settings.md)
+> (user decision 2026-12-14; details in
+> [DES-0002, amendment 2026-12-14](DES-0002-platform-settings-admin-registries.md#amendment-2026-12-14-platform-tax-payment-terms-and-numbering)):**
+> Platform owns the tax settings and the tax rates. Every `catalogue.tax`
+> reference here (M6, M9, the calculator, settings) means `platform.tax`,
+> and `default_tax_rate_id` is `platform.tax.default_rate_key`. The
+> Catalogue `tax_rates` table is not built: rates are a keyed list in
+> `platform.tax`. `catalogue_items.tax_rate_id` becomes `tax_rate_key`
+> string(64), nullable (null = the default rate); `quote_lines.tax_rate_id`
+> becomes `tax_rate_key` string(64), not null; neither has a foreign key or
+> index (`database-engineer` to confirm before plan row 70). The
+> `tax_name`/`tax_percent` snapshots are unchanged, and lines and items are
+> validated against the active rates when written. A rate's percent never
+> changes once saved (archive it and add a new key), so the "rate used by
+> any document line cannot be edited" check is dropped. Removed: morph
+> alias `catalogue.tax_rate`, permissions `catalogue.tax_rate.update` and
+> `catalogue.settings.update` (Catalogue has no settings group left), the
+> pack `tax_rates` section and tax-rate audit (rate changes are audited as
+> `platform.tax` settings changes). Tax and numbering are edited with the
+> new `platform.commerce_settings.update`; document settings keep
+> `platform.settings.update`. `billing.payment_terms` (consumed by
+> TASK-0009) is `platform.payment_terms`. Numbering is unchanged:
+> `number_sequences` stays a Platform table built in M2 (plan rows 70 and
+> 75).
+>
+> **Amended 2026-12-14 by [TASK-0016](../tasks/TASK-0016-settings-service-brand-settings.md)
+> (user decision 2026-12-14; mechanism in
+> [DES-0002 P9](DES-0002-platform-settings-admin-registries.md#user-decisions-2026-12-14-locks-and-bank-details-alert)):**
+> M1's lock covers `platform.tax.prices_include_tax` as well as
+> `platform.regional.currency`, because flipping the basis would silently
+> re-read stored catalogue prices and deal values (M9). The "settings
+> guard" in "Settings validation (Platform)" is the
+> `GuardsSettingsChanges` hook on both groups. It asks
+> `Contracts\MoneyValueRegistry`, where each module that stores money
+> registers a `Contracts\StoresMoneyValues` query: Pipelines (deal values),
+> Catalogue, Quotes, Billing and Payments. In M0 nothing is registered, so
+> both fields stay editable until Pipelines registers deal values in M1.
 
 ## Context & goals
 

@@ -6,10 +6,11 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-11
+updated: 2026-12-14
 related:
     [
         TASK-0001,
+        TASK-0016,
         REQ-0001,
         PLAN-0001,
         ADR-0003,
@@ -18,7 +19,7 @@ related:
         ADR-0006,
         ADR-0009,
     ]
-amended_by: [DES-0009]
+amended_by: [DES-0009, TASK-0016]
 superseded_by:
 tags: [modules, architecture, boundaries, phase-1]
 ---
@@ -30,6 +31,18 @@ tags: [modules, architecture, boundaries, phase-1]
 > `Data\Casts\AsMoney`, `Contracts\Concerns\MoneyRules`,
 > `Contracts\MoneyFormatter` and the number-sequence, document and
 > public-link registries, all inside existing public folders.
+
+> **Amended 2026-12-14 by [TASK-0016](../tasks/TASK-0016-settings-service-brand-settings.md)
+> (user decision 2026-12-14; details in
+> [DES-0002, amendment 2026-12-14](DES-0002-platform-settings-admin-registries.md#amendment-2026-12-14-platform-tax-payment-terms-and-numbering)):**
+> D11 changes: Catalogue keeps the money/tax calculator, but tax rates and
+> the tax and payment-terms settings belong to Platform (`platform.tax`,
+> `platform.payment_terms`); Catalogue no longer owns tax rates or offers a
+> "tax rates" query. Platform's public surface gains
+> `Data\Settings\TaxSettings`, `Data\Settings\PaymentTermsSettings`,
+> `Enums\TaxRounding` and `Contracts\GuardsSettingsChanges`, inside existing
+> public folders. The dependency matrix is unchanged: Pipelines, Catalogue,
+> Quotes and Billing already depend on Platform (H).
 
 ## Context & goals
 

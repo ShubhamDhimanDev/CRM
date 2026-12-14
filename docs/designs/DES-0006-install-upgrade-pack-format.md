@@ -6,10 +6,11 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-11
+updated: 2026-12-14
 related:
     [
         TASK-0005,
+        TASK-0016,
         REQ-0001,
         PLAN-0001,
         DES-0001,
@@ -21,7 +22,7 @@ related:
         ADR-0007,
         ADR-0008,
     ]
-amended_by: [DES-0010]
+amended_by: [DES-0010, TASK-0016]
 superseded_by:
 tags: [install, upgrade, versioning, packs, seeding, platform]
 ---
@@ -34,6 +35,16 @@ tags: [install, upgrade, versioning, packs, seeding, platform]
 > `scheduling.booking_cancelled_notice` and
 > `scheduling.technician_next_day_jobs`, and the `scheduling.*` settings
 > values in DES-0010.
+
+> **Amended 2026-12-14 by [TASK-0016](../tasks/TASK-0016-settings-service-brand-settings.md)
+> (details in
+> [DES-0002, amendment 2026-12-14](DES-0002-platform-settings-admin-registries.md#amendment-2026-12-14-platform-tax-payment-terms-and-numbering)):**
+> `--tax-label`, `--tax-rate` and `--prices-include-tax` write the Platform
+> group `platform.tax` (not `catalogue.tax`): `tax_label`, rates `standard`
+> (the label and rate) and `exempt` (0%), default rate `standard`. The pack
+> `tax_rates` section (Catalogue, plan row 73) is removed; packs set tax
+> values through `settings` items for `platform.tax.*`, seeded with the
+> settings group in M0 (TASK-0027). The `sequences` section is unchanged.
 
 ## Context & goals
 
