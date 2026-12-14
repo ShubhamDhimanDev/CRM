@@ -3,6 +3,7 @@
 namespace App\Modules\Platform\Contracts;
 
 use App\Modules\Platform\Data\PermissionDefinition;
+use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\VisibilityScope;
 use InvalidArgumentException;
 
@@ -93,6 +94,21 @@ final class PermissionRegistry
     }
 
     /**
+     * The names of the access-management permissions (DES-0003 amendment
+     * 2026-12-14): only an active Owner grants or removes them, and a role
+     * granting one is privileged. They are always unscoped.
+     *
+     * @return list<string>
+     */
+    public function accessManagementNames(): array
+    {
+        return array_keys(array_filter(
+            $this->definitions,
+            fn (PermissionDefinition $definition): bool => $definition->managesAccess,
+        ));
+    }
+
+    /**
      * Whether the stored permission name (with its scope, if scoped) is registered.
      */
     public function has(string $permission): bool
@@ -165,6 +181,14 @@ final class PermissionRegistry
 
         if (! $definition->scoped && $definition->defaultScopes !== []) {
             throw new InvalidArgumentException("Permission [{$name}] is not scoped, so it cannot have default scopes.");
+        }
+
+        if ($definition->managesAccess && $definition->scoped) {
+            throw new InvalidArgumentException("Access-management permission [{$name}] must not be scoped (DES-0003 D7).");
+        }
+
+        if ($definition->managesAccess && array_diff($definition->defaultRoles, [DefaultRole::Admin->value]) !== []) {
+            throw new InvalidArgumentException("Access-management permission [{$name}] may name only the admin role as a default role (DES-0003 D7).");
         }
 
         foreach ([...$definition->defaultRoles, ...array_keys($definition->defaultScopes)] as $role) {

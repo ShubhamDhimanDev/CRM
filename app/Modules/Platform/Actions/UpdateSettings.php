@@ -10,6 +10,7 @@ use App\Modules\Platform\Data\AuditEntry;
 use App\Modules\Platform\Events\SettingsUpdated;
 use App\Modules\Platform\Models\Setting;
 use App\Modules\Platform\Queries\SettingsReader;
+use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -38,18 +39,20 @@ class UpdateSettings
      *
      * @param  User|null  $actor  Null when written by `crm:install` / `crm:upgrade`
      * @param  class-string<T>  $group
-     * @param  array<string, mixed>  $values  Keys to change; keys the group does not know are ignored
+     * @param  array<string, mixed>|Closure(T): array<string, mixed>  $values  Keys to change; keys the group does not know are ignored. A closure gets the current values from the locked row and returns the keys to change, so a change computed from stored values cannot lose a concurrent update
      * @return T The group as saved
      *
      * @throws ValidationException when the merged payload breaks the group's rules or guard
      */
-    public function handle(?User $actor, string $group, array $values): SettingsGroup
+    public function handle(?User $actor, string $group, array|Closure $values): SettingsGroup
     {
         return DB::transaction(function () use ($actor, $group, $values): SettingsGroup {
             $setting = Setting::query()->where('group', $group::group())->lockForUpdate()->first()
                 ?? new Setting(['group' => $group::group()]);
 
-            $before = SettingsReader::resolve($group, $setting->exists ? $setting->payload : [])->toArray();
+            $current = SettingsReader::resolve($group, $setting->exists ? $setting->payload : []);
+            $before = $current->toArray();
+            $values = $values instanceof Closure ? $values($current) : $values;
             $candidate = [...$before, ...Arr::only($values, array_keys($group::defaults()))];
 
             /** @var array<string, mixed> $validated */

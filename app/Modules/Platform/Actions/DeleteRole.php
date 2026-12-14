@@ -5,6 +5,8 @@ namespace App\Modules\Platform\Actions;
 use App\Models\User;
 use App\Modules\Platform\Data\AuditEntry;
 use App\Modules\Platform\Models\Role;
+use App\Modules\Platform\Policies\AccessRules;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -13,20 +15,25 @@ use Illuminate\Validation\ValidationException;
  * grants. Audited as `platform.role.deleted` with the role's fields and
  * permission names as they were.
  *
- * The role row is locked first, so a role assigned at the same moment is
- * either seen as held (and kept) or assigned after the delete fails. The
- * caller authorises `platform.role.update`.
+ * The actor needs `platform.role.update`, read fresh, and an active account
+ * (DES-0003 amendment 2026-12-14, D1, D8); a non-Owner does not delete a
+ * role they hold (D4), a privileged role (D2) or a role beyond their own
+ * grants (D3). The authorization lock is taken first, then the role row, so
+ * a role assigned at the same moment is either seen as held (and kept) or
+ * assigned after the delete fails.
  */
 class DeleteRole
 {
     public function __construct(
         private RecordAudit $recordAudit,
         private RefreshAuthorization $refreshAuthorization,
+        private AccessRules $accessRules,
     ) {}
 
     /**
      * @param  User|null  $actor  The user making the change; null for system work
      *
+     * @throws AuthorizationException when the delegation limits refuse the change
      * @throws ValidationException when the role is a system role or is still held by a user
      */
     public function handle(?User $actor, Role $role): void
@@ -38,7 +45,14 @@ class DeleteRole
         }
 
         DB::transaction(function () use ($actor, $role): void {
+            $this->accessRules->lock();
+            $held = $this->accessRules->actor($actor, 'platform.role.update', self::class);
+
             $locked = Role::query()->whereKey($role->id)->lockForUpdate()->firstOrFail();
+
+            if ($held !== null) {
+                $this->accessRules->ensureCanManageRole($held, $locked);
+            }
 
             if ($locked->users()->exists()) {
                 throw ValidationException::withMessages([

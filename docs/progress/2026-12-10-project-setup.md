@@ -240,6 +240,21 @@ indexes. No CRM features exist yet.
   The main session reran the gate: 423 tests pass, Larastan 0 errors,
   `composer ci:check` passes. TASK-0016 and TASK-0017 `done`; TASK-0018,
   0019, 0022, 0027, 0028 and 0033 unblocked to `todo`.
+- (2026-12-14) Committed TASK-0016/0017 on `dev` (b5747be) on the user's
+  go-ahead. `software-architect` amended DES-0003 with "Delegation limits"
+  (D1-D8) for REV-0006 finding 1; the user approved it and chose the
+  recommended answer to all four questions (only the Owner manages Admins;
+  only the Owner hands out all four access-management permissions; role keys
+  fixed for every role; resend makes the resender the inviter).
+  `backend-developer` built D1-D5, D7 and D8 (`AccessRules`, `HeldGrants`,
+  `EscalationPathsTest`); D6 waits for TASK-0020. In parallel another
+  `backend-developer` built TASK-0018 (module registry, module switching,
+  `module:` middleware, gate step 1, navigation and permission props).
+- (2026-12-14) `qa-lead`: REV-0007 (TASK-0018) GO WITH FOLLOW-UPS, six minor
+  findings; REV-0006 re-review of finding 1 GO WITH FOLLOW-UPS (R1-R3
+  minor). Main session reran the gate: 534 tests pass, Larastan 0 errors,
+  `composer ci:check` passes, `composer audit` clean. TASK-0018 `done`;
+  TASK-0021, 0031 and 0037 unblocked to `todo`.
 
 ## Status changes
 
@@ -314,6 +329,10 @@ indexes. No CRM features exist yet.
 | REV-0005/0006                      | -           | open (GO WITH FOLLOW-UPS)            |
 | TASK-0016/0017                     | in-review   | done                                 |
 | TASK-0018/0019/0022/0027/0028/0033 | backlog     | todo                                 |
+| DES-0003 (delegation limits)       | -           | approved                             |
+| REV-0007                           | -           | open (GO WITH FOLLOW-UPS)            |
+| TASK-0018                          | todo        | done                                 |
+| TASK-0021/0031/0037                | backlog     | todo                                 |
 
 ## Decisions made
 
@@ -346,10 +365,12 @@ indexes. No CRM features exist yet.
 
 - Open questions for the user: release cadence for majors; whether client
   contracts state that the vendor owns extension code and licenses it.
-- `software-architect` with `security-analyst`: close the delegated
-  permission escalation gap in DES-0003 (REV-0006 finding 1) before
-  TASK-0023/0024.
-- Start the unblocked M0 tasks: TASK-0018, 0019, 0022, 0027, 0028, 0033.
+- Start the unblocked M0 tasks: TASK-0019, 0021, 0022, 0027, 0028, 0031,
+  0033, 0037.
+- `backend-developer`: fix REV-0007 findings 1, 2 and 5 before M1; REV-0006
+  R1 (nested lock) with TASK-0020.
+- `software-architect`: decide REV-0007 finding 3 (stored module states that
+  break hard dependencies after an upgrade).
 - `project-manager`: remove "numbering" from TASK-0016's title and TASK-0021;
   place REV-0005/0006 follow-ups; place the M2 numbering admin page.
 - `database-engineer`: confirm the `tax_rate_key` columns before plan row 70.

@@ -19,8 +19,9 @@ related:
         ADR-0004,
         ADR-0007,
         ADR-0009,
+        REV-0006,
     ]
-amended_by: [TASK-0016]
+amended_by: [TASK-0016, REV-0006]
 superseded_by:
 tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 ---
@@ -33,6 +34,33 @@ tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 > the Platform permissions gain `platform.commerce_settings.update` (tax,
 > payment terms and bank details, numbering), granted by default to
 > `admin` and `accounts`.
+
+> **Amended 2026-12-14 by [REV-0006](../reviews/REV-0006-task-0017-permissions-registry.md)
+> (finding 1, privilege escalation through delegated admin permissions;
+> approved by the user 2026-12-14):** delegation limits D1-D8. Only an
+> active Owner assigns, removes or changes a privileged role (`owner`,
+> `admin`, or any role granting an access-management permission), hands out
+> `platform.user.update`, `platform.user.invite`, `platform.role.update` or
+> `platform.team.update`, or manages a user who holds a privileged role.
+> Everyone else can only give, take or edit access within their own grants,
+> and never their own access or a role they hold. Role keys never change.
+> Invitations are checked when sent and again when accepted. Every access
+> Action takes one authorization lock and decides on fresh database reads.
+> This replaces the "Roles" rule "Only an Owner may grant or revoke `owner`
+> or change the `admin` role's grants. Admins manage non-system roles.",
+> extends "System roles cannot be deleted or renamed by key" to every role,
+> and adds D2, D3 and D6 to the "Invite" row of "Users and invitations".
+> Details, code changes and tests:
+> [Amendment 2026-12-14](#amendment-2026-12-14-delegation-limits).
+>
+> **Approved 2026-12-14 by the user** (relayed by the main session): the
+> delegation-limits amendment as designed, with the recommended answer to
+> all four of its decisions: (1) only the Owner makes or removes Admins and
+> manages other Admins' accounts; (2) only the Owner hands out all four
+> access-management permissions; (3) role keys are fixed for every role,
+> custom roles included; (4) resending an invitation makes the resender the
+> inviter. See
+> [Decisions for the user](#decisions-for-the-user).
 
 ## Context & goals
 
@@ -456,3 +484,259 @@ sequenceDiagram
 
 - 2FA enforcement per role (REQ-0001 open question) - design hook noted,
   nothing built until the client decides.
+
+## Amendment 2026-12-14: Delegation limits
+
+**Status:** approved by the user on 2026-12-14 (proposed by
+`software-architect` the same day), with the recommended answer to all four
+"Decisions for the user". These rules replace the "Roles" rules named in the
+note under the title. Until they are implemented, the roles and users admin
+screens (TASK-0023/0024) must not let anyone delegate
+`platform.user.update` or `platform.role.update` (REV-0006 verdict).
+
+**Why.** [REV-0006](../reviews/REV-0006-task-0017-permissions-registry.md)
+finding 1: the code follows the "Roles" rules above, and those rules let a
+non-Owner escalate once an Admin delegates the user or role permissions.
+(a) A holder of `platform.user.update` gave the Admin role to an
+accomplice, who then held `platform.role.update`. (b) A holder of
+`platform.role.update` added a permission they lacked to a role they hold.
+The rules below close these paths and the others listed under "Paths
+closed".
+
+### Terms
+
+| Term                         | Meaning                                                                                                                                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Active Owner                 | Holds `owner` and `deactivated_at` is null, read fresh from the database (D8)                                                                                                                                            |
+| Access-management permission | A declaration flagged `managesAccess`. Phase 1: `platform.user.update`, `platform.user.invite`, `platform.role.update`, `platform.team.update`. They decide who holds what and who sees which team's records             |
+| Privileged role              | `owner`, `admin` (the system roles), or any role that grants an access-management permission                                                                                                                             |
+| Access Action                | A Platform Action that changes roles, grants, role assignments, invitations or a user's active state: `CreateRole`, `UpdateRole`, `DeleteRole`, `UpdateRolePermissions`, `UpdateUserRoles`, and TASK-0020's user Actions |
+| Actor's grants               | The union of the permissions of every role the actor holds, read fresh from the database. Module state is ignored (grants are data). An active Owner holds everything                                                    |
+| Within the actor's grants    | Every unscoped permission (and every undeclared stored name) is in the actor's grants by name; every scoped permission is held by the actor at the same or a wider scope (`own` < `team` < `all`)                        |
+
+### Rules
+
+These bind every access Action. "Owner" means an active Owner. In the
+second column is the sentence the admin UI shows as help.
+
+| #   | Rule (for the admin)                                      | Precise rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| D1  | A deactivated account changes nothing.                    | Every access Action refuses an actor whose `deactivated_at` is set, Owners included. (Sign-in blocking and `EnsureUserIsActive`, TASK-0020, stay the first line; D1 also covers a live session and queued work, REV-0006 finding 5.)                                                                                                                                                                                                                                                                                           |
+| D2  | Only the Owner decides who manages access.                | Only an Owner may: assign or remove a privileged role (in `UpdateUserRoles` or an invitation); change the grants, label or description of a privileged role, or delete one; grant or remove an access-management permission on any role; manage a user who holds a privileged role (roles, teams, primary team, deactivate, reactivate).                                                                                                                                                                                       |
+| D3  | You can only hand out what you hold yourself.             | A non-Owner may only: assign or remove roles that are within their grants; change, relabel or delete a role whose grants, before and after the change, are within their grants; manage a user whose roles, before and after, are within their grants; send, resend or revoke an invitation whose roles are within their grants.                                                                                                                                                                                                |
+| D4  | You can't change your own access.                         | Nobody changes their own roles or deactivates themselves (Owners included; existing rule). A non-Owner also does not change their own teams or primary team, and does not change, relabel or delete a role they hold. The Owner is exempt from the last two because they already hold everything and see every record.                                                                                                                                                                                                         |
+| D5  | A role keeps its key; labels are unique.                  | A role's key (`roles.name`) never changes after creation, for every role (was: system roles only). No two roles share a label, compared case-insensitively (`lower(label)`, portable to SQLite and MySQL).                                                                                                                                                                                                                                                                                                                     |
+| D6  | An invitation is only as good as its inviter.             | `InviteUser`, `ResendInvitation` and `RevokeInvitation` apply D1-D3 to the invitation's roles with the actor. Resend makes the resender the inviter (`invited_by`; the audit entry keeps the previous one). `AcceptInvitation` re-checks, inside the lock, that the inviter is still active, still holds `platform.user.invite`, and could still assign every role (D2, D3 with the inviter's grants and the roles' grants as they are now). If not, acceptance is refused and nothing is written; an allowed user can resend. |
+| D7  | Installs, upgrades and packs are trusted; people are not. | A `null` actor is trusted system code: `crm:install`, `crm:upgrade`, `SyncPermissions`, pack seeders, and `AcceptInvitation` after its D6 check. D1-D4 are skipped for it; D5 still applies. A `null` actor while a user is signed in (`auth()->check()`) is a programming error (`LogicException`). A declaration flagged `managesAccess` must be unscoped and may name only `admin` as a default role; a pack's role templates may not grant an access-management permission.                                                |
+| D8  | Access changes happen one at a time, on current data.     | Every access Action opens its transaction with the **authorization lock** (`SELECT id FROM roles WHERE name = 'owner' AND guard_name = ? FOR UPDATE`) as the transaction's first statement, then reads the actor, the actor's grants, the roles and the target user from the database (never from spatie's cached map or loaded relations), re-checks that the actor holds the Action's own permission, decides, and writes. Nested Actions reuse the outer lock.                                                              |
+
+Unchanged and still enforced: the Owner column of the matrix is read-only;
+system roles cannot be deleted; a role held by a user cannot be deleted;
+the last-Owner guard. D2 replaces the separate "only an Owner may grant or
+revoke `owner` or change `admin`" checks (both roles are privileged).
+
+**What an Admin can still do:** create roles; set their grants within the
+Admin's own grants, except access-management permissions; relabel and
+delete such roles; assign and remove them for users who hold no
+privileged role and whose roles are within the Admin's grants; deactivate,
+reactivate and change the teams of those users; invite people with such
+roles; everything else the Admin role holds (settings, modules, the team
+tree, audit log, records). **What only the Owner can do:** make or unmake
+Owners and Admins; manage the accounts of Owners, Admins and other
+privileged-role holders; change the Admin role or any privileged role;
+create an "HR"-style role that manages users, roles, invitations or teams.
+If the Owner narrows the Admin role (for example removes billing), the
+Admin can no longer hand out those permissions or assign roles that carry
+them.
+
+### Paths closed
+
+| Path                                                                                                  | Closed by                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Give an accomplice `admin` or `owner` (REV-0006 probe a)                                              | D2                                                                                                                                                                                           |
+| Give an accomplice a role carrying permissions the actor lacks, or a wider scope                      | D3                                                                                                                                                                                           |
+| Create a role with permissions the actor lacks, then assign it                                        | D3 at the matrix save; D3 again at assignment                                                                                                                                                |
+| Give an accomplice user, role, invitation or team management so they act on the actor's behalf        | D2: access-management permissions and the roles carrying them are Owner-only                                                                                                                 |
+| Chains through two or more accomplices                                                                | Only Owner-chosen users hold access management (D2), each is capped by their own grants (D3), so a group never exceeds the union of its members' grants and never gains a new access manager |
+| Widen a role the actor holds (REV-0006 probe b)                                                       | D4; also D2 (the role carries `platform.role.update`, so it is privileged) and D3                                                                                                            |
+| Widen a role an accomplice holds                                                                      | D3: only permissions the actor already holds; the accomplice gains nothing beyond the actor                                                                                                  |
+| Reactivate a deactivated Owner or Admin accomplice                                                    | D2 (target holds a privileged role); D3                                                                                                                                                      |
+| Deactivate the other Owners or Admins to take over                                                    | D2; last-Owner guard                                                                                                                                                                         |
+| Change the actor's own teams to widen `team` scope                                                    | D4; `platform.team.update` is Owner-delegated (D2)                                                                                                                                           |
+| Delete or rename roles so a key now means a bigger role (invitations and packs store keys)            | D5 (keys never change); D6 acceptance re-check; D2/D3 on delete                                                                                                                              |
+| Relabel a role to look like another ("Admin") and have the Owner assign it                            | D5 unique labels; D2/D3 decide which roles the actor may relabel; the UI badges system and privileged roles                                                                                  |
+| Invite a second account (or an accomplice) with more power or as Admin                                | D6 with D2/D3                                                                                                                                                                                |
+| Invitation accepted after the inviter lost power, was deactivated, or the role gained permissions     | D6 acceptance re-check                                                                                                                                                                       |
+| Two requests each pass a check on old data (Owner revokes while the actor grants); stale spatie cache | D8: one lock serialises access changes; fresh reads; the Action's permission is re-checked fresh                                                                                             |
+| A deactivated user with a live session or a queued job acting for them                                | D1                                                                                                                                                                                           |
+| Code passes `null` as actor from a controller and skips every rule                                    | D7 tripwire                                                                                                                                                                                  |
+| An upgrade or pack hands access management to a non-admin template                                    | D7: registry and pack validation                                                                                                                                                             |
+| Direct user permissions                                                                               | Unchanged: not used; spatie writes only inside Platform (architecture test)                                                                                                                  |
+
+**Accepted, by design:** anyone may share what they hold with others they
+can manage (audited); a holder of `platform.team.update` can move teams and
+so widen their own `team` scope, which is why only the Owner grants it.
+
+### Enforcement
+
+New Platform class `Policies\AccessRules` (next to `PermissionGate`; no new
+folder) and readonly `Data\HeldGrants`. Indicative API:
+
+```php
+final class AccessRules
+{
+    /** D8: lock the `owner` role row; LogicException outside a transaction. Re-entrant. */
+    public function lock(): void;
+
+    /**
+     * D7 tripwire, D1, and a fresh re-check of $permission. Null for system work.
+     *
+     * @throws AuthorizationException
+     */
+    public function actor(?User $actor, string $permission): ?HeldGrants;
+
+    /** D2 and D3 on roles being added or removed (also invitation roles). @param iterable<Role> $roles */
+    public function ensureCanAssign(HeldGrants $actor, iterable $roles): void;
+
+    /** D4 (self), D2 and D3 on the target's current roles. */
+    public function ensureCanManageUser(HeldGrants $actor, User $target): void;
+
+    /** D4 (held role), D2 and D3 on the role's current grants. */
+    public function ensureCanManageRole(HeldGrants $actor, Role $role): void;
+
+    /** D2 on access-management names, D3 on the rest. @param list<string> $permissionNames */
+    public function ensureCanGrant(HeldGrants $actor, array $permissionNames): void;
+
+    // Read-only helpers for the admin UI (no lock, advisory only):
+    // canManageUser(), canManageRole(), assignableRoles(), changeableRows()
+}
+```
+
+`HeldGrants` holds the actor id, whether they are an active Owner, their role
+ids and permission names (one query: `model_has_roles` joined to
+`role_has_permissions` and `permissions` for `model_type = 'platform.user'`),
+and `covers(string $permissionName): bool` (Owner: always; scoped names via
+`PermissionRegistry::definitionOf()` and `VisibilityScope::isWiderThan()`).
+Role grants and privileged status are read fresh the same way. Refusals are
+also logged at `warning` (actor id, Action, rule), because the audit row
+rolls back with the transaction.
+
+**Order inside every access Action:**
+
+1. Existing input checks that need no data (Owner column read-only, system
+   role not deletable, own roles, D5 key unchanged).
+2. `DB::transaction`: `lock()` first, then `actor()` (D7, D1, permission).
+3. Resolve roles and the target inside the lock (move `rolesNamed()` in).
+4. `ensureCanManageUser` / `ensureCanManageRole`, then `ensureCanAssign` /
+   `ensureCanGrant` on the computed change.
+5. Existing guards (last-Owner, held-role delete), write, audit, refresh.
+
+**Concurrency.** The lock row always exists after install. On MySQL 8 the
+locking read waits for any other access Action to commit; because it is the
+transaction's first statement, the plain reads that follow take their
+snapshot after it and see the latest committed grants. All access Actions
+take the lock before any other lock (the role row in `DeleteRole`, the
+Owner assignments in the last-Owner guard), so there is one lock order and
+no deadlock between them. Access changes are rare admin work, so
+serialising them costs nothing noticeable. On SQLite (development)
+`FOR UPDATE` is not emitted; SQLite has one writer, and a stale read fails
+the write with a busy error rather than writing. `SyncPermissions` and
+packs need no lock: they run during `crm:install`/`crm:upgrade` and only add
+defaults chosen in code.
+
+### Errors the user sees
+
+The admin screens offer only what the server allows (helpers above), so
+these appear only on a stale page or in a race. `AuthorizationException`
+becomes a 403 (the app's 403 page; TASK-0021 may turn admin 403s into a
+toast and a redirect back). `ValidationException` (422) shows under the
+field in the form. Roles are named by label; permissions by registry label,
+with the scope for scoped ones ("View deals (all)").
+
+| Rule                | Exception, field              | Message                                                                                                                                              |
+| ------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1                  | 403                           | Your account is deactivated.                                                                                                                         |
+| D8 permission check | 403                           | You do not have permission to do this.                                                                                                               |
+| D2, role chosen     | 403                           | Only an Owner may assign or remove the :role role.                                                                                                   |
+| D2, user            | 403                           | Only an Owner may manage :user, who holds the :role role.                                                                                            |
+| D2, role changed    | 403                           | Only an Owner may change the :role role.                                                                                                             |
+| D2, matrix row      | 403                           | Only an Owner may grant or remove ":permission".                                                                                                     |
+| D3, roles chosen    | 422, `roles`                  | You can only assign roles whose permissions you hold yourself. Not allowed: :roles.                                                                  |
+| D3, matrix rows     | 422, `permissions`            | You can only grant permissions you hold yourself, at the same or a narrower scope. Not allowed: :permissions.                                        |
+| D3, user            | 403                           | You can only manage users whose roles are within your own permissions.                                                                               |
+| D3, role            | 403                           | You can only change roles whose permissions you hold yourself.                                                                                       |
+| D4                  | 403                           | You cannot change your own roles. / You cannot deactivate your own account. / You cannot change your own teams. / You cannot change a role you hold. |
+| D5                  | 422, `name` / `label`         | The key of a role cannot be changed. / Another role already uses this label.                                                                         |
+| D6, acceptance      | 422, `token`                  | This invitation can no longer be accepted. Ask for a new one.                                                                                        |
+| D7                  | `LogicException` (500, a bug) | Pass the signed-in user as the actor.                                                                                                                |
+
+### Code changes (backend-developer)
+
+All in `app/Modules/Platform/`:
+
+| File                                                    | Change                                                                                                                                                                                                                  |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Data/PermissionDefinition.php`                         | New last constructor parameter `public bool $managesAccess = false`                                                                                                                                                     |
+| `Contracts/PermissionRegistry.php`                      | `assertValid()`: a `managesAccess` declaration must be unscoped and its `defaultRoles` may contain only `admin` (`InvalidArgumentException`); new `accessManagementNames(): list<string>`                               |
+| `Providers/PlatformServiceProvider.php`                 | `platformPermissions()`: `managesAccess: true` on `platform.user.update`, `platform.user.invite`, `platform.role.update`, `platform.team.update`                                                                        |
+| `Policies/AccessRules.php`, `Data/HeldGrants.php` (new) | As in "Enforcement"                                                                                                                                                                                                     |
+| `Actions/UpdateUserRoles.php`                           | Lock, `actor(..., 'platform.user.update')`, `rolesNamed()` inside the lock, `ensureCanManageUser`, `ensureCanAssign` on added roles; the Owner-role check at lines 58-63 becomes part of D2; last-Owner guard unchanged |
+| `Actions/UpdateRolePermissions.php`                     | Lock, `actor(..., 'platform.role.update')`, `ensureCanManageRole`, then `ensureCanGrant` on the names granted and revoked; the Admin check at lines 55-57 becomes part of D2; the Owner column rule unchanged           |
+| `Actions/CreateRole.php`                                | Lock, `actor(..., 'platform.role.update')`, D5 label rule                                                                                                                                                               |
+| `Actions/UpdateRole.php`                                | Lock, `actor()`, `ensureCanManageRole`; the key check (line 46) applies to every role, not only system roles; D5 label rule; the system-role Owner check becomes part of D2                                             |
+| `Actions/DeleteRole.php`                                | Lock (before the existing role-row lock), `actor()`, `ensureCanManageRole`                                                                                                                                              |
+| `Contracts/Concerns/RoleValidationRules.php`            | Label distinct, case-insensitive, ignoring the role's own id                                                                                                                                                            |
+| `Enums/DefaultRole.php`, `Policies/PermissionGate.php`  | No behaviour change. The gate keeps `DefaultRole::isActiveOwner()` per request; access Actions use `AccessRules` (docblock note only)                                                                                   |
+
+Knock-on for tasks not built yet (the owners apply them; no task file is
+changed by this amendment):
+
+| Task                     | Must do                                                                                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TASK-0020 users, invites | `InviteUser`, `ResendInvitation`, `RevokeInvitation` (D1-D3, D6, D8; resend sets `invited_by`); `AcceptInvitation` (D6 under the lock); deactivate, reactivate, user teams and primary team (D1-D4, D8) |
+| TASK-0019 teams          | Team membership Actions refuse a non-Owner changing their own memberships or primary team (D4)                                                                                                          |
+| TASK-0023/0024 admin UI  | Show only assignable roles, manageable users and roles, changeable matrix rows (read-only helpers); badge system and privileged roles; show the messages above                                          |
+| TASK-0027 packs          | The `roles` section seeder rejects templates that grant an access-management permission (D7); key and label rules (D5) apply                                                                            |
+
+### Tests that must prove each rule
+
+Feature tests in `tests/Feature/Modules/Platform/` unless noted. Every
+refusal asserts that nothing changed and no audit row was written.
+
+| Rule | Tests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1   | Dataset over the five role Actions: a deactivated Admin is refused (403); a deactivated Owner is refused too                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| D2   | `UpdateUserRolesTest`: a non-Owner (Admin; custom role with `platform.user.update`) cannot assign or remove `admin`, `owner` or a role carrying an access-management permission; cannot change the roles of a user holding one; an Owner can. `UpdateRolePermissionsTest`: a non-Owner cannot grant or remove any of the four access-management permissions (dataset), cannot change `admin` or a privileged custom role; an Owner can. `UpdateRoleTest`, `DeleteRoleTest`: a non-Owner cannot relabel or delete a privileged custom role |
+| D3   | `UpdateRolePermissionsTest`: refused when granting a permission the actor lacks (422, listed), when widening a scope past the actor's (`.team` holder sets `.all`), when the role already holds a permission the actor lacks (403); allowed to set a narrower scope (`.all` holder sets `.team`). `UpdateUserRolesTest`: refused when assigning or removing a role beyond the actor's grants, and when the target holds such a role; allowed within. `UpdateRoleTest`, `DeleteRoleTest`: refused for a role beyond the actor's grants     |
+| D4   | `UpdateRolePermissionsTest`: a non-Owner cannot change a role they hold, even adding a permission they hold (REV-0006 probe b). `UpdateRoleTest`: cannot relabel a role they hold. An Owner who also holds `admin` can change `admin`. Existing own-roles test stays                                                                                                                                                                                                                                                                      |
+| D5   | `UpdateRoleTest`: changing a non-system role's key is refused (the first test changes only label and description); `CreateRoleTest`, `UpdateRoleTest`: a label used by another role in different case is refused                                                                                                                                                                                                                                                                                                                          |
+| D7   | Unit `PermissionRegistryTest`: a `managesAccess` declaration that is scoped or defaults to a role other than `admin` is rejected. Dataset over the role Actions: a `null` actor while a user is signed in throws `LogicException`; existing `null`-actor tests keep passing                                                                                                                                                                                                                                                               |
+| D8   | Dataset over the role Actions: the Action calls `AccessRules::lock()` before deciding (spy). Fresh reads: revoke a permission from the actor's role directly in the database without clearing spatie's cache, then the actor is refused both the Action (permission re-check) and granting that permission. MySQL 8 two-session probe by QA when MySQL is available (with REV-0006 finding 3)                                                                                                                                             |
+| All  | New `EscalationPathsTest.php`: the REV-0006 probes (a) and (b), and a chain (Owner gives D a custom role with user and role management; D creates a role with a permission D lacks, fails; D assigns a role within D's grants to A; A then cannot assign or edit anything; D cannot make A an Admin)                                                                                                                                                                                                                                      |
+| D6   | With TASK-0020: invite with a role beyond the inviter (422) or a privileged role (403); resend and revoke apply the same; resend sets `invited_by`; acceptance refused after the inviter is deactivated, loses a needed permission or the role gains one; an Owner's invitation to Admin is accepted                                                                                                                                                                                                                                      |
+
+### Decisions for the user
+
+**Decided 2026-12-14 by the user:** the recommended answer to all four
+(1 yes, 2 all four permissions, 3 yes, 4 yes).
+
+1. **Admins no longer make Admins** or manage other Admins' accounts; only
+   the Owner does. Recommended: yes (one root of trust; Admins cannot lock
+   each other out).
+2. **Only the Owner hands out access management** (all four permissions),
+   so an Admin cannot create an "HR" role. Alternative: Owner-only for
+   `platform.team.update` alone, D3 for the other three. Recommended: all
+   four; simpler to explain and a second wall if a D3 check has a bug.
+3. **Role keys never change**, for custom roles too (labels still do).
+   Recommended: yes; it also removes half of REV-0006 finding 4.
+4. **Resend makes the resender the inviter.** Recommended: yes.
+
+### Open questions (amendment)
+
+- An install with a single Owner who is unavailable has nobody who can
+  manage Admins. Owner recovery is an operator task on the server (a console
+  command run with a `null` actor); worth a small task before the first
+  release. Not designed here.
+- Future settings that affect sign-in or account recovery (mail transport,
+  SSO, 2FA policy) must be Owner-only or carry their own access-management
+  permission. Phase 1 has none (mail transport stays in `.env`).

@@ -102,3 +102,32 @@ it('maps default roles to the permission names they are granted', function () {
     expect($scoped->defaultGrants())->toBe(['manager' => 'pipelines.deal.view.team', 'agent' => 'pipelines.deal.view.own'])
         ->and($unscoped->defaultGrants())->toBe(['manager' => 'pipelines.deal.create', 'agent' => 'pipelines.deal.create']);
 });
+
+it('lists the access-management permissions', function () {
+    $registry = new PermissionRegistry;
+
+    $registry->register(
+        permissionDefinition('platform.user.view'),
+        new PermissionDefinition('platform.user.update', 'Manage users', 'Description.', 'Users', defaultRoles: ['admin'], managesAccess: true),
+        new PermissionDefinition('platform.team.update', 'Manage teams', 'Description.', 'Teams', managesAccess: true),
+    );
+
+    expect($registry->accessManagementNames())->toBe(['platform.user.update', 'platform.team.update']);
+});
+
+it('rejects an access-management permission that is scoped or defaults to a role other than admin', function (PermissionDefinition $definition, string $message) {
+    $registry = new PermissionRegistry;
+
+    expect(fn () => $registry->register($definition))->toThrow(InvalidArgumentException::class, $message);
+
+    expect($registry->all())->toBe([]);
+})->with([
+    'scoped' => [
+        fn () => new PermissionDefinition('platform.user.update', 'Manage users', 'Description.', 'Users', scoped: true, managesAccess: true),
+        'must not be scoped',
+    ],
+    'a manager default' => [
+        fn () => new PermissionDefinition('platform.user.update', 'Manage users', 'Description.', 'Users', defaultRoles: ['admin', 'manager'], managesAccess: true),
+        'may name only the admin role',
+    ],
+]);

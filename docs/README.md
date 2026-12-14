@@ -97,21 +97,30 @@ _Last updated: 2026-12-14_
   [REV-0006](reviews/REV-0006-task-0017-permissions-registry.md)). Both GO
   WITH FOLLOW-UPS. DES-0002 amended: Platform owns tax and payment terms
   (user decision 2026-12-14); numbering stays in M2.
-- **Open security gap (REV-0006 finding 1):** a non-Owner with user or role
-  management permissions can raise their own access (DES-0003 gap). Must be
-  closed by `software-architect` and `security-analyst` before the user and
-  role admin pages (TASK-0023/0024).
-- **Ready to start (`todo`):** TASK-0018 (module registry and navigation),
-  TASK-0019 (teams and visibility), TASK-0022 (brand settings to the
-  frontend), TASK-0027 (`crm:install` and packs), TASK-0028 (custom fields),
-  TASK-0033 (notifications backend).
+- **Done (2026-12-14):** TASK-0018 (module registry, audited module
+  switching with core and hard-dependency rules, `module:<key>` 404
+  middleware, disabled-module gate step, server-built navigation and
+  permission names shared with Inertia;
+  [REV-0007](reviews/REV-0007-task-0018-module-registry-navigation.md), GO
+  WITH FOLLOW-UPS). REV-0006 finding 1 closed: DES-0003 "Delegation limits"
+  approved by the user and built (only the Owner manages Admins and
+  access-management permissions; others grant only what they hold; no
+  self-changes; fixed role keys; one lock with fresh reads). Invitation
+  checks (D6) land with TASK-0020.
+- **Before M1:** fix REV-0007 findings 1, 2 and 5 (gate step 1 gaps, guest
+  checks, `module:` middleware priority).
+- **Ready to start (`todo`):** TASK-0019 (teams and visibility), TASK-0021
+  (admin panel shell), TASK-0022 (brand settings to the frontend), TASK-0027
+  (`crm:install` and packs), TASK-0028 (custom fields), TASK-0031
+  (integration connections), TASK-0033 (notifications backend), TASK-0037
+  (automation registry).
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in
   settings: deal won, draft), PayPal needed, 2FA per role, SOW changes C1-C6.
 - **Server extensions:** `composer.json` requires `ext-bcmath` and `ext-intl`
   (approved 2026-12-11); every install server needs both.
-- **Next step:** close the REV-0006 escalation gap in DES-0003; continue M0
-  with the six unblocked tasks; widen the audit secret-name list
+- **Next step:** continue M0 with the eight `todo` tasks; fix REV-0007
+  findings 1, 2 and 5 before M1; widen the audit secret-name list
   (REV-0004 finding 3) before the first integration; `project-manager` turns REV-0001 to REV-0003
   follow-ups into tasks; `software-architect` decides the rule-4
   shared-kernel list and module seeding.

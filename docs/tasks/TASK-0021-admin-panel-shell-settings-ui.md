@@ -2,7 +2,7 @@
 id: TASK-0021
 title: Build the admin panel shell and settings sections UI
 type: task
-status: backlog
+status: todo
 owner: frontend-developer
 priority: medium
 plan: PLAN-0001
@@ -49,6 +49,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 - 2026-12-10 - project-manager - created.
 - 2026-12-14 - software-architect - design input after the user's decision of 2026-12-14 ([DES-0002, amendment 2026-12-14](../designs/DES-0002-platform-settings-admin-registries.md#amendment-2026-12-14-platform-tax-payment-terms-and-numbering)): the tax and payment-terms sections are Platform sections `platform.tax` and `platform.payment_terms` in the `commerce` admin group, permission `platform.commerce_settings.update`; the tax form edits a keyed list of rates (existing keys cannot be removed or change percentage, only be archived) and `platform.payment_terms` sets the new `SettingsSection::confirmsPassword` flag, which the generic settings controller must honour by redirecting to Fortify's `password.confirm`. The numbering section is table-backed (`number_sequences`) and is built in M2 with plan row 75, so it is not part of this M0 task; the description still lists "numbering", and `project-manager` should re-scope it.
+- 2026-12-14 - main session - unblocked: all dependencies `done` (TASK-0018 done); moved to `todo`.
 
 ## Outcome
 

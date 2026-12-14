@@ -14,6 +14,9 @@ use App\Modules\Platform\Enums\VisibilityScope;
  *
  * Default grants are applied by `Actions\SyncPermissions` only when the
  * permission or the role is first created; an admin's later changes are kept.
+ *
+ * An access-management declaration (`managesAccess`) must be unscoped and may
+ * name only `admin` as a default role (D7).
  */
 final readonly class PermissionDefinition
 {
@@ -25,6 +28,7 @@ final readonly class PermissionDefinition
      * @param  bool  $scoped  Whether the ability is granted per scope (own, team, all)
      * @param  list<string>  $defaultRoles  Role keys granted an unscoped permission by default
      * @param  array<string, VisibilityScope>  $defaultScopes  Role keys and the scope they get of a scoped permission by default
+     * @param  bool  $managesAccess  Whether the permission decides who holds what or sees which team's records (DES-0003 amendment 2026-12-14, D2): only an active Owner grants or removes it, and a role granting it is privileged
      */
     public function __construct(
         public string $name,
@@ -34,6 +38,7 @@ final readonly class PermissionDefinition
         public bool $scoped = false,
         public array $defaultRoles = [],
         public array $defaultScopes = [],
+        public bool $managesAccess = false,
     ) {}
 
     /**

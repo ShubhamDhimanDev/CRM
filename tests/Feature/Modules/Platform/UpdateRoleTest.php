@@ -8,14 +8,15 @@ use App\Modules\Platform\Models\Role;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 
-it('changes a role and records only the changed fields', function () {
-    $admin = userWithRole(DefaultRole::Admin);
+it('changes a role\'s label and description and records only the changed fields', function () {
+    $admin = adminUser();
     $role = Role::factory()->create(['name' => 'sales_lead', 'label' => 'Sales lead', 'description' => 'Old.']);
 
-    app(UpdateRole::class)->handle($admin, $role, new RoleData('senior_sales', 'Sales lead', 'Leads the sales floor.'));
+    app(UpdateRole::class)->handle($admin, $role, new RoleData('sales_lead', 'Senior sales', 'Leads the sales floor.'));
 
     expect($role->fresh())
-        ->name->toBe('senior_sales')
+        ->name->toBe('sales_lead')
+        ->label->toBe('Senior sales')
         ->description->toBe('Leads the sales floor.');
 
     expect(AuditLog::query()->sole())
@@ -23,8 +24,8 @@ it('changes a role and records only the changed fields', function () {
         ->actor_id->toBe($admin->id)
         ->subject_id->toBe($role->id)
         ->diff->toBe([
-            'before' => ['name' => 'sales_lead', 'description' => 'Old.'],
-            'after' => ['name' => 'senior_sales', 'description' => 'Leads the sales floor.'],
+            'before' => ['label' => 'Sales lead', 'description' => 'Old.'],
+            'after' => ['label' => 'Senior sales', 'description' => 'Leads the sales floor.'],
         ]);
 });
 
@@ -45,23 +46,65 @@ it('lets an Owner relabel a system role', function () {
     expect($admin->fresh()->label)->toBe('Office admin');
 });
 
-it('refuses to change the key of a system role, even for an Owner', function () {
+it('refuses to change the key of any role, even for an Owner', function (Closure $makeRole) {
     $owner = userWithRole(DefaultRole::Owner);
-    $admin = Role::factory()->template(DefaultRole::Admin)->create();
+    $role = $makeRole();
+    $state = accessState();
 
-    expect(fn () => app(UpdateRole::class)->handle($owner, $admin, new RoleData('administrator', 'Admin')))
-        ->toThrow(ValidationException::class);
+    expect(fn () => app(UpdateRole::class)->handle($owner, $role, new RoleData('renamed', $role->label)))
+        ->toThrow(ValidationException::class, 'The key of a role cannot be changed.');
 
-    expect($admin->fresh()->name)->toBe('admin');
+    expect(accessState())->toBe($state);
+})->with([
+    'a system role' => fn () => Role::factory()->template(DefaultRole::Admin)->create(),
+    'a custom role' => fn () => Role::factory()->create(['name' => 'sales_lead']),
+]);
+
+it('rejects a label another role uses in any letter case', function () {
+    Role::factory()->create(['label' => 'Sales lead']);
+    $role = Role::factory()->create(['label' => 'Closer']);
+    $state = accessState();
+
+    expect(fn () => app(UpdateRole::class)->handle(adminUser(), $role, new RoleData($role->name, 'sales LEAD')))
+        ->toThrow(ValidationException::class, 'Another role already uses this label.');
+
+    expect($role->fresh()->label)->toBe('Closer')
+        ->and(AuditLog::query()->count())->toBe($state['audit_rows']);
 });
 
-it('forbids anyone but an Owner from editing a system role', function () {
-    $adminUser = userWithRole(DefaultRole::Admin);
-    $adminRole = Role::findByName('admin');
+it('forbids a non-Owner from relabelling the Admin role or a privileged custom role', function (Closure $makeRole) {
+    $actor = userWithPermissions(['platform.role.update']);
+    $role = $makeRole();
+    $state = accessState();
 
-    expect(fn () => app(UpdateRole::class)->handle($adminUser, $adminRole, new RoleData('admin', 'Boss')))
-        ->toThrow(AuthorizationException::class);
+    expect(fn () => app(UpdateRole::class)->handle($actor, $role, new RoleData($role->name, 'Boss')))
+        ->toThrow(AuthorizationException::class, "Only an Owner may change the {$role->label} role.");
 
-    expect($adminRole->fresh()->label)->toBe('Admin')
-        ->and(AuditLog::query()->exists())->toBeFalse();
+    expect(accessState())->toBe($state);
+})->with([
+    'the Admin role' => fn () => Role::factory()->template(DefaultRole::Admin)->create(),
+    'a role granting platform.user.update' => fn () => roleWithPermissions(['platform.user.update'], ['label' => 'People ops']),
+]);
+
+it('forbids a non-Owner from relabelling a role beyond their own grants', function () {
+    registerAccessTestPermissions();
+    $actor = userWithPermissions(['platform.role.update', 'testing.report.export']);
+    $role = roleWithPermissions(['testing.invoice.void'], ['label' => 'Billing']);
+    $state = accessState();
+
+    expect(fn () => app(UpdateRole::class)->handle($actor, $role, new RoleData($role->name, 'Finance')))
+        ->toThrow(AuthorizationException::class, 'You can only change roles whose permissions you hold yourself.');
+
+    expect(accessState())->toBe($state);
+});
+
+it('forbids a non-Owner from relabelling a role they hold', function () {
+    $role = roleWithPermissions(['platform.role.update'], ['label' => 'Role manager']);
+    $actor = userWithRole($role);
+    $state = accessState();
+
+    expect(fn () => app(UpdateRole::class)->handle($actor, $role, new RoleData($role->name, 'Chief')))
+        ->toThrow(AuthorizationException::class, 'You cannot change a role you hold.');
+
+    expect(accessState())->toBe($state);
 });

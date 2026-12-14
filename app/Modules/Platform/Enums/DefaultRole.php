@@ -67,6 +67,10 @@ enum DefaultRole: string
     /**
      * Whether the user holds the Owner role and is not deactivated. The Owner
      * passes every authorization check (DES-0003 A1).
+     *
+     * Reads the loaded model and spatie's cached roles, so it suits per-request
+     * gate checks. Access Actions decide on fresh database reads through
+     * `Policies\AccessRules` instead (DES-0003 amendment 2026-12-14, D8).
      */
     public static function isActiveOwner(User $user): bool
     {

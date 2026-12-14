@@ -4,18 +4,24 @@ namespace App\Modules\Platform\Providers;
 
 use App\Models\User;
 use App\Modules\Platform\Console\Commands\SyncPermissionsCommand;
+use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\MoneyValueRegistry;
+use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
 use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Data\Settings\BrandSettings;
 use App\Modules\Platform\Enums\DefaultRole;
+use App\Modules\Platform\Enums\NavigationArea;
 use App\Modules\Platform\Enums\QueueName;
 use App\Modules\Platform\Http\Middleware\ApplyBrandConfig;
 use App\Modules\Platform\Http\Middleware\CaptureRequestContext;
+use App\Modules\Platform\Http\Middleware\EnsureModuleEnabled;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
 use App\Modules\Platform\Models\Setting;
+use App\Modules\Platform\PlatformModule;
 use App\Modules\Platform\Policies\PermissionGate;
 use App\Modules\Platform\Queries\SettingsReader;
 use Illuminate\Console\Scheduling\Schedule;
@@ -23,6 +29,7 @@ use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Foundation\Http\Kernel;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -36,6 +43,8 @@ class PlatformServiceProvider extends ServiceProvider
     {
         $this->registerSettings();
         $this->app->singleton(PermissionRegistry::class);
+        $this->app->singleton(ModuleRegistry::class);
+        $this->app->singleton(NavigationRegistry::class);
     }
 
     /**
@@ -61,6 +70,7 @@ class PlatformServiceProvider extends ServiceProvider
         ]);
 
         $this->bootAuthorization();
+        $this->bootModules();
 
         if ($this->app->runningInConsole()) {
             $this->registerDevProcesses();
@@ -105,11 +115,32 @@ class PlatformServiceProvider extends ServiceProvider
             $permissions->register(...$this->platformPermissions());
         });
 
-        Gate::before(fn (User $user, string $ability): ?bool => $this->app->make(PermissionGate::class)->before($user, $ability));
+        Gate::before(fn (User $user, string $ability, array $arguments = []): ?bool => $this->app->make(PermissionGate::class)->before($user, $ability, $arguments));
 
         if ($this->app->runningInConsole()) {
             $this->commands([SyncPermissionsCommand::class]);
         }
+    }
+
+    /**
+     * Modules (ADR-0009 section 5, DES-0002 "Registries", TASK-0018): Platform's
+     * own definition and navigation items, and the `module:<key>` route
+     * middleware alias every module route group uses.
+     */
+    private function bootModules(): void
+    {
+        $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
+            $modules->register(PlatformModule::class);
+        });
+
+        $this->callAfterResolving(NavigationRegistry::class, function (NavigationRegistry $navigation): void {
+            $navigation->add(
+                new NavigationItem(key: 'platform.dashboard', label: 'Dashboard', route: 'dashboard', icon: 'layout-grid', module: PlatformModule::key(), order: 0),
+                new NavigationItem(key: 'platform.settings', label: 'Settings', route: 'profile.edit', icon: 'settings', module: PlatformModule::key(), area: NavigationArea::User),
+            );
+        });
+
+        $this->app->make(Router::class)->aliasMiddleware(EnsureModuleEnabled::ALIAS, EnsureModuleEnabled::class);
     }
 
     /**
@@ -120,12 +151,13 @@ class PlatformServiceProvider extends ServiceProvider
      */
     private function platformPermissions(): array
     {
-        $permission = fn (string $name, string $label, string $description, string $group): PermissionDefinition => new PermissionDefinition(
+        $permission = fn (string $name, string $label, string $description, string $group, bool $managesAccess = false): PermissionDefinition => new PermissionDefinition(
             name: $name,
             label: $label,
             description: $description,
             group: $group,
             defaultRoles: [DefaultRole::Admin->value],
+            managesAccess: $managesAccess,
         );
 
         return [
@@ -139,12 +171,12 @@ class PlatformServiceProvider extends ServiceProvider
             ),
             $permission('platform.module.update', 'Switch modules', 'Turn optional modules on and off.', 'Modules'),
             $permission('platform.user.view', 'View users', 'See the users list and user details.', 'Users'),
-            $permission('platform.user.invite', 'Invite users', 'Invite new users and resend or revoke invitations.', 'Users'),
-            $permission('platform.user.update', 'Manage users', 'Change users\' roles and teams, and deactivate or reactivate users.', 'Users'),
+            $permission('platform.user.invite', 'Invite users', 'Invite new users and resend or revoke invitations.', 'Users', managesAccess: true),
+            $permission('platform.user.update', 'Manage users', 'Change users\' roles and teams, and deactivate or reactivate users.', 'Users', managesAccess: true),
             $permission('platform.role.view', 'View roles', 'See roles and the permission matrix.', 'Roles'),
-            $permission('platform.role.update', 'Manage roles', 'Create, rename and delete roles and edit the permission matrix.', 'Roles'),
+            $permission('platform.role.update', 'Manage roles', 'Create, rename and delete roles and edit the permission matrix.', 'Roles', managesAccess: true),
             $permission('platform.team.view', 'View teams', 'See the team tree and team members.', 'Teams'),
-            $permission('platform.team.update', 'Manage teams', 'Create, move and archive teams and change memberships.', 'Teams'),
+            $permission('platform.team.update', 'Manage teams', 'Create, move and archive teams and change memberships.', 'Teams', managesAccess: true),
             $permission('platform.audit.view', 'View the audit log', 'Read the audit log of every change.', 'Audit log'),
             $permission('platform.custom_field.update', 'Manage custom fields', 'Create, change and archive custom fields.', 'Custom fields'),
             $permission('platform.tag.update', 'Manage tags', 'Rename, recolour and merge tags.', 'Tags'),

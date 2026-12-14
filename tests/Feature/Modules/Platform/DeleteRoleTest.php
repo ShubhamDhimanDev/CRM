@@ -5,12 +5,14 @@ use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Models\AuditLog;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 
 it('deletes a role no user holds and records what it was', function () {
-    $admin = userWithRole(DefaultRole::Admin);
+    $admin = adminUser();
     $role = Role::factory()->create(['name' => 'sales_lead', 'label' => 'Sales lead', 'description' => null]);
     $role->givePermissionTo(Permission::factory()->create(['name' => 'testing.deal.create']));
+    Role::findByName('admin')->givePermissionTo('testing.deal.create');
 
     app(DeleteRole::class)->handle($admin, $role);
 
@@ -45,4 +47,35 @@ it('refuses to delete a role that a user still holds', function () {
 
     expect(Role::query()->whereKey($role->id)->exists())->toBeTrue()
         ->and(AuditLog::query()->exists())->toBeFalse();
+});
+
+it('forbids a non-Owner from deleting a privileged custom role', function () {
+    $actor = adminUser();
+    $role = roleWithPermissions(['platform.user.invite'], ['label' => 'Recruiter']);
+    $state = accessState();
+
+    expect(fn () => app(DeleteRole::class)->handle($actor, $role))
+        ->toThrow(AuthorizationException::class, 'Only an Owner may change the Recruiter role.');
+
+    expect(accessState())->toBe($state);
+});
+
+it('forbids a non-Owner from deleting a role beyond their own grants', function () {
+    registerAccessTestPermissions();
+    $actor = userWithPermissions(['platform.role.update', 'testing.report.export']);
+    $role = roleWithPermissions(['testing.invoice.void']);
+    $state = accessState();
+
+    expect(fn () => app(DeleteRole::class)->handle($actor, $role))
+        ->toThrow(AuthorizationException::class, 'You can only change roles whose permissions you hold yourself.');
+
+    expect(accessState())->toBe($state);
+});
+
+it('lets an Owner delete a privileged custom role', function () {
+    $role = roleWithPermissions(['platform.user.invite']);
+
+    app(DeleteRole::class)->handle(userWithRole(DefaultRole::Owner), $role);
+
+    expect(Role::query()->whereKey($role->id)->exists())->toBeFalse();
 });

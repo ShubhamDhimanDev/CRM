@@ -9,6 +9,7 @@ use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\VisibilityScope;
 use App\Modules\Platform\Models\AuditLog;
 use App\Modules\Platform\Models\Builders\AuditLogBuilder;
+use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +27,13 @@ function syncJobPermissions(): void
     app(SyncPermissions::class)->handle();
 }
 
+dataset('access-management permissions', [
+    'platform.user.update' => ['platform.user.update', 'Manage users'],
+    'platform.user.invite' => ['platform.user.invite', 'Invite users'],
+    'platform.role.update' => ['platform.role.update', 'Manage roles'],
+    'platform.team.update' => ['platform.team.update', 'Manage teams'],
+]);
+
 function permissionChangeEntries(): AuditLogBuilder
 {
     return AuditLog::query()->where('event', 'platform.role.permissions_changed');
@@ -41,7 +49,8 @@ function grantedJobPermissions(Role $role): array
 
 it('grants the saved rows and records the change', function () {
     syncJobPermissions();
-    $admin = userWithRole(DefaultRole::Admin);
+    $admin = adminUser();
+    grantPermissions(Role::findByName('admin'), ['testing.job.view.all', 'testing.job.create']);
     $role = Role::findByName('agent');
 
     app(UpdateRolePermissions::class)->handle($admin, $role, [
@@ -131,14 +140,116 @@ it('refuses to change the Owner role', function () {
     expect(grantedJobPermissions(Role::findByName('owner')))->toBe([]);
 });
 
-it('forbids anyone but an Owner from changing the Admin role', function () {
+it('forbids a non-Owner from changing the Admin role or a privileged custom role', function (Closure $makeRole) {
     syncJobPermissions();
-    $adminUser = userWithRole(DefaultRole::Admin);
+    $actor = userWithPermissions(['platform.role.update', 'testing.job.create']);
+    $role = $makeRole();
+    $state = accessState();
 
-    expect(fn () => app(UpdateRolePermissions::class)->handle($adminUser, Role::findByName('admin'), ['testing.job.create' => true]))
-        ->toThrow(AuthorizationException::class);
+    expect(fn () => app(UpdateRolePermissions::class)->handle($actor, $role, ['testing.job.create' => true]))
+        ->toThrow(AuthorizationException::class, "Only an Owner may change the {$role->label} role.");
 
-    expect(grantedJobPermissions(Role::findByName('admin')))->toBe([]);
+    expect(accessState())->toBe($state);
+})->with([
+    'the Admin role' => fn () => Role::findByName('admin'),
+    'a role granting platform.user.invite' => fn () => roleWithPermissions(['platform.user.invite'], ['label' => 'Recruiter']),
+]);
+
+it('forbids a non-Owner from granting an access-management permission', function (string $permission, string $label) {
+    $actor = adminUser();
+    $role = roleWithPermissions([]);
+    $state = accessState();
+
+    expect(fn () => app(UpdateRolePermissions::class)->handle($actor, $role, [$permission => true]))
+        ->toThrow(AuthorizationException::class, "Only an Owner may grant or remove \"{$label}\".");
+
+    expect(accessState())->toBe($state);
+})->with('access-management permissions');
+
+it('forbids a non-Owner from removing an access-management permission', function (string $permission, string $label) {
+    $actor = adminUser();
+    $role = roleWithPermissions([$permission], ['label' => 'Delegate']);
+    $state = accessState();
+
+    expect(fn () => app(UpdateRolePermissions::class)->handle($actor, $role, [$permission => false]))
+        ->toThrow(AuthorizationException::class, 'Only an Owner may change the Delegate role.');
+
+    expect(accessState())->toBe($state);
+})->with('access-management permissions');
+
+it('lets an Owner grant and remove an access-management permission', function (string $permission) {
+    $owner = userWithRole(DefaultRole::Owner);
+    $role = roleWithPermissions([]);
+    Permission::findOrCreate($permission);
+
+    app(UpdateRolePermissions::class)->handle($owner, $role, [$permission => true]);
+    expect($role->permissions()->pluck('name')->all())->toBe([$permission]);
+
+    app(UpdateRolePermissions::class)->handle($owner, $role, [$permission => false]);
+    expect($role->permissions()->pluck('name')->all())->toBe([]);
+})->with('access-management permissions');
+
+it('forbids a non-Owner from granting a permission beyond their own grants', function (array $grants, string $notAllowed) {
+    registerAccessTestPermissions();
+    $actor = userWithPermissions(['platform.role.update', 'testing.report.export', 'testing.deal.view.team']);
+    $role = roleWithPermissions([]);
+    Permission::findOrCreate('testing.invoice.void');
+    Permission::findOrCreate('testing.deal.view.all');
+    $state = accessState();
+
+    expect(fn () => app(UpdateRolePermissions::class)->handle($actor, $role, $grants))
+        ->toThrow(ValidationException::class, "You can only grant permissions you hold yourself, at the same or a narrower scope. Not allowed: {$notAllowed}.");
+
+    expect(accessState())->toBe($state);
+})->with([
+    'a permission the actor lacks' => [['testing.report.export' => true, 'testing.invoice.void' => true], 'Void invoices'],
+    'a wider scope than the actor holds' => [['testing.deal.view' => VisibilityScope::All], 'View deals (all)'],
+]);
+
+it('forbids a non-Owner from changing a role that already holds a permission they lack', function () {
+    registerAccessTestPermissions();
+    $actor = userWithPermissions(['platform.role.update', 'testing.report.export']);
+    $role = roleWithPermissions(['testing.invoice.void']);
+    $state = accessState();
+
+    expect(fn () => app(UpdateRolePermissions::class)->handle($actor, $role, ['testing.report.export' => true]))
+        ->toThrow(AuthorizationException::class, 'You can only change roles whose permissions you hold yourself.');
+
+    expect(accessState())->toBe($state);
+});
+
+it('lets a non-Owner set a scope narrower than their own', function () {
+    registerAccessTestPermissions();
+    $actor = userWithPermissions(['platform.role.update', 'testing.deal.view.all']);
+    $role = roleWithPermissions([]);
+    Permission::findOrCreate('testing.deal.view.team');
+
+    app(UpdateRolePermissions::class)->handle($actor, $role, ['testing.deal.view' => VisibilityScope::Team]);
+
+    expect($role->permissions()->pluck('name')->all())->toBe(['testing.deal.view.team']);
+});
+
+it('forbids a non-Owner from changing a role they hold, even with a permission they hold', function () {
+    registerAccessTestPermissions();
+    $heldRole = roleWithPermissions(['platform.role.update']);
+    $actor = userWithRole($heldRole);
+    $actor->assignRole(roleWithPermissions(['testing.report.export']));
+    $state = accessState();
+
+    expect(fn () => app(UpdateRolePermissions::class)->handle($actor, $heldRole, ['testing.report.export' => true]))
+        ->toThrow(AuthorizationException::class, 'You cannot change a role you hold.');
+
+    expect(accessState())->toBe($state);
+});
+
+it('lets an Owner who also holds the Admin role change the Admin role', function () {
+    syncJobPermissions();
+    $owner = userWithRole(DefaultRole::Owner);
+    $owner->assignRole('admin');
+
+    app(UpdateRolePermissions::class)->handle($owner, Role::findByName('admin'), ['testing.job.create' => true]);
+
+    expect(grantedJobPermissions(Role::findByName('admin')))->toBe(['testing.job.create']);
 });
 
 it('lets an Owner change the Admin role', function () {

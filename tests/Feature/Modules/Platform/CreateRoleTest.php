@@ -2,13 +2,12 @@
 
 use App\Modules\Platform\Actions\CreateRole;
 use App\Modules\Platform\Data\RoleData;
-use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Models\AuditLog;
 use App\Modules\Platform\Models\Role;
 use Illuminate\Validation\ValidationException;
 
 it('creates a non-system role and records who created it', function () {
-    $admin = userWithRole(DefaultRole::Admin);
+    $admin = adminUser();
 
     $role = app(CreateRole::class)->handle($admin, new RoleData('sales_lead', 'Sales lead', 'Leads the sales floor.'));
 
@@ -47,4 +46,15 @@ it('rejects a malformed or taken role key', function (string $key) {
 it('rejects a label longer than its column', function () {
     expect(fn () => app(CreateRole::class)->handle(null, new RoleData('sales_lead', str_repeat('L', 101))))
         ->toThrow(ValidationException::class);
+});
+
+it('rejects a label another role uses in any letter case', function () {
+    Role::factory()->create(['label' => 'Sales lead']);
+    $state = accessState();
+
+    expect(fn () => app(CreateRole::class)->handle(adminUser(), new RoleData('sales_lead', 'SALES LEAD')))
+        ->toThrow(ValidationException::class, 'Another role already uses this label.');
+
+    expect(Role::query()->where('name', 'sales_lead')->exists())->toBeFalse()
+        ->and(AuditLog::query()->count())->toBe($state['audit_rows']);
 });

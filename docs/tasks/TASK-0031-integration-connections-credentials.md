@@ -2,14 +2,14 @@
 id: TASK-0031
 title: Build integration connections with encrypted credentials
 type: task
-status: backlog
+status: todo
 owner: backend-developer
 priority: medium
 plan: PLAN-0001
 plan_rows: [27]
 depends_on: [TASK-0004, TASK-0018]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-14
 related: [REQ-0001, ADR-0003, ADR-0004, ADR-0006]
 tags: [m0, integrations, credentials]
 ---
@@ -49,6 +49,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-14 - main session - unblocked: all dependencies `done` (TASK-0018 done); moved to `todo`.
 
 ## Outcome
 

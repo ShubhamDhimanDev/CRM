@@ -1,9 +1,19 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Platform\Contracts\ModuleRegistry;
+use App\Modules\Platform\Contracts\PermissionRegistry;
+use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Enums\DefaultRole;
+use App\Modules\Platform\Models\AuditLog;
+use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\Feature\Modules\Platform\Fixtures\Directory\DirectoryModule;
+use Tests\Feature\Modules\Platform\Fixtures\Insights\InsightsModule;
+use Tests\Feature\Modules\Platform\Fixtures\Invoicing\InvoicingModule;
+use Tests\Feature\Modules\Platform\Fixtures\Ledger\LedgerModule;
 use Tests\TestCase;
 
 /*
@@ -64,4 +74,107 @@ function userWithRole(DefaultRole|Role $role): User
     }
 
     return User::factory()->create()->assignRole($role);
+}
+
+/**
+ * A new user holding the Admin role with the Admin role's default grants
+ * (Platform's permissions), stored without a sync run, so no audit row.
+ */
+function adminUser(): User
+{
+    $admin = Role::query()->where('name', DefaultRole::Admin->value)->first()
+        ?? Role::factory()->template(DefaultRole::Admin)->create();
+
+    $defaults = [];
+
+    foreach (app(PermissionRegistry::class)->all() as $definition) {
+        $defaults = [...$defaults, ...array_values(array_intersect_key($definition->defaultGrants(), [DefaultRole::Admin->value => true]))];
+    }
+
+    return userWithRole(grantPermissions($admin, $defaults));
+}
+
+/**
+ * Grants a role the given stored permission names, creating missing ones.
+ *
+ * @param  list<string>  $permissions
+ */
+function grantPermissions(Role $role, array $permissions): Role
+{
+    foreach ($permissions as $name) {
+        Permission::findOrCreate($name);
+    }
+
+    return $role->givePermissionTo($permissions);
+}
+
+/**
+ * A new custom role granting the given stored permission names.
+ *
+ * @param  list<string>  $permissions
+ * @param  array<string, mixed>  $attributes
+ */
+function roleWithPermissions(array $permissions, array $attributes = []): Role
+{
+    return grantPermissions(Role::factory()->create($attributes), $permissions);
+}
+
+/**
+ * A new user holding a new custom role that grants the given stored permission names.
+ *
+ * @param  list<string>  $permissions
+ */
+function userWithPermissions(array $permissions): User
+{
+    return userWithRole(roleWithPermissions($permissions));
+}
+
+/**
+ * Declares the permissions the delegation-limit tests hand out: "Export
+ * reports" and "Void invoices" (unscoped) and "View deals" (scoped).
+ */
+function registerAccessTestPermissions(): void
+{
+    app(PermissionRegistry::class)->register(
+        new PermissionDefinition('testing.report.export', 'Export reports', 'Export reports.', 'Reports'),
+        new PermissionDefinition('testing.invoice.void', 'Void invoices', 'Void invoices.', 'Invoices'),
+        new PermissionDefinition('testing.deal.view', 'View deals', 'See deals.', 'Deals', scoped: true),
+    );
+}
+
+/**
+ * Every role, grant and role assignment and the number of audit rows, to
+ * prove a refused access change wrote nothing.
+ *
+ * @return array{roles: list<array<string, mixed>>, grants: list<array<string, mixed>>, assignments: list<array<string, mixed>>, audit_rows: int}
+ */
+function accessState(): array
+{
+    $rows = fn (string $table, array $order): array => DB::table($table)
+        ->orderBy($order[0])
+        ->orderBy($order[1])
+        ->get()
+        ->map(fn (object $row): array => (array) $row)
+        ->values()
+        ->all();
+
+    return [
+        'roles' => $rows('roles', ['id', 'id']),
+        'grants' => $rows('role_has_permissions', ['role_id', 'permission_id']),
+        'assignments' => $rows('model_has_roles', ['role_id', 'model_id']),
+        'audit_rows' => AuditLog::query()->count(),
+    ];
+}
+
+/**
+ * Registers the fixture modules: Ledger (optional, on), Invoicing (optional,
+ * on, hard on Ledger), Insights (optional, off, guarded on Ledger, events of
+ * Invoicing) and Directory (core).
+ */
+function registerFixtureModules(): ModuleRegistry
+{
+    $modules = app(ModuleRegistry::class);
+    $modules->register(LedgerModule::class, InvoicingModule::class, InsightsModule::class, DirectoryModule::class);
+
+    return $modules;
 }

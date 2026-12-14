@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Platform\Data\AuditEntry;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Models\Role;
+use App\Modules\Platform\Policies\AccessRules;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -13,16 +14,20 @@ use Illuminate\Validation\ValidationException;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Sets the roles a user holds (ADR-0009 sections 1 and 6, DES-0003 "Roles").
- * Users get permissions through roles only, never directly. Audited as
- * `platform.user.roles_changed` with the role keys before and after; a save
- * that changes nothing records nothing.
+ * Sets the roles a user holds (ADR-0009 sections 1 and 6, DES-0003 "Roles"
+ * and the amendment 2026-12-14 "Delegation limits"). Users get permissions
+ * through roles only, never directly. Audited as `platform.user.roles_changed`
+ * with the role keys before and after; a save that changes nothing records
+ * nothing.
  *
- * Rules enforced here, so they bind the Owner too: nobody changes their own
- * roles; only an Owner grants or revokes the Owner role; the last active
- * Owner keeps it. The Owner assignments are locked while the last-Owner
- * guard counts them, so two concurrent removals cannot both pass. The caller
- * authorises `platform.user.update`.
+ * Rules enforced here, so they bind every caller: nobody changes their own
+ * roles (Owners included); the actor needs `platform.user.update`, read
+ * fresh, and an active account (D1, D8); only an Owner assigns or removes a
+ * privileged role or manages a user who holds one (D2); a non-Owner assigns
+ * only roles within their own grants, to users whose roles are within them
+ * (D3); the last active Owner keeps the Owner role. Everything is decided
+ * inside the authorization lock; the Owner assignments are locked after it
+ * while the last-Owner guard counts them.
  */
 class UpdateUserRoles
 {
@@ -30,14 +35,15 @@ class UpdateUserRoles
         private RecordAudit $recordAudit,
         private RefreshAuthorization $refreshAuthorization,
         private PermissionRegistrar $permissionRegistrar,
+        private AccessRules $accessRules,
     ) {}
 
     /**
      * @param  User|null  $actor  The user making the change; null for system work such as `crm:install` or an accepted invitation
      * @param  list<string>  $roleNames  Role keys the user holds afterwards
      *
-     * @throws AuthorizationException when the actor changes their own roles, or a non-Owner grants or revokes the Owner role
-     * @throws ValidationException when a role does not exist, or the change would leave no active Owner
+     * @throws AuthorizationException when the actor changes their own roles, or the delegation limits refuse the change
+     * @throws ValidationException when a role does not exist or is beyond the actor's grants, or the change would leave no active Owner
      */
     public function handle(?User $actor, User $user, array $roleNames): void
     {
@@ -45,9 +51,17 @@ class UpdateUserRoles
             throw new AuthorizationException(__('You cannot change your own roles.'));
         }
 
-        $roles = $this->rolesNamed($roleNames);
+        DB::transaction(function () use ($actor, $user, $roleNames): void {
+            $this->accessRules->lock();
+            $held = $this->accessRules->actor($actor, 'platform.user.update', self::class);
 
-        DB::transaction(function () use ($actor, $user, $roles): void {
+            $roles = $this->rolesNamed($roleNames);
+            $user->refresh();
+
+            if ($held !== null) {
+                $this->accessRules->ensureCanManageUser($held, $user);
+            }
+
             $before = $user->roles()->orderBy('name')->pluck('name')->all();
             $after = $roles->pluck('name')->sort()->values()->all();
 
@@ -55,12 +69,11 @@ class UpdateUserRoles
                 return;
             }
 
-            $owner = DefaultRole::Owner->value;
-            $changesOwner = in_array($owner, $before, true) !== in_array($owner, $after, true);
-
-            if ($changesOwner && $actor !== null && ! DefaultRole::isActiveOwner($actor)) {
-                throw new AuthorizationException(__('Only an Owner may grant or revoke the Owner role.'));
+            if ($held !== null) {
+                $this->accessRules->ensureCanAssign($held, $roles->whereNotIn('name', $before));
             }
+
+            $owner = DefaultRole::Owner->value;
 
             if (in_array($owner, $before, true) && ! in_array($owner, $after, true)) {
                 $this->ensureAnotherActiveOwner($user);

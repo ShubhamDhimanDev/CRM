@@ -18,8 +18,23 @@ function roleKeysOf(User $user): array
     return $user->roles()->orderBy('name')->pluck('name')->all();
 }
 
+/**
+ * The roles the D2 tests hand out: the system roles and a custom role that
+ * grants an access-management permission.
+ *
+ * @return array<string, Closure(): Role>
+ */
+function privilegedRoles(): array
+{
+    return [
+        'owner' => fn (): Role => Role::query()->where('name', 'owner')->first() ?? Role::factory()->template(DefaultRole::Owner)->create(),
+        'admin' => fn (): Role => Role::query()->where('name', 'admin')->first() ?? Role::factory()->template(DefaultRole::Admin)->create(),
+        'a role granting platform.team.update' => fn (): Role => roleWithPermissions(['platform.team.update'], ['label' => 'Team lead']),
+    ];
+}
+
 it('sets the roles of a user and records the change', function () {
-    $admin = userWithRole(DefaultRole::Admin);
+    $admin = adminUser();
     Role::factory()->template(DefaultRole::Manager)->create();
     Role::factory()->template(DefaultRole::Agent)->create();
     $member = userWithRole(DefaultRole::Agent);
@@ -57,39 +72,92 @@ it('forbids users from changing their own roles, Owners included', function () {
     expect(roleKeysOf($owner))->toBe(['owner']);
 });
 
-it('forbids anyone but an Owner from granting or revoking the Owner role', function (Closure $makeTarget, array $roles) {
+it('forbids a non-Owner from assigning a privileged role', function (Closure $makeActor, string $roleKey) {
     userWithRole(DefaultRole::Owner);
-    $admin = userWithRole(DefaultRole::Admin);
-    $target = $makeTarget();
-    $before = roleKeysOf($target);
+    $actor = $makeActor();
+    $role = privilegedRoles()[$roleKey]();
+    $member = User::factory()->create();
+    $state = accessState();
 
-    expect(fn () => app(UpdateUserRoles::class)->handle($admin, $target, $roles))
-        ->toThrow(AuthorizationException::class, 'Only an Owner may grant or revoke the Owner role.');
+    expect(fn () => app(UpdateUserRoles::class)->handle($actor, $member, [$role->name]))
+        ->toThrow(AuthorizationException::class, "Only an Owner may assign or remove the {$role->label} role.");
 
-    expect(roleKeysOf($target))->toBe($before);
+    expect(accessState())->toBe($state);
 })->with([
-    'granting' => [fn () => userWithRole(DefaultRole::Admin), ['admin', 'owner']],
-    'revoking' => [fn () => userWithRole(DefaultRole::Owner), []],
+    'an Admin' => fn () => adminUser(),
+    'a custom role with platform.user.update' => fn () => userWithPermissions(['platform.user.update']),
+])->with(['owner', 'admin', 'a role granting platform.team.update']);
+
+it('forbids a non-Owner from changing the roles of a user who holds a privileged role', function (string $roleKey) {
+    userWithRole(DefaultRole::Owner);
+    $actor = userWithPermissions(['platform.user.update']);
+    $role = privilegedRoles()[$roleKey]();
+    $target = userWithRole($role);
+    $state = accessState();
+
+    expect(fn () => app(UpdateUserRoles::class)->handle($actor, $target, []))
+        ->toThrow(AuthorizationException::class, "Only an Owner may manage {$target->name}, who holds the {$role->label} role.");
+
+    expect(accessState())->toBe($state);
+})->with(['owner', 'admin', 'a role granting platform.team.update']);
+
+it('lets an Owner assign and remove a privileged role', function (string $roleKey) {
+    userWithRole(DefaultRole::Owner);
+    $owner = userWithRole(Role::findByName('owner'));
+    $role = privilegedRoles()[$roleKey]();
+    $member = User::factory()->create();
+
+    app(UpdateUserRoles::class)->handle($owner, $member, [$role->name]);
+    expect(roleKeysOf($member))->toBe([$role->name]);
+
+    app(UpdateUserRoles::class)->handle($owner, $member, []);
+    expect(roleKeysOf($member))->toBe([]);
+})->with(['owner', 'admin', 'a role granting platform.team.update']);
+
+it('forbids a non-Owner from assigning a role beyond their own grants', function (array $rolePermissions, string $label) {
+    registerAccessTestPermissions();
+    $actor = userWithPermissions(['platform.user.update', 'testing.report.export', 'testing.deal.view.team']);
+    $role = roleWithPermissions($rolePermissions, ['label' => $label]);
+    $member = User::factory()->create();
+    $state = accessState();
+
+    expect(fn () => app(UpdateUserRoles::class)->handle($actor, $member, [$role->name]))
+        ->toThrow(ValidationException::class, "You can only assign roles whose permissions you hold yourself. Not allowed: {$label}.");
+
+    expect(accessState())->toBe($state);
+})->with([
+    'a permission the actor lacks' => [['testing.report.export', 'testing.invoice.void'], 'Billing'],
+    'a wider scope than the actor holds' => [['testing.deal.view.all'], 'Sales director'],
 ]);
 
-it('does not give a deactivated Owner Owner powers as the actor', function () {
-    userWithRole(DefaultRole::Owner);
-    $deactivatedOwner = User::factory()->deactivated()->create()->assignRole('owner');
+it('forbids a non-Owner from managing a user whose roles are beyond their own grants', function (Closure $wantedRoles) {
+    registerAccessTestPermissions();
+    $actor = userWithPermissions(['platform.user.update', 'testing.report.export']);
+    $within = roleWithPermissions(['testing.report.export']);
+    $target = userWithRole(roleWithPermissions(['testing.invoice.void']));
+    $state = accessState();
+
+    expect(fn () => app(UpdateUserRoles::class)->handle($actor, $target, $wantedRoles($target, $within)))
+        ->toThrow(AuthorizationException::class, 'You can only manage users whose roles are within your own permissions.');
+
+    expect(accessState())->toBe($state);
+})->with([
+    'removing the role' => fn (User $target, Role $within): array => [],
+    'adding a role within the actor\'s grants' => fn (User $target, Role $within): array => [...roleKeysOf($target), $within->name],
+]);
+
+it('lets a non-Owner assign and remove roles within their own grants', function () {
+    registerAccessTestPermissions();
+    $actor = userWithPermissions(['platform.user.update', 'testing.report.export', 'testing.deal.view.all']);
+    $role = roleWithPermissions(['testing.report.export', 'testing.deal.view.team']);
     $member = User::factory()->create();
 
-    expect(fn () => app(UpdateUserRoles::class)->handle($deactivatedOwner, $member, ['owner']))
-        ->toThrow(AuthorizationException::class, 'Only an Owner may grant or revoke the Owner role.');
+    app(UpdateUserRoles::class)->handle($actor, $member, [$role->name]);
+    expect(roleKeysOf($member))->toBe([$role->name]);
 
-    expect(roleKeysOf($member))->toBe([]);
-});
-
-it('lets an Owner make another user an Owner', function () {
-    $owner = userWithRole(DefaultRole::Owner);
-    $member = User::factory()->create();
-
-    app(UpdateUserRoles::class)->handle($owner, $member, ['owner']);
-
-    expect(roleKeysOf($member))->toBe(['owner']);
+    app(UpdateUserRoles::class)->handle($actor, $member, []);
+    expect(roleKeysOf($member))->toBe([])
+        ->and(AuditLog::query()->where('event', 'platform.user.roles_changed')->count())->toBe(2);
 });
 
 it('refuses to take the Owner role from the last active Owner', function () {

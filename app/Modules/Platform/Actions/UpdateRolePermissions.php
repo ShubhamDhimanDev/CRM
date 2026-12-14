@@ -10,6 +10,7 @@ use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\VisibilityScope;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
+use App\Modules\Platform\Policies\AccessRules;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -25,9 +26,14 @@ use Illuminate\Validation\ValidationException;
  * most one scope per scoped ability.
  *
  * Audited as `platform.role.permissions_changed` with the changed rows only.
- * Rules enforced here, so they bind the Owner too: the Owner role's column is
- * read-only (the gate allows the Owner everything), and only an Owner may
- * change the Admin role's grants. The caller authorises `platform.role.update`.
+ * Rules enforced here, so they bind every caller (DES-0003 amendment
+ * 2026-12-14): the Owner role's column is read-only (the gate allows the
+ * Owner everything); the actor needs `platform.role.update`, read fresh, and
+ * an active account (D1, D8); a non-Owner does not change a role they hold
+ * (D4), a privileged role or an access-management row (D2), and grants or
+ * removes only permissions within their own grants, at the same or a
+ * narrower scope, on roles within them (D3). Everything is decided inside the
+ * authorization lock.
  */
 class UpdateRolePermissions
 {
@@ -35,14 +41,15 @@ class UpdateRolePermissions
         private PermissionRegistry $registry,
         private RecordAudit $recordAudit,
         private RefreshAuthorization $refreshAuthorization,
+        private AccessRules $accessRules,
     ) {}
 
     /**
      * @param  User|null  $actor  The user making the change; null for system work such as a pack
      * @param  array<string, bool|VisibilityScope|null>  $grants
      *
-     * @throws AuthorizationException when a non-Owner changes the Admin role
-     * @throws ValidationException when the role is the Owner role, or a row is unknown or has the wrong kind of value
+     * @throws AuthorizationException when the delegation limits refuse the change
+     * @throws ValidationException when the role is the Owner role, a row is unknown or has the wrong kind of value, or a row is beyond the actor's grants
      */
     public function handle(?User $actor, Role $role, array $grants): void
     {
@@ -52,13 +59,17 @@ class UpdateRolePermissions
             ]);
         }
 
-        if ($role->name === DefaultRole::Admin->value && $actor !== null && ! DefaultRole::isActiveOwner($actor)) {
-            throw new AuthorizationException(__('Only an Owner may change the Admin role\'s permissions.'));
-        }
-
         $definitions = $this->definitionsFor($grants);
 
         DB::transaction(function () use ($actor, $role, $grants, $definitions): void {
+            $this->accessRules->lock();
+            $actorGrants = $this->accessRules->actor($actor, 'platform.role.update', self::class);
+            $role->refresh();
+
+            if ($actorGrants !== null) {
+                $this->accessRules->ensureCanManageRole($actorGrants, $role);
+            }
+
             $held = Permission::query()
                 ->whereHas('roles', fn (Builder $roles) => $roles->whereKey($role->id))
                 ->get()
@@ -92,6 +103,10 @@ class UpdateRolePermissions
 
             if ($before === []) {
                 return;
+            }
+
+            if ($actorGrants !== null) {
+                $this->accessRules->ensureCanGrant($actorGrants, array_values(array_unique([...$grant, ...$revoke])));
             }
 
             if ($revoke !== []) {
