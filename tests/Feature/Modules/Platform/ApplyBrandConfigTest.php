@@ -38,7 +38,7 @@ it('keeps APP_NAME as the app name while no brand name is set', function () {
     $response = $this->get(route('home'));
 
     $response->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('name', 'Starter Name From Env'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('brand.name', 'Starter Name From Env'));
     expect(config('mail.from.name'))->toBe('Starter Name From Env');
 });
 
@@ -49,7 +49,7 @@ it('shows a changed brand on the next request', function () {
     $response = $this->get(route('home'));
 
     $response->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('name', 'Northwind Services'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('brand.name', 'Northwind Services'));
 });
 
 it('applies the sender name, reply-to and locale from settings', function () {

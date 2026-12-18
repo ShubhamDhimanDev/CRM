@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 related:
     [
         TASK-0006,
@@ -19,12 +19,21 @@ related:
         ADR-0006,
         ADR-0007,
         ADR-0009,
+        REV-0009,
     ]
+amended_by: [REV-0009]
 superseded_by:
 tags: [platform, custom-fields, tags, saved-views, lists, filters]
 ---
 
 # DES-0005: Custom fields, tags, saved views and the list registry
+
+> **Amended 2026-12-17 by [REV-0009](../reviews/REV-0009-task-0028-custom-field-definitions.md)
+> (finding 6):** custom field definition changes are audited by the five
+> definition Actions with `RecordAudit` (named events, explicit actor, one
+> entry per reorder), not by the `RecordsAudit` model trait. Only those
+> Actions write `custom_fields`. Details:
+> [Amendment 2026-12-17: Auditing custom field definitions](#amendment-2026-12-17-auditing-custom-field-definitions).
 
 ## Context & goals
 
@@ -409,3 +418,50 @@ sequenceDiagram
 
 - None blocking. Whether custom text fields are included in quick search is
   decided with search in TASK-0007.
+
+## Amendment 2026-12-17: Auditing custom field definitions
+
+**Status:** decided by `software-architect` on 2026-12-17 to resolve
+[REV-0009](../reviews/REV-0009-task-0028-custom-field-definitions.md)
+finding 6. No behaviour change: the code built in TASK-0028 already works
+this way, and QA judged it the better design. This replaces "definition
+changes via `RecordsAudit`" under "Authorization & tenancy". The text above
+is unchanged.
+
+**Rule.** `CustomField` does not use the `RecordsAudit` trait. The
+definition Actions audit their own changes with Platform `RecordAudit`,
+with an explicit actor (`null` for system work):
+
+| Action                | Audit event                       | Entry                                                                |
+| --------------------- | --------------------------------- | -------------------------------------------------------------------- |
+| `CreateCustomField`   | `platform.custom_field.created`   | The new definition                                                   |
+| `UpdateCustomField`   | `platform.custom_field.updated`   | Changed attributes only; a save that changes nothing records nothing |
+| `ArchiveCustomField`  | `platform.custom_field.archived`  | Archiving an archived field records nothing                          |
+| `RestoreCustomField`  | `platform.custom_field.restored`  | Restoring an active field records nothing                            |
+| `ReorderCustomFields` | `platform.custom_field.reordered` | **One** entry per reorder: the changed positions keyed by field key  |
+
+Why: a reorder is one admin action and gets one audit entry, not one per
+field. Event names say what the admin did. Bookkeeping columns such as
+`updated_by` do not create noise.
+
+**Who writes `custom_fields`.** Only these five Actions create or change
+definition rows; the model factory may do so in tests. Packs seed fields
+through `CreateCustomField` with a `null` actor (DES-0006), never through
+the model. Other code reads definitions through `Contracts\CustomFields`
+and `Queries\CustomFieldDefinitions`.
+
+**Architecture test: yes, recommended, not blocking.** The trait audited
+any `save()`; with it gone, a direct write elsewhere would go unaudited.
+`tester` adds `tests/Unit/Architecture/CustomFieldWritesTest.php`, using
+the token scan from `PermissionWritesTest.php`. It fails when a file in
+`app/`, other than the five Actions, `CustomFieldFactory` and the model
+itself, contains `new CustomField(`, a static write call on `CustomField`
+(`create`, `forceCreate`, `firstOrCreate`, `updateOrCreate`, `insert`,
+`insertOrIgnore`, `upsert`, `destroy`), or `DB::table('custom_fields')`.
+Do not use `toOnlyBeUsedIn`: field types, validation rules, the reader and
+later extension field types read the model legitimately. A static scan
+cannot tell an instance `save()` or `update()` on `CustomField` from one on
+another model, so those stay a `qa-lead` review item, like other
+cross-module writes (DES-0001). The project manager schedules the test no
+later than [TASK-0027](../tasks/TASK-0027-crm-install-upgrade-pack-loader.md),
+which adds the next code that creates fields (the pack loader).

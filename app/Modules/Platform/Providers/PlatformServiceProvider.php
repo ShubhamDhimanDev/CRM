@@ -4,26 +4,57 @@ namespace App\Modules\Platform\Providers;
 
 use App\Models\User;
 use App\Modules\Platform\Console\Commands\SyncPermissionsCommand;
+use App\Modules\Platform\Contracts\CustomFields;
+use App\Modules\Platform\Contracts\CustomFieldTypeRegistry;
+use App\Modules\Platform\Contracts\CustomFieldTypes\BooleanType;
+use App\Modules\Platform\Contracts\CustomFieldTypes\DateType;
+use App\Modules\Platform\Contracts\CustomFieldTypes\MultiSelectType;
+use App\Modules\Platform\Contracts\CustomFieldTypes\NumberType;
+use App\Modules\Platform\Contracts\CustomFieldTypes\SelectType;
+use App\Modules\Platform\Contracts\CustomFieldTypes\TextType;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\MoneyValueRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
+use App\Modules\Platform\Contracts\RecordTypeRegistry;
+use App\Modules\Platform\Contracts\RecordVisibility;
 use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Contracts\SettingsSectionRegistry;
+use App\Modules\Platform\Data\BrandTheme;
+use App\Modules\Platform\Data\Currency;
 use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Data\Settings\BrandSettings;
+use App\Modules\Platform\Data\Settings\BusinessSettings;
+use App\Modules\Platform\Data\Settings\EmailSettings;
+use App\Modules\Platform\Data\Settings\PaymentTermsSettings;
+use App\Modules\Platform\Data\Settings\RegionalSettings;
+use App\Modules\Platform\Data\Settings\TaxSettings;
+use App\Modules\Platform\Data\SettingsSection;
+use App\Modules\Platform\Enums\AdminGroup;
+use App\Modules\Platform\Enums\DateFormat;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\NavigationArea;
 use App\Modules\Platform\Enums\QueueName;
+use App\Modules\Platform\Enums\TaxRounding;
+use App\Modules\Platform\Enums\TimeFormat;
 use App\Modules\Platform\Http\Middleware\ApplyBrandConfig;
 use App\Modules\Platform\Http\Middleware\CaptureRequestContext;
 use App\Modules\Platform\Http\Middleware\EnsureModuleEnabled;
+use App\Modules\Platform\Models\CustomField;
+use App\Modules\Platform\Models\CustomFieldMultiValue;
+use App\Modules\Platform\Models\CustomFieldValue;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
 use App\Modules\Platform\Models\Setting;
+use App\Modules\Platform\Models\Team;
 use App\Modules\Platform\PlatformModule;
 use App\Modules\Platform\Policies\PermissionGate;
+use App\Modules\Platform\Queries\CustomFieldDefinitions;
+use App\Modules\Platform\Queries\RecordVisibilityResolver;
 use App\Modules\Platform\Queries\SettingsReader;
+use App\Modules\Platform\Queries\TeamTree;
+use DateTimeZone;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -45,6 +76,9 @@ class PlatformServiceProvider extends ServiceProvider
         $this->app->singleton(PermissionRegistry::class);
         $this->app->singleton(ModuleRegistry::class);
         $this->app->singleton(NavigationRegistry::class);
+        $this->registerVisibility();
+        $this->app->singleton(SettingsSectionRegistry::class);
+        $this->registerCustomFields();
     }
 
     /**
@@ -71,6 +105,7 @@ class PlatformServiceProvider extends ServiceProvider
 
         $this->bootAuthorization();
         $this->bootModules();
+        $this->bootCustomFields();
 
         if ($this->app->runningInConsole()) {
             $this->registerDevProcesses();
@@ -97,6 +132,46 @@ class PlatformServiceProvider extends ServiceProvider
     }
 
     /**
+     * Custom fields (DES-0005, TASK-0028): the record type and field type
+     * registries live per process; the definitions reader is scoped, so
+     * definitions are memoised per request and per queued job.
+     */
+    private function registerCustomFields(): void
+    {
+        $this->app->singleton(RecordTypeRegistry::class);
+        $this->app->singleton(CustomFieldTypeRegistry::class);
+        $this->app->scoped(CustomFields::class, CustomFieldDefinitions::class);
+    }
+
+    /**
+     * The custom field models' morph aliases (DES-0003 A9) and the six core
+     * field types (DES-0005 C6); packs and extensions add types the same way.
+     */
+    private function bootCustomFields(): void
+    {
+        Relation::morphMap([
+            'platform.custom_field' => CustomField::class,
+            'platform.custom_field_value' => CustomFieldValue::class,
+            'platform.custom_field_multi_value' => CustomFieldMultiValue::class,
+        ]);
+
+        $this->callAfterResolving(CustomFieldTypeRegistry::class, function (CustomFieldTypeRegistry $types): void {
+            $types->register(new TextType, new NumberType, new DateType, new SelectType, new MultiSelectType, new BooleanType);
+        });
+    }
+
+    /**
+     * Record visibility (DES-0003 "Record visibility", TASK-0019): the team
+     * tree and the visibility service are scoped, so the visible team ids are
+     * read once per request and per queued job.
+     */
+    private function registerVisibility(): void
+    {
+        $this->app->scoped(TeamTree::class);
+        $this->app->scoped(RecordVisibility::class, RecordVisibilityResolver::class);
+    }
+
+    /**
      * Roles and permissions (DES-0003, TASK-0017): the enforced morph map with
      * the aliases of the users, roles and permissions (A9), Platform's
      * permission declarations, the one `Gate::before` rule (A1) and the sync
@@ -109,6 +184,7 @@ class PlatformServiceProvider extends ServiceProvider
             'platform.user' => User::class,
             'platform.role' => Role::class,
             'platform.permission' => Permission::class,
+            'platform.team' => Team::class,
         ]);
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
@@ -137,10 +213,101 @@ class PlatformServiceProvider extends ServiceProvider
             $navigation->add(
                 new NavigationItem(key: 'platform.dashboard', label: 'Dashboard', route: 'dashboard', icon: 'layout-grid', module: PlatformModule::key(), order: 0),
                 new NavigationItem(key: 'platform.settings', label: 'Settings', route: 'profile.edit', icon: 'settings', module: PlatformModule::key(), area: NavigationArea::User),
+                new NavigationItem(key: 'platform.modules', label: 'Modules', route: 'platform.modules.index', icon: 'blocks', module: PlatformModule::key(), permission: 'platform.module.update', area: NavigationArea::Admin, group: AdminGroup::Modules->value),
             );
         });
 
+        $this->callAfterResolving(SettingsSectionRegistry::class, function (SettingsSectionRegistry $sections): void {
+            $sections->add(...$this->platformSettingsSections());
+        });
+
         $this->app->make(Router::class)->aliasMiddleware(EnsureModuleEnabled::ALIAS, EnsureModuleEnabled::class);
+    }
+
+    /**
+     * Platform's admin settings sections (DES-0002 "Admin panel" and
+     * amendment 2026-12-14 "Admin sections"). Numbering is table-backed and
+     * comes in M2 (P6). The brand page edits the name and colours; the image
+     * paths are written only by the brand image upload (TASK-0022).
+     *
+     * @return list<SettingsSection>
+     */
+    private function platformSettingsSections(): array
+    {
+        $module = PlatformModule::key();
+        $moneyValuesStored = fn (MoneyValueRegistry $money): array => ['moneyValuesStored' => $money->anyStored()];
+
+        return [
+            new SettingsSection(
+                key: BrandSettings::group(), module: $module, label: 'Brand', group: AdminGroup::General, order: 10,
+                page: 'platform/admin/settings/brand', permission: 'platform.settings.update', settingsClass: BrandSettings::class,
+                description: 'The name, logo and colours shown across the app and on documents.',
+                fields: ['display_name', 'primary_colour', 'primary_colour_dark', 'accent_colour'],
+                props: fn (): array => ['fallbackName' => BrandSettings::fromArray([])->name()],
+                afterSave: fn (BrandSettings $saved): ?array => $this->brandContrastToast($saved),
+            ),
+            new SettingsSection(
+                key: BusinessSettings::group(), module: $module, label: 'Business details', group: AdminGroup::General, order: 20,
+                page: 'platform/admin/settings/business', permission: 'platform.settings.update', settingsClass: BusinessSettings::class,
+                description: 'Legal name, address, contact details and the business identifiers printed on documents.',
+            ),
+            new SettingsSection(
+                key: RegionalSettings::group(), module: $module, label: 'Locale and formats', group: AdminGroup::General, order: 30,
+                page: 'platform/admin/settings/regional', permission: 'platform.settings.update', settingsClass: RegionalSettings::class,
+                description: 'Language, time zone, currency and how dates and times are written.',
+                props: fn (MoneyValueRegistry $money): array => [
+                    ...$moneyValuesStored($money),
+                    'options' => [
+                        'locales' => RegionalSettings::supportedLocales(),
+                        'timezones' => DateTimeZone::listIdentifiers(),
+                        'currencies' => Currency::codes(),
+                        'dateFormats' => array_map(fn (DateFormat $format): string => $format->value, DateFormat::cases()),
+                        'timeFormats' => array_map(fn (TimeFormat $format): string => $format->value, TimeFormat::cases()),
+                    ],
+                ],
+            ),
+            new SettingsSection(
+                key: EmailSettings::group(), module: $module, label: 'Email', group: AdminGroup::General, order: 40,
+                page: 'platform/admin/settings/email', permission: 'platform.settings.update', settingsClass: EmailSettings::class,
+                description: 'How outgoing email presents itself to your customers.',
+                props: fn (Settings $settings): array => ['brandName' => $settings->get(BrandSettings::class)->name()],
+            ),
+            new SettingsSection(
+                key: TaxSettings::group(), module: $module, label: 'Tax', group: AdminGroup::Commerce, order: 10,
+                page: 'platform/admin/settings/tax', permission: 'platform.commerce_settings.update', settingsClass: TaxSettings::class,
+                description: 'The tax name, the tax rates and how prices and rounding work.',
+                props: fn (MoneyValueRegistry $money): array => [
+                    ...$moneyValuesStored($money),
+                    'roundingOptions' => array_map(fn (TaxRounding $rounding): string => $rounding->value, TaxRounding::cases()),
+                ],
+            ),
+            new SettingsSection(
+                key: PaymentTermsSettings::group(), module: $module, label: 'Payment terms', group: AdminGroup::Commerce, order: 30,
+                page: 'platform/admin/settings/payment-terms', permission: 'platform.commerce_settings.update', settingsClass: PaymentTermsSettings::class,
+                description: 'When invoices fall due, the invoice wording and the bank details printed on invoices.',
+                confirmsPassword: true,
+            ),
+        ];
+    }
+
+    /**
+     * A warning toast after a brand save when a colour is hard to read as
+     * text (TASK-0022 `BrandTheme::contrastWarnings()`); null when all pass.
+     *
+     * @return array{type: string, message: string}|null
+     */
+    private function brandContrastToast(BrandSettings $saved): ?array
+    {
+        $names = ['primary_colour' => 'primary colour', 'accent_colour' => 'accent colour', 'primary_colour_dark' => 'dark-mode primary colour'];
+        $warnings = array_map(
+            fn (array $warning): string => ($names[$warning['key']] ?? $warning['key']).' ('.$warning['ratio'].':1 on the '.$warning['theme'].' background)',
+            (new BrandTheme($saved))->contrastWarnings(),
+        );
+
+        return $warnings === [] ? null : [
+            'type' => 'warning',
+            'message' => __('Brand settings saved, but some colours are hard to read as text: :colours.', ['colours' => implode(', ', $warnings)]),
+        ];
     }
 
     /**
@@ -176,7 +343,7 @@ class PlatformServiceProvider extends ServiceProvider
             $permission('platform.role.view', 'View roles', 'See roles and the permission matrix.', 'Roles'),
             $permission('platform.role.update', 'Manage roles', 'Create, rename and delete roles and edit the permission matrix.', 'Roles', managesAccess: true),
             $permission('platform.team.view', 'View teams', 'See the team tree and team members.', 'Teams'),
-            $permission('platform.team.update', 'Manage teams', 'Create, move and archive teams and change memberships.', 'Teams', managesAccess: true),
+            $permission('platform.team.update', 'Manage teams', 'Create, rename, move and archive teams.', 'Teams', managesAccess: true),
             $permission('platform.audit.view', 'View the audit log', 'Read the audit log of every change.', 'Audit log'),
             $permission('platform.custom_field.update', 'Manage custom fields', 'Create, change and archive custom fields.', 'Custom fields'),
             $permission('platform.tag.update', 'Manage tags', 'Rename, recolour and merge tags.', 'Tags'),

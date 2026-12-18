@@ -2,14 +2,14 @@
 id: TASK-0029
 title: Add custom field filtering, document fields and tags
 type: task
-status: backlog
+status: todo
 owner: backend-developer
 priority: medium
 plan: PLAN-0001
 plan_rows: [25]
 depends_on: [TASK-0028]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 related: [REQ-0001, ADR-0006, ADR-0007]
 tags: [m0, platform, custom-fields, tags]
 ---
@@ -48,6 +48,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-17 - main session - unblocked: all dependencies `done`; moved to `todo`.
 
 ## Outcome
 

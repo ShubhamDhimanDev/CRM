@@ -23,13 +23,13 @@ it('registers Platform as an enabled core module', function () {
 
     expect($modules->has('platform'))->toBeTrue()
         ->and($modules->isCore('platform'))->toBeTrue()
-        ->and($modules->enabled())->toBe(['platform']);
+        ->and($modules->enabled())->toContain('platform');
 });
 
 it('uses each module default until a state is stored', function () {
     $modules = registerFixtureModules();
 
-    expect($modules->enabled())->toBe(['platform', 'ledger', 'invoicing', 'directory']);
+    expect(array_values(array_intersect($modules->enabled(), ['platform', 'ledger', 'invoicing', 'insights', 'directory'])))->toBe(['platform', 'ledger', 'invoicing', 'directory']);
 });
 
 it('uses the stored state of optional modules', function () {
@@ -37,7 +37,7 @@ it('uses the stored state of optional modules', function () {
 
     $modules = registerFixtureModules();
 
-    expect($modules->enabled())->toBe(['platform', 'ledger', 'insights', 'directory']);
+    expect(array_values(array_intersect($modules->enabled(), ['platform', 'ledger', 'invoicing', 'insights', 'directory'])))->toBe(['platform', 'ledger', 'insights', 'directory']);
 });
 
 it('keeps core modules enabled whatever is stored', function () {

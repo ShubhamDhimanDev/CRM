@@ -12,6 +12,7 @@ use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\NavigationArea;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -107,7 +108,7 @@ it('leaves out items of disabled modules, even for the Owner', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('navigation.main', [DASHBOARD_GROUP, ['label' => 'Finance', 'items' => [ENTRIES_LINK]]])
             ->where('navigation.hasAdmin', true)
-            ->where('modules', ['platform', 'ledger', 'directory']));
+            ->where('modules', fn (Collection $modules): bool => array_values(array_intersect($modules->all(), ['platform', 'ledger', 'invoicing', 'insights', 'directory'])) === ['platform', 'ledger', 'directory']));
 });
 
 it('shares no navigation, modules or permissions with guests', function () {

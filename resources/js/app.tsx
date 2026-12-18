@@ -1,15 +1,22 @@
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
+import AdminLayout from '@/layouts/admin/layout';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
-
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+import { applyBrandTheme } from '@/lib/brand-theme';
+import type { Brand } from '@/types';
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title, page) => {
+        const brandName = (page.props.brand as Brand | undefined)?.name ?? '';
+
+        return title && brandName
+            ? `${title} - ${brandName}`
+            : title || brandName;
+    },
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
@@ -18,6 +25,8 @@ void createInertiaApp({
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
+            case name.includes('/admin/'):
+                return [AppLayout, AdminLayout];
             default:
                 return AppLayout;
         }
@@ -38,3 +47,13 @@ void createInertiaApp({
 
 // This will set light / dark mode on load...
 initializeTheme();
+
+// Brand colours saved in the admin panel apply without a reload (TASK-0022):
+// on every visit, and on a save that redirects back to the same page, where
+// `navigate` does not fire.
+router.on('navigate', (event) => {
+    applyBrandTheme(event.detail.page.props.brand?.themeCss);
+});
+router.on('success', (event) => {
+    applyBrandTheme(event.detail.page.props.brand?.themeCss);
+});

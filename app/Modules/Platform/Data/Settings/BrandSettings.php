@@ -27,9 +27,14 @@ final class BrandSettings implements SettingsGroup
      */
     public const array PWA_ICON_SIZES = [180, 192, 512];
 
-    public const string COLOUR_PATTERN = '/^#[0-9A-Fa-f]{6}$/';
+    /**
+     * The generated favicon size in pixels.
+     */
+    public const int FAVICON_SIZE = 48;
 
-    public const string PATH_PATTERN = '/^brand\/[A-Za-z0-9_-]+\.(png|webp|jpg|jpeg)$/';
+    public const string COLOUR_PATTERN = '/^#[0-9A-Fa-f]{6}$/D';
+
+    public const string PATH_PATTERN = '/^brand\/[A-Za-z0-9_-]+\.(png|webp|jpg|jpeg)$/D';
 
     /**
      * The config key holding `APP_NAME` as it was before `ApplyBrandConfig`
@@ -156,5 +161,17 @@ final class BrandSettings implements SettingsGroup
     public function primaryColourForDarkMode(): string
     {
         return $this->primary_colour_dark ?? $this->primary_colour;
+    }
+
+    /**
+     * Every brand image path the settings refer to, uploaded or generated.
+     *
+     * @return list<string>
+     */
+    public function imagePaths(): array
+    {
+        $paths = [$this->logo_path, $this->logo_dark_path, $this->icon_path, $this->favicon_path, ...array_values($this->pwa_icon_paths)];
+
+        return array_values(array_unique(array_filter($paths, fn (?string $path): bool => $path !== null)));
     }
 }

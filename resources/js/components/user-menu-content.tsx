@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { LogOut, Settings } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -8,8 +8,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
+import { useNavigation } from '@/hooks/use-navigation';
 import { logout } from '@/routes';
-import { edit } from '@/routes/profile';
+import { toUrl } from '@/lib/utils';
 import type { User } from '@/types';
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
 
 export function UserMenuContent({ user }: Props) {
     const cleanup = useMobileNavigation();
+    const { userItems } = useNavigation();
 
     const handleLogout = () => {
         cleanup();
@@ -32,20 +34,28 @@ export function UserMenuContent({ user }: Props) {
                 </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-                <DropdownMenuItem asChild>
-                    <Link
-                        className="block w-full cursor-pointer"
-                        href={edit()}
-                        prefetch
-                        onClick={cleanup}
-                    >
-                        <Settings className="mr-2" />
-                        Settings
-                    </Link>
-                </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
+            {userItems.length > 0 && (
+                <>
+                    <DropdownMenuGroup>
+                        {userItems.map((item) => (
+                            <DropdownMenuItem key={toUrl(item.href)} asChild>
+                                <Link
+                                    className="block w-full cursor-pointer"
+                                    href={item.href}
+                                    prefetch
+                                    onClick={cleanup}
+                                >
+                                    {item.icon && (
+                                        <item.icon className="mr-2" />
+                                    )}
+                                    {item.title}
+                                </Link>
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                </>
+            )}
             <DropdownMenuItem asChild>
                 <Link
                     className="block w-full cursor-pointer"

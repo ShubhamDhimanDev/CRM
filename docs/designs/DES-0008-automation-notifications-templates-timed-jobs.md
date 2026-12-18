@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-17
 related:
     [
         TASK-0010,
@@ -22,8 +22,10 @@ related:
         ADR-0006,
         ADR-0007,
         ADR-0009,
+        REV-0010,
+        REV-0011,
     ]
-amended_by: [DES-0010, DES-0011]
+amended_by: [DES-0010, DES-0011, REV-0011, REV-0010]
 superseded_by:
 tags:
     [
@@ -47,6 +49,19 @@ tags:
 > **Amended 2026-12-11 by [DES-0011](DES-0011-invoices-payments-gateways.md):**
 > new notification types `billing.invoice_review`, `billing.refund_detected`
 > and `billing.overpayment`.
+>
+> **Amended 2026-12-17 by [REV-0011](../reviews/REV-0011-task-0037-automation-rule-registry.md)
+> (finding 2):** how the `automation.rule_failed` alert is sent: an
+> Automation listener calls `NotifyUsers`, recipients are the active
+> holders of `automation.rule.update` (Owners included), there is no
+> subject, and the throttle is one alert per rule per UTC hour. See also
+> DES-0001's new `automation -> notifications` edge.
+>
+> **Amended 2026-12-17 by [REV-0010](../reviews/REV-0010-task-0033-notifications-backend.md)
+> (finding 6):** `model:prune` and the other housekeeping entries run at
+> fixed UTC times ("daily 03:00 UTC"), not at install time. Details for
+> both:
+> [Amendment 2026-12-17](#amendment-2026-12-17-rule-failed-alert-and-housekeeping-time-zone).
 
 ## Context & goals
 
@@ -526,3 +541,60 @@ sequenceDiagram
   sends at the computed time (email only).
 - **Daily agenda time per user** (instead of one install-wide time) is not
   required by the SOW; deferred.
+
+## Amendment 2026-12-17: Rule-failed alert and housekeeping time zone
+
+**Status:** decided by `software-architect` on 2026-12-17 to resolve
+[REV-0011](../reviews/REV-0011-task-0037-automation-rule-registry.md)
+finding 2 and
+[REV-0010](../reviews/REV-0010-task-0033-notifications-backend.md)
+finding 6. Neither changes what a client sees against this approved
+design. The alert's recipients are the ones already listed, and pruning
+times are not visible to users. The text above is unchanged; where it
+differs, this section wins.
+
+### The `automation.rule_failed` alert
+
+Replaces "notification `automation.rule_failed` to holders of
+`automation.rule.update` (at most once per rule per hour)" under "Running
+a step", and the matching row of the Phase 1 types table. The dependency
+it needs is in
+[DES-0001, amendment 2026-12-17](DES-0001-module-map-phase-1.md#amendment-2026-12-17-automation-sends-its-own-failure-alert).
+
+| Piece      | Design                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type       | Registered by Automation in its provider: `automation.rule_failed`, module `automation`, label "Automation rule failed", channels `database` and `mail`, mail on by default, no mandatory channel                                                                                                                                                                             |
+| Sender     | `App\Modules\Automation\Listeners\NotifyRuleFailed` on `AutomationRuleFailed`: queued on `automation`, `afterCommit`. It loads the rule and the run by id, and does nothing if the rule no longer exists                                                                                                                                                                      |
+| Recipients | **Active holders of `automation.rule.update`**: users with a role that grants it, plus every active Owner (an active Owner holds everything, DES-0003), from Platform `Queries\PermissionHolders`. With the default roles: Owners and Admins. Holders of only `automation.run.view` (Managers by default) are not included: they can read the run log but cannot fix the rule |
+| Content    | Title "Automation rule failed: {rule name}". Body: the step's action label, the record type and id, and that it failed after its last try. The URL is the rules admin page once it exists, otherwise none. **No exception message**: it can contain SQL and values (REV-0011 finding 7), so it stays in the run log                                                           |
+| Subject    | None. Recipients are chosen by permission, and `AutomationRule` has no `view` policy. With the rule as subject, `NotifyUsers`' fail-closed subject check would leave only the Owner                                                                                                                                                                                           |
+| Throttle   | Idempotency key `rule:{rule id}:{UTC hour as YmdH}`. `NotifyUsers` holds the lock `notify:{type}:{key}` for 24 hours (REV-0010 finding 4), so each rule sends at most one alert per UTC clock hour. Two alerts can arrive minutes apart across an hour boundary; that is accepted. Every failure is still in the run log                                                      |
+
+### Housekeeping schedule time zone
+
+Replaces "daily 03:00 install time" in the scheduler table with **"daily
+03:00 UTC"**.
+
+**Rule.** Entries in Laravel's scheduler run on UTC times (`app.timezone`,
+which stays `UTC`). Housekeeping entries are `model:prune`,
+`queue:prune-failed` and `platform:prune-exports`. Work that users see at a
+local time (daily agenda, reminders, recurring triggers) is never a
+scheduler entry with a time zone. Automation plans it into UTC `due_at` /
+`next_run_at` with `Clock`, and `automation:sweep` runs it every minute.
+
+| Option                                      | Verdict                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **UTC** (the code today)                    | **Chosen.** Users never see when pruning runs. It matches the existing Platform entries. Building the schedule reads no settings, so it also works before `crm:install` has created the settings table. A timezone change needs no reload. Notifications needs no `Clock`, which would now be a dependency cycle (DES-0001 amendment 2026-12-17) |
+| Install time (`platform.regional.timezone`) | Rejected: every `schedule:run` would read settings, it needs a fallback when settings are missing, and it gains nothing a user notices                                                                                                                                                                                                           |
+
+Cost: on installs far from UTC, pruning can run during business hours.
+At S1-S2 volumes, `model:prune` deletes in chunks of 1,000 rows and
+finishes in seconds. Revisit at S3 only if monitoring shows it.
+
+### Code changes
+
+| File                                                                   | Change                                                                                                                       | Who and when                                                                                     |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Automation and Platform files listed in DES-0001's amendment           | Type, listener, `PermissionHolders`, dependency                                                                              | `backend-developer` and `tester`, REV-0011 finding 2 follow-up, before the first rule ships (M1) |
+| `app/Modules/Notifications/Providers/NotificationsServiceProvider.php` | None. `dailyAt('03:00')` in UTC is correct; optionally say "03:00 UTC (DES-0008 amendment 2026-12-17)" in a comment          | -                                                                                                |
+| TASK-0038 (Automation prune of runs and scheduled actions)             | Register its `model:prune` at `dailyAt('03:00')` UTC too. The REV-0010 finding 6 work moved to TASK-0038 is no longer needed | `backend-developer`, TASK-0038                                                                   |

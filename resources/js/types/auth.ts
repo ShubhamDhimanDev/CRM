@@ -12,6 +12,8 @@ export type User = {
 
 export type Auth = {
     user: User;
+    /** Permission names of the signed-in user (once prop; absent for guests). */
+    permissions?: string[];
 };
 
 export type Passkey = {

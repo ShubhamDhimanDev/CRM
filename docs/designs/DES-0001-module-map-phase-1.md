@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-14
+updated: 2026-12-17
 related:
     [
         TASK-0001,
@@ -18,8 +18,10 @@ related:
         ADR-0005,
         ADR-0006,
         ADR-0009,
+        REV-0010,
+        REV-0011,
     ]
-amended_by: [DES-0009, TASK-0016]
+amended_by: [DES-0009, TASK-0016, REV-0011, REV-0010]
 superseded_by:
 tags: [modules, architecture, boundaries, phase-1]
 ---
@@ -43,6 +45,18 @@ tags: [modules, architecture, boundaries, phase-1]
 > `Enums\TaxRounding` and `Contracts\GuardsSettingsChanges`, inside existing
 > public folders. The dependency matrix is unchanged: Pipelines, Catalogue,
 > Quotes and Billing already depend on Platform (H).
+
+> **Amended 2026-12-17 by [REV-0011](../reviews/REV-0011-task-0037-automation-rule-registry.md)
+> (finding 2):** new hard edge `automation -> notifications`, so Automation
+> registers and sends its own `automation.rule_failed` alert; Automation
+> moves one layer above Notifications. Details:
+> [Amendment 2026-12-17: Automation sends its own failure alert](#amendment-2026-12-17-automation-sends-its-own-failure-alert).
+
+> **Amended 2026-12-17 by [REV-0010](../reviews/REV-0010-task-0033-notifications-backend.md)
+> (finding 7):** a recorded exception to the `/<key>/...` URL rule for a
+> module's personal settings page (`/settings/<key>`), and the final
+> Notifications route names. Details:
+> [Amendment 2026-12-17: Personal settings pages and route names](#amendment-2026-12-17-personal-settings-pages-and-route-names).
 
 ## Context & goals
 
@@ -493,3 +507,130 @@ are copied onto scoped tables to avoid joins.
 
 - D3 (one record for lead and deal) is a recommendation; TASK-0007 confirms
   it. The module map does not depend on the answer.
+
+## Amendment 2026-12-17: Automation sends its own failure alert
+
+**Status:** decided by `software-architect` on 2026-12-17 to resolve
+[REV-0011](../reviews/REV-0011-task-0037-automation-rule-registry.md)
+finding 2. No product behaviour changes against the approved designs:
+[DES-0008](DES-0008-automation-notifications-templates-timed-jobs.md)
+already sends `automation.rule_failed`. This amendment adds the dependency
+the code needs to send it. The text above is unchanged; where it differs,
+this section wins.
+
+**Why.** A step that fails for good dispatches `AutomationRuleFailed`, but
+nothing listens, because the matrix gives Automation no edge to
+Notifications. A failing rule (for example a quote follow-up) would go
+unnoticed until a customer complains.
+
+**Decision: Automation gets a hard (H) edge to Notifications.**
+
+| Option                                                                         | Verdict                                                                                                                                                      |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **H**: Automation registers the type, and its own listener calls `NotifyUsers` | **Chosen.** Follows the "Staff alerts" flow rule like every other producer. Notifications is core, so the edge never blocks a module switch-off and meets D7 |
+| **G**: the same, behind an "is Notifications enabled" check                    | Rejected: Notifications is core and cannot be switched off, so the check could never fail                                                                    |
+| **E**: a Notifications listener on `AutomationRuleFailed`                      | Rejected: Notifications would depend on Automation and own an Automation alert, which goes against D4                                                        |
+| No alert (application log and run log only)                                    | Rejected: DES-0008 requires the alert, and nobody reads the logs until something is visibly wrong                                                            |
+
+**Changes to this design:**
+
+- Allowed dependencies: row `automation`, column `notifications` changes
+  from empty to **H**. Notifications still depends only on Platform, so the
+  graph stays acyclic.
+- Layers: Automation moves one layer above Notifications. This replaces
+  the layer diagram above:
+
+```mermaid
+flowchart TB
+  L9[integrations] --> L8[reporting]
+  L8 --> L7[payments]
+  L7 --> L6[billing]
+  L6 --> L5[scheduling]
+  L5 --> L4["leads · quotes"]
+  L4 --> L3[pipelines]
+  L3 --> L2[communications]
+  L2 --> L1c[activities]
+  L1c --> L1b[automation]
+  L1b --> L1["notifications · contacts · catalogue"]
+  L1 --> L0[platform]
+  L0 --> K[shared kernel: User, Fortify, Concerns]
+```
+
+- D4 keeps its intent: both engines own no business behaviour and sit
+  below every business module. The rule-failed alert is about Automation's
+  own rules, so Automation owns it. **Notifications must never depend on
+  Automation** (that would be a cycle). If Notifications needs the install
+  timezone, it reads Platform's regional settings, not Automation's
+  `Clock`.
+- Events: Automation also consumes its own `AutomationRuleFailed`
+  (listener `NotifyRuleFailed`).
+- Platform's public Queries gain `PermissionHolders` (active users who hold
+  a permission, active Owners included). Automation needs it here, and
+  Integrations later needs it for `integrations.connection_failed`. Spatie
+  stays inside Platform (`PermissionWritesTest`).
+
+The alert's recipients, content and throttle are in
+[DES-0008, amendment 2026-12-17](DES-0008-automation-notifications-templates-timed-jobs.md#amendment-2026-12-17-rule-failed-alert-and-housekeeping-time-zone).
+
+**Code changes** (`backend-developer`, with `tester` for the tests). The
+project manager schedules this as the REV-0011 finding 2 follow-up. It must
+land before the first module registers a trigger and the first rule ships
+(M1), so it can be done together with REV-0011 finding 1.
+
+| File                                                             | Change                                                                                                                                                                                |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/Modules/Automation/AutomationModule.php`                    | `dependencies()`: add `'notifications' => DependencyKind::Hard`; update the docblock (engine that depends on Platform and Notifications only)                                         |
+| `app/Modules/Platform/Queries/PermissionHolders.php` (new)       | `activeUsersWith(string $permission): Collection<int, User>`: users with a role that grants the permission, plus every active Owner, without deactivated users; read fresh            |
+| `app/Modules/Automation/Listeners/NotifyRuleFailed.php` (new)    | Queued listener on `AutomationRuleFailed` that calls `NotifyUsers` as set out in DES-0008's amendment                                                                                 |
+| `app/Modules/Automation/Providers/AutomationServiceProvider.php` | Registers the `automation.rule_failed` type with `NotificationTypeRegistry` (after resolving) and the listener                                                                        |
+| Tests                                                            | `PermissionHolders` (role holders, Owner, deactivated); the listener (recipients, no subject, one alert per rule per hour, a second rule still alerts); `ModuleGraphTest` stays green |
+
+## Amendment 2026-12-17: Personal settings pages and route names
+
+**Status:** decided by `software-architect` on 2026-12-17 to resolve
+[REV-0010](../reviews/REV-0010-task-0033-notifications-backend.md)
+finding 7. URLs do not change, so users see no difference. Four route
+names change before
+[TASK-0034](../tasks/TASK-0034-notification-centre-ui.md) imports them.
+
+**Exception to the URL rule ("URL prefixes follow the key").** A module
+page where signed-in users change **their own** preferences (own data
+only, no permission needed) belongs to the personal settings area, not
+under `/<key>/`:
+
+| Piece       | Rule                                                                                                                                                                                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| URL         | `/settings/<key>` (one page per module; a second page would be `/settings/<key>/<page>`)                                                                                                                                                                   |
+| Page        | `resources/js/pages/settings/<key>.tsx`, rendered as `settings/<key>`, so `app.tsx` gives it the settings layout from the `settings/` prefix                                                                                                               |
+| Routes      | Defined in the module's own `routes/web.php`, with `auth`, `verified` and `module:<key>` middleware like its other routes                                                                                                                                  |
+| Route names | The normal rule, `<key>.<resource>.<action>`                                                                                                                                                                                                               |
+| Navigation  | A link in the settings layout's side navigation (`resources/js/layouts/settings/layout.tsx`). Notifications is core, so its link is static. The first optional module that needs such a page must hide its link while the module is off (design that then) |
+
+Why: users look for "my notification settings" next to profile, security
+and appearance, and the layout already groups those pages. Moving the page
+to `/notifications/settings` would need a new layout rule in `app.tsx` and
+would separate it from the user's other personal settings. Phase 1 uses
+the exception only for Notifications.
+
+**Route names.** Every module route name has all three parts, even when
+the resource has the same name as the key. Action names with more than one
+word use kebab-case, which Wayfinder turns into camelCase function names.
+Final Notifications routes:
+
+| Method  | URL                                  | Route name                                  | Wayfinder (`@/routes/...`)                       |
+| ------- | ------------------------------------ | ------------------------------------------- | ------------------------------------------------ |
+| `GET`   | `/notifications`                     | `notifications.notifications.index`         | `index` from `notifications/notifications`       |
+| `GET`   | `/notifications/unread-count`        | `notifications.notifications.unread-count`  | `unreadCount` from `notifications/notifications` |
+| `PATCH` | `/notifications/read-all`            | `notifications.notifications.read-all`      | `readAll` from `notifications/notifications`     |
+| `PATCH` | `/notifications/{notification}/read` | `notifications.notifications.read`          | `read` from `notifications/notifications`        |
+| `GET`   | `/settings/notifications`            | `notifications.preferences.edit` (as now)   | `edit` from `notifications/preferences`          |
+| `PATCH` | `/settings/notifications`            | `notifications.preferences.update` (as now) | `update` from `notifications/preferences`        |
+
+**Code changes:**
+
+| File                                                             | Change                                                                          | Who and when                                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `app/Modules/Notifications/routes/web.php`                       | Rename the four `notifications.*` routes as in the table                        | `backend-developer`, REV-0010 follow-up, **before TASK-0034 starts** |
+| `tests/Feature/Modules/Notifications/NotificationCentreTest.php` | Use the new names                                                               | Same change                                                          |
+| `resources/js/routes/**`                                         | Regenerated by Wayfinder (never hand-edited)                                    | Same change (build or `php artisan wayfinder:generate`)              |
+| `resources/js/layouts/settings/layout.tsx`                       | Add the "Notifications" link (`edit` from `@/routes/notifications/preferences`) | `frontend-developer`, TASK-0034                                      |

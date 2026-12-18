@@ -1,13 +1,17 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Platform\Contracts\HasVisibility;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
+use App\Modules\Platform\Contracts\RecordVisibility;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Models\AuditLog;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
+use App\Modules\Platform\Models\Team;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Modules\Platform\Fixtures\Directory\DirectoryModule;
@@ -143,10 +147,11 @@ function registerAccessTestPermissions(): void
 }
 
 /**
- * Every role, grant and role assignment and the number of audit rows, to
- * prove a refused access change wrote nothing.
+ * Every role, grant, role assignment, team, team membership and primary
+ * team and the number of audit rows, to prove a refused access change wrote
+ * nothing.
  *
- * @return array{roles: list<array<string, mixed>>, grants: list<array<string, mixed>>, assignments: list<array<string, mixed>>, audit_rows: int}
+ * @return array{roles: list<array<string, mixed>>, grants: list<array<string, mixed>>, assignments: list<array<string, mixed>>, teams: list<array<string, mixed>>, memberships: list<array<string, mixed>>, primary_teams: array<int, int|null>, audit_rows: int}
  */
 function accessState(): array
 {
@@ -162,6 +167,9 @@ function accessState(): array
         'roles' => $rows('roles', ['id', 'id']),
         'grants' => $rows('role_has_permissions', ['role_id', 'permission_id']),
         'assignments' => $rows('model_has_roles', ['role_id', 'model_id']),
+        'teams' => $rows('teams', ['id', 'id']),
+        'memberships' => $rows('team_user', ['team_id', 'user_id']),
+        'primary_teams' => User::query()->orderBy('id')->pluck('primary_team_id', 'id')->all(),
         'audit_rows' => AuditLog::query()->count(),
     ];
 }
@@ -177,4 +185,98 @@ function registerFixtureModules(): ModuleRegistry
     $modules->register(LedgerModule::class, InvoicingModule::class, InsightsModule::class, DirectoryModule::class);
 
     return $modules;
+}
+
+/**
+ * Asserts that a user whose only grant for the scoped ability is `own` sees
+ * their own records and not those of a colleague in the same team, both in
+ * `visibleTo` queries and in `RecordVisibility::allows()` (ADR-0009
+ * section 4, DES-0003 "Authorization & tenancy"). Every module's list,
+ * search and export test calls it for its scoped models.
+ *
+ * @param  string  $permission  The scoped ability without a scope, for example `pipelines.deal.view`; it must be registered
+ * @param  Closure(User, Team): (Model&HasVisibility)  $makeRecord  Creates a record owned by the user in the team
+ */
+function assertOwnScopeHidesOtherUsersRecords(string $permission, Closure $makeRecord): void
+{
+    $viewer = userWithPermissions(["{$permission}.own"]);
+    $colleague = User::factory()->create();
+    $team = Team::factory()->withMembers([$viewer, $colleague])->create();
+
+    $own = $makeRecord($viewer, $team);
+    $others = $makeRecord($colleague, $team);
+
+    assertVisibleRecords($viewer, $permission, [$own, $others], visible: [$own], hidden: [$others]);
+}
+
+/**
+ * Asserts that a user whose only grant for the scoped ability is `team`
+ * sees the records of their team and its sub-teams and not those of
+ * another team, both in `visibleTo` queries and in
+ * `RecordVisibility::allows()` (ADR-0009 section 4, DES-0003 "Authorization
+ * & tenancy"). Every module's list, search and export test calls it for its
+ * scoped models.
+ *
+ * @param  string  $permission  The scoped ability without a scope, for example `pipelines.deal.view`; it must be registered
+ * @param  Closure(User, Team): (Model&HasVisibility)  $makeRecord  Creates a record owned by the user in the team
+ */
+function assertTeamScopeHidesOtherTeamsRecords(string $permission, Closure $makeRecord): void
+{
+    $viewer = userWithPermissions(["{$permission}.team"]);
+    $teammate = User::factory()->create();
+    $subTeamMember = User::factory()->create();
+    $outsider = User::factory()->create();
+
+    $team = Team::factory()->withMembers([$viewer, $teammate])->create();
+    $subTeam = Team::factory()->childOf($team)->withMembers([$subTeamMember])->create();
+    $otherTeam = Team::factory()->withMembers([$outsider])->create();
+
+    $teamRecord = $makeRecord($teammate, $team);
+    $subTeamRecord = $makeRecord($subTeamMember, $subTeam);
+    $otherTeamRecord = $makeRecord($outsider, $otherTeam);
+
+    assertVisibleRecords(
+        $viewer,
+        $permission,
+        [$teamRecord, $subTeamRecord, $otherTeamRecord],
+        visible: [$teamRecord, $subTeamRecord],
+        hidden: [$otherTeamRecord],
+    );
+}
+
+/**
+ * Asserts which of the records the user reaches for the scoped ability,
+ * through the `visibleTo` scope and through `RecordVisibility::allows()`.
+ *
+ * @param  list<Model&HasVisibility>  $records
+ * @param  list<Model&HasVisibility>  $visible
+ * @param  list<Model&HasVisibility>  $hidden
+ */
+function assertVisibleRecords(User $user, string $permission, array $records, array $visible, array $hidden): void
+{
+    $model = $records[0];
+    $keys = fn (array $models): array => array_map(fn (Model $record): mixed => $record->getKey(), $models);
+    $candidates = $keys($records);
+
+    $found = $model->newQuery()
+        ->whereKey($candidates)
+        ->visibleTo($user, $permission)
+        ->orderBy($model->getKeyName())
+        ->pluck($model->getKeyName())
+        ->all();
+
+    $expected = $keys($visible);
+    sort($expected);
+
+    expect($found)->toEqual($expected);
+
+    $visibility = app(RecordVisibility::class);
+
+    foreach ($visible as $record) {
+        expect($visibility->allows($user, $permission, $record))->toBeTrue();
+    }
+
+    foreach ($hidden as $record) {
+        expect($visibility->allows($user, $permission, $record))->toBeFalse();
+    }
 }

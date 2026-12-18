@@ -30,16 +30,27 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        {{-- Brand favicon and theme tokens (DES-0002 "Branding delivery to the frontend"); the starter files are the fallback --}}
+        @php($brand = $page['props']['brand'] ?? [])
+        @if (! empty($brand['faviconUrl']))
+            <link rel="icon" href="{{ $brand['faviconUrl'] }}" type="image/png">
+        @else
+            <link rel="icon" href="/favicon.ico" sizes="any">
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        @endif
+        <link rel="apple-touch-icon" href="{{ $brand['appleTouchIconUrl'] ?? '/apple-touch-icon.png' }}">
+        @if (! empty($brand['colours']['primary']))
+            <meta name="theme-color" content="{{ $brand['colours']['primary'] }}">
+        @endif
 
         @fonts
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        {{-- Hex colours only (validated twice), escaped; the client keeps it current on later visits --}}
+        <style id="brand-tokens">{{ $brand['themeCss'] ?? '' }}</style>
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            <title>{{ $brand['name'] ?? '' }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

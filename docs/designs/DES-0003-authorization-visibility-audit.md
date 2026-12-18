@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-14
+updated: 2026-12-17
 related:
     [
         TASK-0003,
@@ -20,8 +20,9 @@ related:
         ADR-0007,
         ADR-0009,
         REV-0006,
+        REV-0008,
     ]
-amended_by: [TASK-0016, REV-0006]
+amended_by: [TASK-0016, REV-0006, REV-0008]
 superseded_by:
 tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 ---
@@ -61,6 +62,21 @@ tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 > custom roles included; (4) resending an invitation makes the resender the
 > inviter. See
 > [Decisions for the user](#decisions-for-the-user).
+
+> **Amended 2026-12-17 by [REV-0008](../reviews/REV-0008-task-0019-teams-record-visibility.md)
+> (finding 2; approved by the user 2026-12-17):**
+> `platform.user.update` governs a user's team memberships, managed teams
+> and primary team (`UpdateUserTeams`), as the "Platform permissions" text
+> above already says. `platform.team.update` governs the team tree only.
+> Details:
+> [Amendment 2026-12-17: Who changes a user's teams](#amendment-2026-12-17-who-changes-a-users-teams).
+
+> **Amended 2026-12-17 by [REV-0008](../reviews/REV-0008-task-0019-teams-record-visibility.md)
+> (finding 1, stale visible team ids after a membership change):** the
+> visible-team-ids cache key gains a per-user member version. A membership
+> change rotates that version after commit, instead of forgetting the
+> user's entry. Details:
+> [Amendment 2026-12-17: Member version in the visible-teams cache](#amendment-2026-12-17-member-version-in-the-visible-teams-cache).
 
 ## Context & goals
 
@@ -740,3 +756,120 @@ refusal asserts that nothing changed and no audit row was written.
 - Future settings that affect sign-in or account recovery (mail transport,
   SSO, 2FA policy) must be Owner-only or carry their own access-management
   permission. Phase 1 has none (mail transport stays in `.env`).
+
+## Amendment 2026-12-17: Who changes a user's teams
+
+**Status:** approved by the user on 2026-12-17 (proposed by
+`software-architect` the same day to resolve
+[REV-0008](../reviews/REV-0008-task-0019-teams-record-visibility.md)
+finding 2). It needed approval because it changes which permission allows
+an action. TASK-0020 and TASK-0024 change memberships only through
+`UpdateUserTeams`. The text above is unchanged; where they differ, this
+section wins.
+
+**Decided 2026-12-17 by the user** (relayed by the main session): the
+recommended option. `platform.user.update` ("Manage users") governs a
+user's memberships, managed teams and primary team, and
+`platform.team.update` covers the team tree only.
+
+**Problem.** `UpdateUserTeams` requires `platform.team.update` ("Create,
+move and archive teams and change memberships"). But
+`platform.user.update` is labelled "Change users' roles and teams", and
+this design lists it as "(roles, teams, deactivate)". A holder of only
+`platform.user.update` is refused. Both permissions are
+access-management permissions that only the Owner hands out (D2), so
+neither choice lets anyone escalate. The problem is that two permissions
+claim the same action.
+
+**Decision: `platform.user.update` governs memberships.**
+
+| Option                                                                        | Verdict                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`platform.user.update`** for a user's teams, managed teams and primary team | **Chosen.** Matches this design's approved text and the permission's label. Teams are part of a user's access, like roles: they decide which records the user sees. `UpdateUserTeams` already applies the user-management checks (D2 and D3 on the target's roles, D4 for the actor's own teams). Invitations already set teams with `platform.user.invite`, not `platform.team.update`, so a user's teams are managed by user permissions from invitation to edit |
+| `platform.team.update` (the code today)                                       | Rejected: an admin with "Manage users" but not "Manage teams" could change a user's roles but not their teams. It would also mean rewriting the approved label and this design's text                                                                                                                                                                                                                                                                              |
+| Both permissions                                                              | Rejected: stricter on paper, but harder to explain, and gives no extra protection because both are Owner-only                                                                                                                                                                                                                                                                                                                                                      |
+
+**Who notices.** Nobody with the default roles: the Owner holds
+everything, and the Admin role holds both permissions. Only custom roles
+are affected: a role with "Manage teams" alone can no longer change
+memberships, and a role with "Manage users" alone now can. Only the Owner
+can create either role (D2).
+
+**Resulting rules:**
+
+| Permission             | Governs                                                                          | Description shown in the matrix                                                 |
+| ---------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `platform.user.update` | A user's roles, teams, managed teams and primary team; deactivate and reactivate | Unchanged: "Change users' roles and teams, and deactivate or reactivate users." |
+| `platform.team.update` | The team tree: create, rename, move and archive teams                            | "Create, rename, move and archive teams." (drops "and change memberships")      |
+| `platform.team.view`   | See the tree and each team's members                                             | Unchanged                                                                       |
+
+- **One membership path.** After a user is created, only
+  `UpdateUserTeams` writes `team_user` and `users.primary_team_id`.
+  `AcceptInvitation` and `crm:install` call it with a `null` actor (D7).
+  The users admin page edits teams on the user's form. The team page lists
+  members (`platform.team.view`). If it offers add or remove member, those
+  controls call `UpdateUserTeams` for that user, and only holders of
+  `platform.user.update` who can manage that user see them.
+- In "Paths closed", the row "Change the actor's own teams to widen `team`
+  scope" now rests on D4 and on `platform.user.update` being Owner-only
+  (D2). The note under "Accepted, by design" still holds: a holder of
+  `platform.team.update` can move teams, and so widen their own `team`
+  scope, which is why only the Owner grants it.
+- In "Knock-on for tasks not built yet", the TASK-0019 row's D4 rule now
+  applies under `platform.user.update`.
+
+**Code changes** (`backend-developer`, with `tester` for
+the tests). The project manager schedules this as the REV-0008 finding 2
+follow-up, before TASK-0020 builds the user Actions:
+
+| File                                                                            | Change                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/Modules/Platform/Actions/UpdateUserTeams.php`                              | `actor($actor, 'platform.user.update', ...)` instead of `platform.team.update`; docblock                                                                                                |
+| `app/Modules/Platform/Providers/PlatformServiceProvider.php`                    | `platform.team.update` description: "Create, rename, move and archive teams." Labels come from code, so no migration or sync is needed                                                  |
+| `tests/Feature/Modules/Platform/UpdateUserTeamsTest.php`, `AccessRulesTest.php` | Actor fixtures use `platform.user.update`. The test that refuses a holder of only `platform.user.update` flips to allowed; add one that refuses a holder of only `platform.team.update` |
+| TASK-0020 (when built)                                                          | User editing and invitation acceptance call `UpdateUserTeams`; no second membership Action                                                                                              |
+| TASK-0024 (when built)                                                          | Membership controls depend on `platform.user.update` and on the target being manageable; tree controls depend on `platform.team.update`                                                 |
+
+## Amendment 2026-12-17: Member version in the visible-teams cache
+
+**Status:** decided by `software-architect` on 2026-12-17 to resolve
+[REV-0008](../reviews/REV-0008-task-0019-teams-record-visibility.md)
+finding 1 (Major). The fix is already in
+`app/Modules/Platform/Queries/TeamTree.php`. No product behaviour changes
+against this design: it makes the approved promise reliable ("changes on
+the next request", REQ-0001 #64). This replaces the "Visible team ids"
+cache table under "Record visibility". The text above is unchanged.
+
+**Problem.** Forgetting `platform:teams:visible:{treeVersion}:{userId}`
+after commit does not stop a racing reader. Say a request reads
+`team_user` before the commit and stores its result after the entry was
+forgotten. The old ids then come back under the current key and last
+until the 24-hour TTL. QA reproduced this: a user removed from every team
+still reached the old team.
+
+**Decision.** Use the same pattern as the tree: version the key, never
+forget it. Each user gets a member version, a random ULID. Readers read
+both versions **before** they read the database, and changes **replace** a
+version after commit. A reader that raced a change can then only write
+under the old versions, where nothing reads it again. Random strings
+rather than counters mean an evicted version key cannot bring back an older
+entry.
+
+| Cache key                                                       | Content                          | Invalidation                                                          |
+| --------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------- |
+| `platform:teams:tree-version`                                   | the tree version (ULID)          | replaced after commit on team create, move or archive                 |
+| `platform:teams:member-version:{userId}`                        | the user's member version (ULID) | replaced after commit when that user's memberships change             |
+| `platform:teams:tree:{treeVersion}`                             | all `(id, parent_id)` pairs      | a new tree version                                                    |
+| `platform:teams:visible:{treeVersion}:{memberVersion}:{userId}` | the user's visible ids           | a new tree version or a new member version                            |
+| `platform:authz-version`                                        | integer                          | unchanged: bumped on any matrix, role-assignment or team change (A10) |
+
+Version keys never expire. Entries expire after a day, so the keys of old
+versions do not pile up. Reads stay memoised per request and per queued
+job. The cache store must be shared by all web and worker processes (the
+`database` store at S1, Redis when an install adds it, ADR-0004), as it
+already must for the tree version.
+
+**Code and test follow-ups.** Code: none beyond the fix in `TeamTree.php`.
+The review asked for a test that interleaves a reader with a membership
+change, like QA's probe (`tester`, as part of the REV-0008 finding 1 fix).
+QA confirms it when closing the finding.

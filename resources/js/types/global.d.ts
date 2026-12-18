@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { Brand, Navigation } from '@/types/platform';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -9,9 +10,14 @@ declare module 'react' {
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
-            name: string;
+            /** Every page, guests included (TASK-0022). */
+            brand: Brand;
             auth: Auth;
             sidebarOpen: boolean;
+            /** Signed-in pages only (TASK-0018). */
+            navigation?: Navigation;
+            /** Enabled module keys; signed-in pages only. */
+            modules?: string[];
             [key: string]: unknown;
         };
     }

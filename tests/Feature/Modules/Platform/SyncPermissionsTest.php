@@ -38,6 +38,17 @@ function permissionsOfRole(string $role): array
     return Role::findByName($role)->permissions()->orderBy('name')->pluck('name')->all();
 }
 
+/**
+ * The `testing.*` names of a permission list, in order, without the permissions other modules declare.
+ *
+ * @param  list<string>  $permissions
+ * @return list<string>
+ */
+function testingPermissionsOf(array $permissions): array
+{
+    return array_values(array_filter($permissions, fn (string $name): bool => str_starts_with($name, 'testing.')));
+}
+
 it('creates the six default role templates', function () {
     app(SyncPermissions::class)->handle();
 
@@ -60,7 +71,7 @@ it('creates every registered permission and grants the declared defaults', funct
 
     expect(Permission::query()->pluck('name')->sort()->values()->all())->toBe(collect(app(PermissionRegistry::class)->names())->sort()->values()->all())
         ->and(Permission::query()->where('name', 'testing.deal.view.team')->exists())->toBeTrue()
-        ->and(permissionsOfRole('manager'))->toBe(['testing.deal.create', 'testing.deal.view.team'])
+        ->and(testingPermissionsOf(permissionsOfRole('manager')))->toBe(['testing.deal.create', 'testing.deal.view.team'])
         ->and(permissionsOfRole('agent'))->toBe(['testing.deal.create', 'testing.deal.view.own'])
         ->and(permissionsOfRole('admin'))->toContain('testing.deal.view.all', 'platform.role.update', 'platform.audit.view', 'platform.commerce_settings.update')
         ->and(permissionsOfRole('accounts'))->toBe(['platform.commerce_settings.update'])
@@ -78,7 +89,7 @@ it('records one audit entry for a run that changes something', function () {
     expect($entry->event)->toBe('platform.permission.synced')
         ->and($entry->context['created_roles'])->toBe(array_column(DefaultRole::cases(), 'value'))
         ->and($entry->context['created_permissions'])->toContain('testing.deal.view.own', 'testing.deal.create')
-        ->and($entry->context['grants']['manager'])->toBe(['testing.deal.view.team', 'testing.deal.create']);
+        ->and(testingPermissionsOf($entry->context['grants']['manager']))->toBe(['testing.deal.view.team', 'testing.deal.create']);
 });
 
 it('changes nothing and records nothing when run again', function () {

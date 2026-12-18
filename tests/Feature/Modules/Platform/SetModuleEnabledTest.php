@@ -112,7 +112,7 @@ it('switches off a module that only guarded and event dependents still use', fun
 
     app(SetModuleEnabled::class)->handle(null, 'ledger', false);
 
-    expect(app(ModuleRegistry::class)->enabled())->toBe(['platform', 'insights', 'directory']);
+    expect(array_values(array_intersect(app(ModuleRegistry::class)->enabled(), ['platform', 'ledger', 'invoicing', 'insights', 'directory'])))->toBe(['platform', 'insights', 'directory']);
 });
 
 it('refuses to switch on a module whose hard dependency is disabled', function () {

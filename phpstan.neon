@@ -13,8 +13,14 @@ parameters:
     level: 7
 
     ignoreErrors:
-        # TASK-0015: no model uses the audit trait yet, so PHPStan cannot analyse it.
-        # Remove this entry when the first audited model lands (PHPStan reports it as unmatched then).
+        # TASK-0019: no model uses the visibility trait yet, so PHPStan cannot analyse it.
+        # Remove this entry when the first scoped model lands (PHPStan reports it as unmatched then).
         -
             identifier: trait.unused
-            path: app/Modules/Platform/Contracts/Concerns/RecordsAudit.php
+            path: app/Modules/Platform/Contracts/Concerns/AppliesVisibility.php
+        # TASK-0028: no model uses the custom fields trait yet (the first are Contacts and Pipelines in M1),
+        # so PHPStan cannot analyse it; it was checked clean at level 7 through temporary models.
+        # Remove this entry when the first record type with custom fields lands (PHPStan reports it as unmatched then).
+        -
+            identifier: trait.unused
+            path: app/Modules/Platform/Contracts/Concerns/HasCustomFields.php

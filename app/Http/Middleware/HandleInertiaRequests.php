@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\User;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
+use App\Modules\Platform\Queries\BrandAssets;
 use App\Modules\Platform\Queries\PermissionNames;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,6 +27,7 @@ class HandleInertiaRequests extends Middleware
         private readonly NavigationRegistry $navigation,
         private readonly ModuleRegistry $modules,
         private readonly PermissionNames $permissionNames,
+        private readonly BrandAssets $brandAssets,
     ) {}
 
     /**
@@ -41,10 +43,15 @@ class HandleInertiaRequests extends Middleware
     /**
      * Define the props that are shared by default.
      *
+     * Every page, guests included, gets the brand: name, image URLs,
+     * colours and the theme CSS (DES-0002 "Branding delivery to the
+     * frontend").
+     *
      * Signed-in pages also get the menus built on the server, the enabled
      * module keys and, as a once prop keyed by the user and the authorization
      * version, the user's permission names (ADR-0009 section 5, DES-0002,
-     * DES-0003 A10). Guests get none of them.
+     * DES-0003 A10), plus the unread notification count, one indexed count
+     * per request (DES-0008 "Notification centre"). Guests get none of them.
      *
      * @see https://inertiajs.com/shared-data
      *
@@ -56,7 +63,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'brand' => fn (): array => $this->brandAssets->props(),
             'auth' => [
                 'user' => $user,
                 ...($user instanceof User ? ['permissions' => $this->permissions($user)] : []),
@@ -64,6 +71,7 @@ class HandleInertiaRequests extends Middleware
             ...($user instanceof User ? [
                 'navigation' => fn (): array => $this->navigation->forUser($user)->toArray(),
                 'modules' => fn (): array => $this->modules->enabled(),
+                'notifications' => fn (): array => ['unreadCount' => $user->unreadNotifications()->count()],
             ] : []),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

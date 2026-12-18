@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-17_
 
 - **Phase:** M0 (foundations) build. The Platform module skeleton and the
   module architecture tests are done; no CRM features have been built yet.
@@ -107,19 +107,32 @@ _Last updated: 2026-12-14_
   access-management permissions; others grant only what they hold; no
   self-changes; fixed role keys; one lock with fresh reads). Invitation
   checks (D6) land with TASK-0020.
-- **Before M1:** fix REV-0007 findings 1, 2 and 5 (gate step 1 gaps, guest
-  checks, `module:` middleware priority).
-- **Ready to start (`todo`):** TASK-0019 (teams and visibility), TASK-0021
-  (admin panel shell), TASK-0022 (brand settings to the frontend), TASK-0027
-  (`crm:install` and packs), TASK-0028 (custom fields), TASK-0031
-  (integration connections), TASK-0033 (notifications backend), TASK-0037
-  (automation registry).
+- **Done (2026-12-17):** TASK-0019 (teams tree, own/team/all record visibility,
+  `visibleTo` scope; [REV-0008](reviews/REV-0008-task-0019-teams-record-visibility.md)),
+  TASK-0021 (admin panel shell, six settings sections, module switches;
+  [REV-0012](reviews/REV-0012-task-0021-admin-panel-settings-ui.md)),
+  TASK-0022 (brand name, logo, colours and icons on every page; uploads;
+  [REV-0013](reviews/REV-0013-task-0022-brand-delivery-frontend.md)),
+  TASK-0028 (custom field definitions and typed values;
+  [REV-0009](reviews/REV-0009-task-0028-custom-field-definitions.md)),
+  TASK-0033 (Notifications module: types, preferences, endpoints, branded
+  mail; [REV-0010](reviews/REV-0010-task-0033-notifications-backend.md)) and
+  TASK-0037 (Automation module: registries, rules, idempotent runs, run log;
+  [REV-0011](reviews/REV-0011-task-0037-automation-rule-registry.md)). All GO
+  WITH FOLLOW-UPS; every major finding fixed. Designs amended 2026-12-17
+  (DES-0001/0003/0005/0008); the user decided that `platform.user.update`
+  governs a user's teams.
+- **Before M1:** fix REV-0007 findings 1, 2 and 5; build the
+  `automation.rule_failed` alert (DES-0008 amendment); TASK-0034 must land
+  before any release (notification pages).
+- **Ready to start (`todo`):** TASK-0020, 0023, 0026, 0027, 0029, 0031, 0034,
+  0035, 0038, 0042.
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in
   settings: deal won, draft), PayPal needed, 2FA per role, SOW changes C1-C6.
 - **Server extensions:** `composer.json` requires `ext-bcmath` and `ext-intl`
   (approved 2026-12-11); every install server needs both.
-- **Next step:** continue M0 with the eight `todo` tasks; fix REV-0007
+- **Next step:** continue M0 with the ten `todo` tasks; fix REV-0007
   findings 1, 2 and 5 before M1; widen the audit secret-name list
   (REV-0004 finding 3) before the first integration; `project-manager` turns REV-0001 to REV-0003
   follow-ups into tasks; `software-architect` decides the rule-4

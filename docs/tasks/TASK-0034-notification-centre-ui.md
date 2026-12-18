@@ -2,14 +2,14 @@
 id: TASK-0034
 title: Build the notification centre and preferences page
 type: task
-status: backlog
+status: todo
 owner: frontend-developer
 priority: medium
 plan: PLAN-0001
 plan_rows: [29]
 depends_on: [TASK-0033]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-17
 related: [REQ-0001, ADR-0005]
 tags: [m0, notifications, ui]
 ---
@@ -47,6 +47,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-17 - main session - unblocked: all dependencies `done`; moved to `todo`.
 
 ## Outcome
 

@@ -64,6 +64,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Brand Image Disk
+    |--------------------------------------------------------------------------
+    |
+    | The disk that holds the uploaded brand logos and icons (DES-0002
+    | "Images"). Files are public and content-hashed, so the disk must give
+    | each file a public URL; switch it to object storage with BRAND_DISK.
+    |
+    */
+
+    'brand_disk' => env('BRAND_DISK', 'public'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Symbolic Links
     |--------------------------------------------------------------------------
     |

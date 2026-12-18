@@ -1,15 +1,23 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Platform\Actions\ArchiveTeam;
 use App\Modules\Platform\Actions\CreateRole;
+use App\Modules\Platform\Actions\CreateTeam;
 use App\Modules\Platform\Actions\DeleteRole;
+use App\Modules\Platform\Actions\MoveTeam;
 use App\Modules\Platform\Actions\UpdateRole;
 use App\Modules\Platform\Actions\UpdateRolePermissions;
+use App\Modules\Platform\Actions\UpdateTeam;
 use App\Modules\Platform\Actions\UpdateUserRoles;
+use App\Modules\Platform\Actions\UpdateUserTeams;
 use App\Modules\Platform\Data\RoleData;
+use App\Modules\Platform\Data\TeamData;
+use App\Modules\Platform\Data\UserTeamsData;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
+use App\Modules\Platform\Models\Team;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionBeginning;
@@ -48,6 +56,29 @@ dataset('access actions', [
         $member = User::factory()->create();
 
         return fn (?User $actor) => app(UpdateUserRoles::class)->handle($actor, $member, [$role->name]);
+    },
+    'CreateTeam' => fn (): Closure => fn (?User $actor) => app(CreateTeam::class)->handle($actor, new TeamData('North region', 'region')),
+    'UpdateTeam' => function (): Closure {
+        $team = Team::factory()->create();
+
+        return fn (?User $actor) => app(UpdateTeam::class)->handle($actor, $team, new TeamData('Renamed', 'team'));
+    },
+    'MoveTeam' => function (): Closure {
+        $team = Team::factory()->create();
+        $parent = Team::factory()->create();
+
+        return fn (?User $actor) => app(MoveTeam::class)->handle($actor, $team, $parent);
+    },
+    'ArchiveTeam' => function (): Closure {
+        $team = Team::factory()->create();
+
+        return fn (?User $actor) => app(ArchiveTeam::class)->handle($actor, $team);
+    },
+    'UpdateUserTeams' => function (): Closure {
+        $team = Team::factory()->create();
+        $member = User::factory()->create();
+
+        return fn (?User $actor) => app(UpdateUserTeams::class)->handle($actor, $member, new UserTeamsData([$team->id], $team->id));
     },
 ]);
 

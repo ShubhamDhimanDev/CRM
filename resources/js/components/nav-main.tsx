@@ -7,30 +7,42 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import type { NavItem } from '@/types';
+import type { NavGroup } from '@/hooks/use-navigation';
+import { toUrl } from '@/lib/utils';
 
-export function NavMain({ items }: { items: NavItem[] }) {
+export function NavMain({ groups }: { groups: NavGroup[] }) {
     const { isCurrentUrl } = useCurrentUrl();
 
     return (
-        <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>Platform</SidebarGroupLabel>
-            <SidebarMenu>
-                {items.map((item) => (
-                    <SidebarMenuItem key={item.title}>
-                        <SidebarMenuButton
-                            asChild
-                            isActive={isCurrentUrl(item.href)}
-                            tooltip={{ children: item.title }}
-                        >
-                            <Link href={item.href} prefetch>
-                                {item.icon && <item.icon />}
-                                <span>{item.title}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                ))}
-            </SidebarMenu>
-        </SidebarGroup>
+        <>
+            {groups.map((group, groupIndex) => (
+                <SidebarGroup
+                    key={group.title ?? `group-${groupIndex}`}
+                    className="px-2 py-0"
+                >
+                    {group.title && (
+                        <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+                    )}
+                    <SidebarMenu>
+                        {group.items.map((item) => (
+                            <SidebarMenuItem key={toUrl(item.href)}>
+                                <SidebarMenuButton
+                                    asChild
+                                    isActive={
+                                        item.isActive ?? isCurrentUrl(item.href)
+                                    }
+                                    tooltip={{ children: item.title }}
+                                >
+                                    <Link href={item.href} prefetch>
+                                        {item.icon && <item.icon />}
+                                        <span>{item.title}</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        ))}
+                    </SidebarMenu>
+                </SidebarGroup>
+            ))}
+        </>
     );
 }
