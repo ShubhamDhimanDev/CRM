@@ -49,6 +49,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 - 2026-12-10 - project-manager - created.
 - 2026-12-21 - main session - the user postponed tests during development; add them here. TASK-0023: page access, disabled modules' permissions hidden, the delegation limits D2-D4 over HTTP, a saved matrix applying on the next request, scope and yes/no values, new role keys, deleting a role. TASK-0026: page access, order, each filter, days in the install time zone, redacted values. TASK-0034: the pages exist (component checks), the browser check of the bell and both pages.
+- 2026-12-21 - main session - also postponed, TASK-0042: a browser and keyboard check of the table, filters, columns and views on the first M1 list. The project has no JavaScript test runner in use for `lib/list-state.ts` and `lib/list-filters.ts`.
 
 ## Outcome
 

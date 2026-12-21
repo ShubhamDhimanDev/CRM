@@ -62,6 +62,10 @@ the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
   (TASK-0034) -> in-review. No new tests, no browser check, no QA. The
   existing gate still passes: 1563 tests, Larastan, Pint, `vp check`, `tsc`
   and the build.
+- (2026-12-21, later) Committed all of the above on `dev` (`02a8f1b`) on the
+  user's request. Built the shared list components (TASK-0042) -> in-review:
+  table, columns, filters, saved-view picker. Added two approved npm packages.
+  No page uses them yet. Gate: 1563 tests, everything else clean.
 
 ## Status changes
 
@@ -69,7 +73,7 @@ the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
 | ----------------------------- | ------- | ----------------------------- |
 | TASK-0020/0027/0029/0031/0038 | todo    | done                          |
 | TASK-0024/0025/0030/0032/0040 | backlog | todo                          |
-| TASK-0023/0026/0034           | todo    | in-review                     |
+| TASK-0023/0026/0034/0042      | todo    | in-review                     |
 | REV-0014/0015                 | -       | resolved (GO WITH FOLLOW-UPS) |
 | REV-0016/0017/0018            | -       | open (GO WITH FOLLOW-UPS)     |
 
@@ -94,12 +98,12 @@ the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
 - Self-registration and self-service account deletion are gone. A local
   database needs `crm:install` to get its first user.
 - The dependency advisories deferred by the user on 2026-12-17 are still open.
-- TASK-0023, 0026 and 0034 have never been run, only type-checked and built.
+- TASK-0023, 0026, 0034 and 0042 have never been run, only type-checked and built.
   Problems there show up late, at the postponed QA.
 
 ## Next steps
 
-- `frontend-developer`: TASK-0042, 0030 and 0035. `backend-developer`: TASK-0032 after the Integrations
+- `frontend-developer`: TASK-0030 and 0035. `backend-developer`: TASK-0032 after the Integrations
   decision. `devops-engineer`: TASK-0040.
 - `software-architect`: decide what a signed-in visitor sees on an invitation
   link (REV-0019).
@@ -121,3 +125,5 @@ the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
   the install and upgrade lock doesn't work; keep `SESSION_DRIVER=database`,
   or deactivation can't delete a user's sessions; write the upgrade guide.
 - `backend-developer`: REV-0009 finding 7 before the first M1 record types.
+- `software-architect`: add to DES-0005 how a saved view is overridden in the
+  address (TASK-0042, Outcome), before PLAN-0001 row 54.

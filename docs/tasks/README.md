@@ -17,11 +17,12 @@ each milestone starts.
 
 ## In review
 
-| ID                                                   | Title                                              | Owner              | Priority | Plan                                                | Updated    |
-| ---------------------------------------------------- | -------------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0023](TASK-0023-roles-permission-matrix-ui.md) | Build the roles list and permission matrix UI      | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0026](TASK-0026-audit-log-viewer-ui.md)        | Build the audit log viewer                         | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0034](TASK-0034-notification-centre-ui.md)     | Build the notification centre and preferences page | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| ID                                                   | Title                                                        | Owner              | Priority | Plan                                                | Updated    |
+| ---------------------------------------------------- | ------------------------------------------------------------ | ------------------ | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0023](TASK-0023-roles-permission-matrix-ui.md) | Build the roles list and permission matrix UI                | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0026](TASK-0026-audit-log-viewer-ui.md)        | Build the audit log viewer                                   | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0034](TASK-0034-notification-centre-ui.md)     | Build the notification centre and preferences page           | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0042](TASK-0042-shared-ui-kit-data-table.md)   | Build the shared UI kit: data table, filters and saved views | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 
 ## Blocked
 
@@ -36,7 +37,6 @@ each milestone starts.
 | [TASK-0030](TASK-0030-custom-fields-tags-ui.md)          | Build the custom field admin, field components and tag input  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0032](TASK-0032-webhook-pipeline-outbound-http.md) | Build the inbound webhook pipeline and outbound HTTP handling | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0035](TASK-0035-pwa-manifest-service-worker.md)    | Make the CRM an installable web app                           | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-17 |
-| [TASK-0042](TASK-0042-shared-ui-kit-data-table.md)       | Build the shared UI kit: data table, filters and saved views  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-17 |
 
 ## Backlog
 
