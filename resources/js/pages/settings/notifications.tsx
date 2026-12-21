@@ -5,6 +5,7 @@ import {
 } from '@/actions/App/Modules/Notifications/Http/Controllers/NotificationPreferenceController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { PushDevices } from '@/components/notifications/push-devices';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
@@ -13,6 +14,7 @@ import type {
     ChannelChoice,
     NotificationPreferenceGroup,
     PreferenceChannel,
+    PushDevice,
 } from '@/types';
 
 const channelLabels: Record<PreferenceChannel, string> = {
@@ -22,9 +24,16 @@ const channelLabels: Record<PreferenceChannel, string> = {
 
 type Props = {
     groups: NotificationPreferenceGroup[];
+    /** Null while this install has no push keys. */
+    pushKey: string | null;
+    pushDevices: PushDevice[];
 };
 
-export default function NotificationPreferences({ groups }: Props) {
+export default function NotificationPreferences({
+    groups,
+    pushKey,
+    pushDevices,
+}: Props) {
     const types = groups.flatMap((group) => group.types);
     const choices = types.flatMap((type) =>
         type.channels
@@ -81,6 +90,13 @@ export default function NotificationPreferences({ groups }: Props) {
                     title="Notification preferences"
                     description="Choose what you also get by email or push. Notifications always appear in the app."
                 />
+
+                {pushKey !== null && pushDevices.length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                        Push reaches you once you turn it on for a device,
+                        below.
+                    </p>
+                )}
 
                 {hasUnavailablePush && (
                     <p className="text-sm text-muted-foreground">
@@ -170,6 +186,10 @@ export default function NotificationPreferences({ groups }: Props) {
                     </Button>
                 )}
             </form>
+
+            {pushKey !== null && (
+                <PushDevices pushKey={pushKey} devices={pushDevices} />
+            )}
         </>
     );
 }

@@ -146,7 +146,7 @@ _Last updated: 2026-12-21_
 - **Built, not tested (`in-review`, 2026-12-21):** TASK-0023 (roles and
   permission matrix), TASK-0026 (audit log viewer), TASK-0030 (custom fields
   page, field and tag inputs), TASK-0032 (webhooks and calls to outside services), TASK-0034 (notification centre and
-  preferences), TASK-0035 (installable app) and TASK-0042 (shared list components: table, filters,
+  preferences), TASK-0035 (installable app), TASK-0036 (push notifications) and TASK-0042 (shared list components: table, filters,
   saved-view picker). The field, tag and list components get their first
   pages in M1. The user chose to go on building and do tests, browser checks
   and QA later: TASK-0043 and TASK-0045.

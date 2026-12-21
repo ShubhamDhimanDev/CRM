@@ -8,6 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 /**
  * The one Laravel notification behind every staff notification type
@@ -22,6 +23,12 @@ use Illuminate\Notifications\Notification;
 class StaffNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+
+    /**
+     * Characters of the body in a push message; devices show a few lines and
+     * push services limit the size.
+     */
+    private const int PUSH_BODY_MAX = 300;
 
     /**
      * Each channel's job is tried this many times.
@@ -91,6 +98,22 @@ class StaffNotification extends Notification implements ShouldQueue
                 'actionUrl' => $this->actionUrl(),
                 'actionLabel' => $this->data['action_label'] ?? __('Open'),
             ]);
+    }
+
+    /**
+     * What a push message carries: these fields and nothing else (DES-0008).
+     * The tag makes a repeated delivery replace the first one.
+     *
+     * @return array{title: string, body: string, url: string|null, tag: string}
+     */
+    public function toPush(object $notifiable): array
+    {
+        return [
+            'title' => $this->data['title'],
+            'body' => Str::limit($this->data['body'] ?? '', self::PUSH_BODY_MAX),
+            'url' => $this->data['url'],
+            'tag' => $this->id,
+        ];
     }
 
     /**

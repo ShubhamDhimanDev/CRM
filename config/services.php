@@ -35,4 +35,28 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Web push
+    |--------------------------------------------------------------------------
+    |
+    | The keys that identify this install to the browsers' push services
+    | (`php artisan notifications:vapid`); without them push stays off. The
+    | subject is the address those services can write to: a mailto: or https:
+    | address. Devices are accepted only from the hosts listed here.
+    |
+    */
+
+    'web_push' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT') ?: env('APP_URL', 'http://localhost'),
+        'hosts' => [
+            'fcm.googleapis.com',
+            '*.push.services.mozilla.com',
+            '*.notify.windows.com',
+            '*.push.apple.com',
+        ],
+    ],
+
 ];

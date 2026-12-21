@@ -1,7 +1,7 @@
 /*
  * The service worker of the CRM (TASK-0035). It does two things: it shows a
  * plain page when a page is opened without a connection, and it shows push
- * notifications (sent from TASK-0036 on).
+ * notifications (TASK-0036).
  *
  * It never stores pages, API answers or anything else with CRM records: the
  * only file it keeps is the offline page. Change the number in OFFLINE_CACHE

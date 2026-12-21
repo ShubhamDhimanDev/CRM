@@ -26,6 +26,7 @@ each milestone starts.
 | [TASK-0042](TASK-0042-shared-ui-kit-data-table.md)       | Build the shared UI kit: data table, filters and saved views  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0030](TASK-0030-custom-fields-tags-ui.md)          | Build the custom field admin, field components and tag input  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0035](TASK-0035-pwa-manifest-service-worker.md)    | Make the CRM an installable web app                           | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0036](TASK-0036-web-push-channel.md)               | Add the web push notification channel                         | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 
 ## Blocked
 
@@ -40,13 +41,12 @@ each milestone starts.
 
 ## Backlog
 
-| ID                                              | Title                                                        | Owner             | Priority | Plan                                                | Updated    |
-| ----------------------------------------------- | ------------------------------------------------------------ | ----------------- | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0036](TASK-0036-web-push-channel.md)      | Add the web push notification channel                        | backend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
-| [TASK-0041](TASK-0041-release-flow-guide.md)    | Write the release-flow guide from staging to client installs | devops-engineer   | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
-| [TASK-0043](TASK-0043-foundation-test-audit.md) | Audit and complete the M0 foundation tests                   | tester            | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0044](TASK-0044-security-review-m0.md)    | Security review of the M0 foundations                        | security-analyst  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
-| [TASK-0045](TASK-0045-qa-review-m0.md)          | QA review and go/no-go for milestone M0                      | qa-lead           | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
+| ID                                              | Title                                                        | Owner            | Priority | Plan                                                | Updated    |
+| ----------------------------------------------- | ------------------------------------------------------------ | ---------------- | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0041](TASK-0041-release-flow-guide.md)    | Write the release-flow guide from staging to client installs | devops-engineer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0043](TASK-0043-foundation-test-audit.md) | Audit and complete the M0 foundation tests                   | tester           | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0044](TASK-0044-security-review-m0.md)    | Security review of the M0 foundations                        | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
+| [TASK-0045](TASK-0045-qa-review-m0.md)          | QA review and go/no-go for milestone M0                      | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
 
 ## Done
 

@@ -24,7 +24,7 @@ function setInstallPrompt(prompt: BeforeInstallPromptEvent | null) {
     listeners.forEach((listener) => listener());
 }
 
-function runsAsApp(): boolean {
+export function runsAsApp(): boolean {
     return (
         window.matchMedia('(display-mode: standalone)').matches ||
         ('standalone' in navigator && navigator.standalone === true)
@@ -32,7 +32,7 @@ function runsAsApp(): boolean {
 }
 
 /** iPads present themselves as Macs, which have no touch screen. */
-function isAppleMobile(): boolean {
+export function isAppleMobile(): boolean {
     return (
         /iPhone|iPad|iPod/.test(navigator.userAgent) ||
         (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)

@@ -9,7 +9,7 @@ plan: PLAN-0001
 plan_rows: [120]
 depends_on: [TASK-0040]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-21
 related: [REQ-0001, ADR-0002, ADR-0008]
 tags: [m0, devops, release]
 ---
@@ -47,6 +47,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-21 - main session - for the install and deploy guides: `notifications:vapid` once per install (TASK-0036), the keys in the backup, then `config:cache` and a restart of the queue workers; outgoing HTTPS to the hosts in `services.web_push.hosts`.
 
 ## Outcome
 

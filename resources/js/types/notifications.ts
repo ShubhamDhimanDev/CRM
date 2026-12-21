@@ -42,6 +42,18 @@ export type NotificationTypeChoices = {
     channels: ChannelChoice[];
 };
 
+/** A browser or installed app that receives the user's push notifications. */
+export type PushDevice = {
+    id: number;
+    /** SHA-256 of the address the browser is reached at. */
+    endpointHash: string;
+    label: string;
+    /** ISO 8601. */
+    addedAt: string | null;
+    /** ISO 8601; null until the first alert. */
+    lastUsedAt: string | null;
+};
+
 export type NotificationPreferenceGroup = {
     module: string;
     label: string;

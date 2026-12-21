@@ -2,22 +2,27 @@
 
 namespace App\Modules\Notifications\Providers;
 
+use App\Modules\Notifications\Console\Commands\GenerateVapidKeysCommand;
 use App\Modules\Notifications\Contracts\NotificationChannelRegistry;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Enums\NotificationChannel;
 use App\Modules\Notifications\Models\Notification;
+use App\Modules\Notifications\Notifications\WebPushChannel;
 use App\Modules\Notifications\NotificationsModule;
 use App\Modules\Platform\Contracts\ModuleRegistry;
+use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\HttpFactory;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Minishlink\WebPush\WebPush;
 
 class NotificationsServiceProvider extends ServiceProvider
 {
     /**
      * Register services: the type registry modules fill, and the channel
-     * registry with the two built-in channels (in-app and mail). Web push
-     * registers itself in TASK-0036.
+     * registry with the built-in channels: in-app, mail and, once the install
+     * has push keys (`notifications:vapid`), web push.
      */
     public function register(): void
     {
@@ -28,7 +33,26 @@ class NotificationsServiceProvider extends ServiceProvider
             $channels->register(NotificationChannel::Database, 'database');
             $channels->register(NotificationChannel::Mail, 'mail');
 
+            if (config('services.web_push.public_key') && config('services.web_push.private_key')) {
+                $channels->register(NotificationChannel::Push, WebPushChannel::class);
+            }
+
             return $channels;
+        });
+
+        $this->app->bind(WebPush::class, function (): WebPush {
+            $factory = new HttpFactory;
+
+            return new WebPush(
+                auth: ['VAPID' => [
+                    'subject' => config()->string('services.web_push.subject'),
+                    'publicKey' => config()->string('services.web_push.public_key'),
+                    'privateKey' => config()->string('services.web_push.private_key'),
+                ]],
+                client: new Client(['connect_timeout' => 3, 'timeout' => 10, 'allow_redirects' => false]),
+                requestFactory: $factory,
+                streamFactory: $factory,
+            );
         });
     }
 
@@ -42,6 +66,10 @@ class NotificationsServiceProvider extends ServiceProvider
         Route::middleware('web')->group(function (): void {
             $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
         });
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([GenerateVapidKeysCommand::class]);
+        }
 
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
             $modules->register(NotificationsModule::class);

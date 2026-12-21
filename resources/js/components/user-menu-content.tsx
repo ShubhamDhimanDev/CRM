@@ -10,6 +10,7 @@ import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { useNavigation } from '@/hooks/use-navigation';
 import { logout } from '@/routes';
+import { unsubscribeFromPush } from '@/lib/push-device';
 import { toUrl } from '@/lib/utils';
 import type { User } from '@/types';
 
@@ -24,6 +25,7 @@ export function UserMenuContent({ user }: Props) {
     const handleLogout = () => {
         cleanup();
         router.flushAll();
+        void unsubscribeFromPush();
     };
 
     return (

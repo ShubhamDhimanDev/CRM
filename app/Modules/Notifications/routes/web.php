@@ -13,6 +13,7 @@
 
 use App\Modules\Notifications\Http\Controllers\NotificationController;
 use App\Modules\Notifications\Http\Controllers\NotificationPreferenceController;
+use App\Modules\Notifications\Http\Controllers\PushSubscriptionController;
 use App\Modules\Notifications\NotificationsModule;
 use Illuminate\Support\Facades\Route;
 
@@ -26,4 +27,11 @@ Route::middleware(['auth', 'verified', 'module:'.NotificationsModule::key()])->g
 
     Route::get('settings/notifications', [NotificationPreferenceController::class, 'edit'])->name('notifications.preferences.edit');
     Route::patch('settings/notifications', [NotificationPreferenceController::class, 'update'])->name('notifications.preferences.update');
+
+    Route::post('settings/notifications/devices', [PushSubscriptionController::class, 'store'])
+        ->middleware('throttle:20,1')
+        ->name('notifications.push-subscriptions.store');
+    Route::delete('settings/notifications/devices/{pushSubscription}', [PushSubscriptionController::class, 'destroy'])
+        ->whereNumber('pushSubscription')
+        ->name('notifications.push-subscriptions.destroy');
 });

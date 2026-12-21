@@ -9,8 +9,8 @@ use App\Modules\Notifications\Enums\NotificationChannel;
  * channel each one uses (DES-0008 N10, "Staff notifications").
  *
  * Bound as a singleton by Notifications, which registers the in-app
- * (`database`) and `mail` channels. Web push is registered by TASK-0036
- * with its channel class, staff SMS later by Communications. A channel
+ * (`database`) and `mail` channels, and web push once the install has push
+ * keys; staff SMS is registered later by Communications. A channel
  * that is not registered is skipped when sending, while users can still
  * store a preference for it.
  */

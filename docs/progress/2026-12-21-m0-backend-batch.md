@@ -81,6 +81,11 @@ the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
   D12). Built the webhook pipeline and the outbound HTTP rules (TASK-0032) ->
   in-review, including the connection alert REV-0017 asked for. Gate: 1563
   tests, everything else clean.
+- (2026-12-21, later) Committed TASK-0032 on `dev` (`19ad045`) on the user's
+  request. Built push notifications (TASK-0036) -> in-review: keys per
+  install, devices per user, sending through the approved
+  `minishlink/web-push`. No real push sent yet. Gate: 1563 tests, everything
+  else clean.
 
 ## Status changes
 
@@ -89,6 +94,7 @@ the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
 | TASK-0020/0027/0029/0031/0038           | todo    | done                          |
 | TASK-0024/0025/0030/0032/0040           | backlog | todo                          |
 | TASK-0023/0026/0030/0032/0034/0035/0042 | todo    | in-review                     |
+| TASK-0036                               | backlog | in-review                     |
 | REV-0014/0015                           | -       | resolved (GO WITH FOLLOW-UPS) |
 | REV-0016/0017/0018                      | -       | open (GO WITH FOLLOW-UPS)     |
 
@@ -113,7 +119,7 @@ the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
 - Self-registration and self-service account deletion are gone. A local
   database needs `crm:install` to get its first user.
 - The dependency advisories deferred by the user on 2026-12-17 are still open.
-- TASK-0023, 0026, 0030, 0034, 0035 and 0042 have never been run, only type-checked and built.
+- TASK-0023, 0026, 0030, 0034, 0035, 0036 (its page) and 0042 have never been run, only type-checked and built.
   Problems there show up late, at the postponed QA.
 
 ## Next steps

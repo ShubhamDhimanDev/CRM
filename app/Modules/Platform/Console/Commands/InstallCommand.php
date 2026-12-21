@@ -343,6 +343,7 @@ class InstallCommand extends Command
             'Run a queue worker for every queue (see docs/guides) and keep it running with a process manager.',
             'Add the scheduler to cron: * * * * * php artisan schedule:run.',
             'Set up the mail domain (SPF, DKIM, DMARC) for the sending address.',
+            'Create the keys for push notifications: php artisan notifications:vapid.',
             'Schedule database and storage backups, and run `php artisan crm:upgrade` for every new release.',
         ]);
     }
