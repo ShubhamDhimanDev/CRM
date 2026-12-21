@@ -14,9 +14,8 @@ use Inertia\Response;
 
 /**
  * The invitation acceptance page (DES-0003 "Users and invitations"): a
- * guest route, rate limited by `invitations` (10 per minute per IP). The
- * page itself is TASK-0025. Accepting creates the user through
- * `AcceptInvitation` and signs them in.
+ * guest route, rate limited by `invitations` (30 per minute per IP).
+ * Accepting creates the user through `AcceptInvitation` and signs them in.
  */
 class AcceptInvitationController extends Controller
 {
@@ -37,7 +36,6 @@ class AcceptInvitationController extends Controller
             'invitation' => $acceptable ? [
                 'email' => $invitation->email,
                 'name' => $invitation->name,
-                'expiresAt' => $invitation->expires_at->toIso8601String(),
             ] : null,
             'message' => $acceptable ? null : __('This invitation can no longer be accepted. Ask for a new one.'),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),

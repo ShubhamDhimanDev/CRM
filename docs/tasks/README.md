@@ -17,9 +17,11 @@ each milestone starts.
 
 ## In review
 
-| ID                                                   | Title                                                           | Owner              | Priority | Plan                                                | Updated    |
-| ---------------------------------------------------- | --------------------------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0025](TASK-0025-invitation-acceptance-page.md) | Build the invitation acceptance page and remove registration UI | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| ID                                                   | Title                                              | Owner              | Priority | Plan                                                | Updated    |
+| ---------------------------------------------------- | -------------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0023](TASK-0023-roles-permission-matrix-ui.md) | Build the roles list and permission matrix UI      | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0026](TASK-0026-audit-log-viewer-ui.md)        | Build the audit log viewer                         | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0034](TASK-0034-notification-centre-ui.md)     | Build the notification centre and preferences page | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 
 ## Blocked
 
@@ -30,13 +32,9 @@ each milestone starts.
 
 | ID                                                       | Title                                                         | Owner              | Priority | Plan                                                | Updated    |
 | -------------------------------------------------------- | ------------------------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0024](TASK-0024-users-teams-admin-ui.md)           | Build the users and teams admin UI                            | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0040](TASK-0040-staging-environment-setup.md)      | Set up the single shared staging environment                  | devops-engineer    | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0030](TASK-0030-custom-fields-tags-ui.md)          | Build the custom field admin, field components and tag input  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0032](TASK-0032-webhook-pipeline-outbound-http.md) | Build the inbound webhook pipeline and outbound HTTP handling | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0023](TASK-0023-roles-permission-matrix-ui.md)     | Build the roles list and permission matrix UI                 | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-17 |
-| [TASK-0026](TASK-0026-audit-log-viewer-ui.md)            | Build the audit log viewer                                    | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-17 |
-| [TASK-0034](TASK-0034-notification-centre-ui.md)         | Build the notification centre and preferences page            | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-17 |
 | [TASK-0035](TASK-0035-pwa-manifest-service-worker.md)    | Make the CRM an installable web app                           | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-17 |
 | [TASK-0042](TASK-0042-shared-ui-kit-data-table.md)       | Build the shared UI kit: data table, filters and saved views  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-17 |
 
@@ -46,7 +44,7 @@ each milestone starts.
 | ----------------------------------------------- | ------------------------------------------------------------ | ----------------- | -------- | --------------------------------------------------- | ---------- |
 | [TASK-0036](TASK-0036-web-push-channel.md)      | Add the web push notification channel                        | backend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
 | [TASK-0041](TASK-0041-release-flow-guide.md)    | Write the release-flow guide from staging to client installs | devops-engineer   | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
-| [TASK-0043](TASK-0043-foundation-test-audit.md) | Audit and complete the M0 foundation tests                   | tester            | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
+| [TASK-0043](TASK-0043-foundation-test-audit.md) | Audit and complete the M0 foundation tests                   | tester            | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0044](TASK-0044-security-review-m0.md)    | Security review of the M0 foundations                        | security-analyst  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
 | [TASK-0045](TASK-0045-qa-review-m0.md)          | QA review and go/no-go for milestone M0                      | qa-lead           | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
 
@@ -54,6 +52,8 @@ each milestone starts.
 
 | ID                                                                   | Title                                                                         | Owner              | Priority | Plan                                                | Updated    |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0024](TASK-0024-users-teams-admin-ui.md)                       | Build the users and teams admin UI                                            | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0025](TASK-0025-invitation-acceptance-page.md)                 | Build the invitation acceptance page and remove registration UI               | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0020](TASK-0020-invitation-only-user-admin.md)                 | Build invitation-only user administration                                     | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0027](TASK-0027-crm-install-upgrade-pack-loader.md)            | Build crm:install, the crm:upgrade skeleton and the pack loader               | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0029](TASK-0029-custom-field-filters-tags.md)                  | Add custom field filtering, document fields and tags                          | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |

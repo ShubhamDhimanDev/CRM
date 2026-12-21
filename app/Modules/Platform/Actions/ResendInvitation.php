@@ -27,8 +27,8 @@ use Illuminate\Validation\ValidationException;
  * privileged role (D2); a non-Owner only one whose roles are within their
  * grants (D3). The resender becomes the inviter (decision 4), so acceptance
  * is checked against them. Accepted and revoked invitations cannot be
- * resent; the roles and teams must still exist and the email must still be
- * free. The email is sent once the outermost transaction commits.
+ * resent, nor one without a role (sent before roles were required); the
+ * roles and teams must still exist and the email must still be free. The email is sent once the outermost transaction commits.
  */
 class ResendInvitation
 {
@@ -43,7 +43,7 @@ class ResendInvitation
      * @param  User  $actor  The user resending; they become the inviter
      *
      * @throws AuthorizationException when the actor is deactivated, lacks `platform.user.invite` or the invitation has a privileged role
-     * @throws ValidationException when the invitation is accepted or revoked, a role is beyond the actor's grants or gone, a team cannot be joined, or the email is taken
+     * @throws ValidationException when the invitation is accepted or revoked or has no role, a role is beyond the actor's grants or gone, a team cannot be joined or is not the actor's, or the email is taken
      */
     public function handle(User $actor, Invitation $invitation): Invitation
     {
@@ -63,6 +63,12 @@ class ResendInvitation
                 ]);
             }
 
+            if ($invitation->role_names === []) {
+                throw ValidationException::withMessages([
+                    'roles' => __('This invitation has no role. Revoke it and invite the person again with a role.'),
+                ]);
+            }
+
             $roles = $this->invitationRules->roles($invitation->role_names);
 
             if ($held !== null) {
@@ -70,6 +76,11 @@ class ResendInvitation
             }
 
             $this->invitationRules->ensureTeamsJoinable($invitation->team_ids, $invitation->primary_team_id);
+
+            if ($held !== null) {
+                $this->accessRules->ensureCanInviteIntoTeams($held, $invitation->team_ids);
+            }
+
             $this->invitationRules->ensureEmailAvailable($invitation->email, $invitation->id);
 
             $before = ['invited_by' => $invitation->invited_by, 'expires_at' => $invitation->expires_at];

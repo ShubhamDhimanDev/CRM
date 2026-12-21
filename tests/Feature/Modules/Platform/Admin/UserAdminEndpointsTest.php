@@ -21,6 +21,7 @@ it('sends an invitation', function () {
     $admin = adminUser();
     $agent = Role::factory()->template(DefaultRole::Agent)->create();
     $team = Team::factory()->create();
+    $team->members()->attach($admin);
 
     $this->actingAs($admin)
         ->from('/admin')
@@ -50,12 +51,16 @@ it('validates the invitation input', function () {
         ])
         ->assertSessionHasErrors(['email', 'roles', 'primary_team_id']);
 
+    $this->actingAs(adminUser())
+        ->post(route('platform.invitations.store'), ['email' => 'sam@example.com', 'roles' => [], 'teams' => []])
+        ->assertSessionHasErrors(['roles' => 'Choose at least one role.']);
+
     expect(Invitation::query()->exists())->toBeFalse();
 });
 
 it('resends and revokes an invitation', function () {
     $admin = adminUser();
-    $invitation = Invitation::factory()->invitedBy($admin)->create(['email' => 'sam@example.com']);
+    $invitation = Invitation::factory()->withRoles([anyRoleName()])->invitedBy($admin)->create(['email' => 'sam@example.com']);
 
     $this->actingAs($admin)->post(route('platform.invitations.resend', $invitation))->assertSessionHasNoErrors()->assertRedirect();
     invitationTokenSentTo('sam@example.com');
@@ -67,7 +72,7 @@ it('resends and revokes an invitation', function () {
 it('changes a user\'s roles and teams, and deactivates and reactivates them', function () {
     $admin = adminUser();
     $agent = Role::factory()->template(DefaultRole::Agent)->create();
-    $team = Team::factory()->create();
+    $team = Team::factory()->withMembers([$admin])->create();
     $member = User::factory()->create();
 
     $this->actingAs($admin)->put(route('platform.users.roles.update', $member), ['roles' => [$agent->name]])->assertSessionHasNoErrors();

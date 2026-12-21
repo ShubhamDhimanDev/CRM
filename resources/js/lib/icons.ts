@@ -3,6 +3,7 @@ import {
     Bell,
     Blocks,
     Circle,
+    History,
     LayoutGrid,
     Plug,
     Receipt,
@@ -21,6 +22,7 @@ import {
 const icons: Record<string, LucideIcon> = {
     bell: Bell,
     blocks: Blocks,
+    history: History,
     'layout-grid': LayoutGrid,
     plug: Plug,
     receipt: Receipt,

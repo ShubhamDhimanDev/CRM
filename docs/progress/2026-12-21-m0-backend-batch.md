@@ -16,7 +16,8 @@ tags: [m0]
 
 Covers 2026-12-18 and 2026-12-21. The previous batch was committed
 (`f5a93b0`), and five backend tasks were built in parallel, reviewed by QA,
-fixed and moved to `done`. 30 of the 45 M0 tasks are done.
+fixed and moved to `done`, followed by the invitation page (TASK-0025) and
+the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
 
 ## Done
 
@@ -39,6 +40,28 @@ fixed and moved to `done`. 30 of the 45 M0 tasks are done.
 - TASK-0020, 0027, 0029, 0031 and 0038 -> done
 - (2026-12-21, later) Built the invitation acceptance page (TASK-0025) and
   tried it in the browser on a scratch database -> in-review.
+- (2026-12-21, later) Committed the batch on `dev` (`6c2aaf8`) on the user's
+  request. `qa-lead` reviewed TASK-0025 (REV-0019, GO WITH FOLLOW-UPS, six
+  minor findings); all fixed -> done. The user chose to raise the invitation
+  rate limit from 10 to 30 requests a minute (DES-0003 amended).
+- (2026-12-21, later) Built the users and teams admin pages (TASK-0024) with
+  the team endpoints and the two invitation rules. Browser check on a scratch
+  install found a squeezed search box and a lost keyboard focus after
+  reactivating someone in a filtered list; both fixed. Gate: 1547 tests,
+  Larastan, Pint, `vp check` and `tsc` clean -> in-review.
+- (2026-12-21, later) `qa-lead` reviewed TASK-0024 on the user's request
+  (REV-0020, GO WITH FOLLOW-UPS, eight minor findings); all fixed with tests
+  -> done. Gate: 1554 tests, everything else clean.
+- (2026-12-21, later) Closed two ways around the invitation limit on the
+  user's decision: non-Owners add existing people only to their own teams and
+  move only their own teams (DES-0003 D9). Tried in the browser as an Admin;
+  not reviewed by `qa-lead`. Gate: 1563 tests, everything else clean.
+- (2026-12-21, later) The user asked to skip QA and testing for now and keep
+  building. Built the roles page with the permission matrix (TASK-0023), the
+  audit log viewer (TASK-0026) and the notification centre with preferences
+  (TASK-0034) -> in-review. No new tests, no browser check, no QA. The
+  existing gate still passes: 1563 tests, Larastan, Pint, `vp check`, `tsc`
+  and the build.
 
 ## Status changes
 
@@ -46,35 +69,40 @@ fixed and moved to `done`. 30 of the 45 M0 tasks are done.
 | ----------------------------- | ------- | ----------------------------- |
 | TASK-0020/0027/0029/0031/0038 | todo    | done                          |
 | TASK-0024/0025/0030/0032/0040 | backlog | todo                          |
+| TASK-0023/0026/0034           | todo    | in-review                     |
 | REV-0014/0015                 | -       | resolved (GO WITH FOLLOW-UPS) |
 | REV-0016/0017/0018            | -       | open (GO WITH FOLLOW-UPS)     |
 
 ## Decisions made
 
-- None. Four wait for the user, with the main session's suggestion:
+- The user approved both invitation rules: a role on every invitation, and
+  only the inviter's own teams (sub-teams included), except for Owners.
+  Recorded as DES-0003 D9. Later the user extended the same limit to adding
+  existing people to teams and to moving teams.
+- The user postponed tests, browser checks and QA until after development.
+  Tasks built meanwhile stay `in-review`; TASK-0043 lists the missing tests.
+- Two wait for the user, with the main session's suggestion:
     - Integrations core (always on, DES-0001) or optional (as built,
       TASK-0031 criterion 4). Suggested: core. Decide before TASK-0032.
     - Overdue automation steps: run all (DES-0008) or only the latest.
       Suggested: latest only. Decide before the first reminder rule.
-    - Require a role on every invitation. Suggested: yes.
-    - Limit invited teams to the inviter's own, except for Owners. Suggested:
-      yes.
 
 ## Blockers / risks
 
 - Nothing has run on MySQL 8 yet: row locks, the custom field filters and
   sort, tag merges, and parallel automation sweeps (TASK-0040).
-- The invitation page allows 10 requests a minute per IP, and a failed submit
-  counts twice: several people joining from one office can hit the limit.
 - Self-registration and self-service account deletion are gone. A local
   database needs `crm:install` to get its first user.
 - The dependency advisories deferred by the user on 2026-12-17 are still open.
+- TASK-0023, 0026 and 0034 have never been run, only type-checked and built.
+  Problems there show up late, at the postponed QA.
 
 ## Next steps
 
-- `qa-lead`: review TASK-0025. `frontend-developer`: 0024, 0030, 0042, 0023, 0026,
-  0034 and 0035. `backend-developer`: TASK-0032 after the Integrations
+- `frontend-developer`: TASK-0042, 0030 and 0035. `backend-developer`: TASK-0032 after the Integrations
   decision. `devops-engineer`: TASK-0040.
+- `software-architect`: decide what a signed-in visitor sees on an invitation
+  link (REV-0019).
 - `software-architect`: update DES-0008 (REV-0018 findings 7 and 10, the
   requeue rule, offset limits, cancelling a running step, whether a
   re-activated booking restores its steps, a daily time moved later the same

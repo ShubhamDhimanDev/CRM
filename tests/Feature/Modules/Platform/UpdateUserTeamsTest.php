@@ -32,8 +32,8 @@ function membershipsOf(User $user): array
 it('sets the teams, managed teams and primary team of a user and records the change', function () {
     Event::fake([TeamMembershipChanged::class]);
     $admin = adminUser();
-    $north = Team::factory()->create();
-    $south = Team::factory()->create();
+    $north = Team::factory()->withMembers([$admin])->create();
+    $south = Team::factory()->childOf($north)->create();
     $member = User::factory()->create();
 
     app(UpdateUserTeams::class)->handle($admin, $member, new UserTeamsData([$south->id, $north->id], $south->id, [$north->id]));
@@ -234,7 +234,7 @@ it('forbids a non-Owner from changing the teams of a user whose roles are beyond
 it('lets a non-Owner change the teams of a user whose roles are within their own grants', function () {
     $actor = adminUser();
     $target = userWithPermissions(['platform.team.view']);
-    $team = Team::factory()->create();
+    $team = Team::factory()->withMembers([$actor])->create();
 
     app(UpdateUserTeams::class)->handle($actor, $target, new UserTeamsData([$team->id], $team->id));
 
@@ -244,12 +244,44 @@ it('lets a non-Owner change the teams of a user whose roles are within their own
 it('lets a holder of platform.user.update change the teams of a user within their own grants', function () {
     $actor = userWithPermissions(['platform.user.update', 'platform.team.view']);
     $target = userWithPermissions(['platform.team.view']);
-    $team = Team::factory()->create();
+    $team = Team::factory()->withMembers([$actor])->create();
 
     app(UpdateUserTeams::class)->handle($actor, $target, new UserTeamsData([$team->id], $team->id));
 
     expect(array_keys(membershipsOf($target)))->toBe([$team->id])
         ->and($target->fresh()->primary_team_id)->toBe($team->id);
+});
+
+it('refuses a non-Owner who adds someone to a team outside their own teams (D9)', function (Closure $makeTeam) {
+    $actor = adminUser();
+    $region = Team::factory()->create();
+    $own = Team::factory()->childOf($region)->withMembers([$actor])->create();
+    $target = User::factory()->create();
+    $team = $makeTeam($region);
+    $state = accessState();
+
+    expect(fn () => app(UpdateUserTeams::class)->handle($actor, $target, new UserTeamsData([$own->id, $team->id], $own->id)))
+        ->toThrow(function (ValidationException $exception): void {
+            expect($exception->errors())->toBe(['teams' => ['You can only add people to your own teams. Not allowed: Other team.']]);
+        });
+
+    expect(accessState())->toBe($state);
+})->with([
+    'another branch' => fn (Team $region) => Team::factory()->childOf($region)->create(['name' => 'Other team']),
+    'the team above their own' => fn (Team $region) => tap($region)->update(['name' => 'Other team']),
+]);
+
+it('lets a non-Owner keep and remove memberships outside their own teams', function () {
+    $actor = adminUser();
+    $own = Team::factory()->withMembers([$actor])->create();
+    $target = User::factory()->create();
+    $kept = Team::factory()->withMembers([$target])->create();
+    $removed = Team::factory()->create();
+    $removed->members()->attach($target->id);
+
+    app(UpdateUserTeams::class)->handle($actor, $target, new UserTeamsData([$own->id, $kept->id], $kept->id));
+
+    expect(array_keys(membershipsOf($target)))->toBe([$own->id, $kept->id]);
 });
 
 it('refuses a holder of only platform.team.update', function () {

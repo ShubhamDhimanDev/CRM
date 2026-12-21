@@ -127,6 +127,14 @@ function roleWithPermissions(array $permissions, array $attributes = []): Role
 }
 
 /**
+ * The key of a new role without permissions, for an invitation that needs one.
+ */
+function anyRoleName(): string
+{
+    return Role::factory()->create()->name;
+}
+
+/**
  * A new user holding a new custom role that grants the given stored permission names.
  *
  * @param  list<string>  $permissions

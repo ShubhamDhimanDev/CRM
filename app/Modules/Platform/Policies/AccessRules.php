@@ -8,6 +8,8 @@ use App\Modules\Platform\Data\HeldGrants;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\VisibilityScope;
 use App\Modules\Platform\Models\Role;
+use App\Modules\Platform\Models\Team;
+use App\Modules\Platform\Queries\TeamTree;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\DatabaseTransactionRecord;
 use Illuminate\Database\Query\Builder;
@@ -20,8 +22,8 @@ use Spatie\Permission\PermissionRegistrar;
 use WeakMap;
 
 /**
- * The delegation limits every access Action applies (DES-0003 amendment
- * 2026-12-14, D1-D5, D7, D8). Access Actions: `CreateRole`, `UpdateRole`,
+ * The delegation limits every access Action applies (DES-0003 amendments
+ * 2026-12-14, D1-D5, D7, D8, and 2026-12-21, D9). Access Actions: `CreateRole`, `UpdateRole`,
  * `DeleteRole`, `UpdateRolePermissions`, `UpdateUserRoles` and TASK-0020's
  * user Actions.
  *
@@ -175,6 +177,81 @@ final class AccessRules
     }
 
     /**
+     * D9: a non-Owner invites people only into teams whose records they see
+     * themselves: their own teams and the sub-teams of those.
+     *
+     * @param  list<int>  $teamIds  Existing teams the invited person joins
+     *
+     * @throws ValidationException when a team is outside the actor's teams
+     */
+    public function ensureCanInviteIntoTeams(HeldGrants $actor, array $teamIds): void
+    {
+        $outside = $this->namesOfTeamsOutside($actor, $teamIds);
+
+        if ($outside !== null) {
+            throw $this->refuse($actor->actorId, $actor->action, 'D9', ValidationException::withMessages([
+                'teams' => __('You can only invite people into your own teams. Not allowed: :teams.', ['teams' => $outside]),
+            ]));
+        }
+    }
+
+    /**
+     * D9 for an existing user: a non-Owner adds people only to their own
+     * teams and the sub-teams of those. Taking someone out of a team is not
+     * limited, because it opens no records.
+     *
+     * @param  list<int>  $teamIds  Existing teams the user joins with this change
+     *
+     * @throws ValidationException when a team is outside the actor's teams
+     */
+    public function ensureCanAddToTeams(HeldGrants $actor, array $teamIds): void
+    {
+        $outside = $this->namesOfTeamsOutside($actor, $teamIds);
+
+        if ($outside !== null) {
+            throw $this->refuse($actor->actorId, $actor->action, 'D9', ValidationException::withMessages([
+                'teams' => __('You can only add people to your own teams. Not allowed: :teams.', ['teams' => $outside]),
+            ]));
+        }
+    }
+
+    /**
+     * D9 for the tree: a non-Owner moves only their own teams and the
+     * sub-teams of those, so nobody makes a team their own by moving it. The
+     * new parent is not limited: the move opens only records the actor
+     * already sees.
+     *
+     * @throws ValidationException when the team is outside the actor's teams
+     */
+    public function ensureCanMoveTeam(HeldGrants $actor, Team $team): void
+    {
+        if ($this->namesOfTeamsOutside($actor, [$team->id]) !== null) {
+            throw $this->refuse($actor->actorId, $actor->action, 'D9', ValidationException::withMessages([
+                'team' => __('You can only move your own teams and the teams under them.'),
+            ]));
+        }
+    }
+
+    /**
+     * The names of the teams that are not the actor's own or a sub-team of
+     * those, read fresh; null when there are none, as for an Owner.
+     *
+     * @param  list<int>  $teamIds
+     */
+    private function namesOfTeamsOutside(HeldGrants $actor, array $teamIds): ?string
+    {
+        if ($actor->isOwner || $teamIds === []) {
+            return null;
+        }
+
+        $outside = array_values(array_diff($teamIds, TeamTree::freshVisibleTeamIds($actor->actorId)));
+
+        return $outside === []
+            ? null
+            : Team::query()->whereKey($outside)->orderBy('name')->pluck('name')->implode(', ');
+    }
+
+    /**
      * D4 (nobody changes their own access), then for a non-Owner D2 (no
      * user holding a privileged role) and D3 (only users whose roles are
      * within the actor's grants), on the target's current roles.
@@ -193,22 +270,10 @@ final class AccessRules
             return;
         }
 
-        $roles = $this->rolesOfUser($target->id);
+        $refusal = $this->refusalToManage($actor, $target->name, $this->rolesOfUser($target->id));
 
-        foreach ($roles as $role) {
-            if ($role['privileged']) {
-                throw $this->refuse($actor->actorId, $actor->action, 'D2', new AuthorizationException(
-                    __('Only an Owner may manage :user, who holds the :role role.', ['user' => $target->name, 'role' => $role['label']]),
-                ));
-            }
-        }
-
-        foreach ($roles as $role) {
-            if (! $this->within($actor, $role['permissions'])) {
-                throw $this->refuse($actor->actorId, $actor->action, 'D3', new AuthorizationException(
-                    __('You can only manage users whose roles are within your own permissions.'),
-                ));
-            }
+        if ($refusal !== null) {
+            throw $this->refuse($actor->actorId, $actor->action, $refusal['rule'], new AuthorizationException($refusal['message']));
         }
     }
 
@@ -224,27 +289,45 @@ final class AccessRules
             return;
         }
 
-        if ($actor->holdsRole($role->id)) {
-            throw $this->refuse($actor->actorId, $actor->action, 'D4', new AuthorizationException(__('You cannot change a role you hold.')));
+        $refusal = $this->refusalToManageRole($actor, $role->id, $this->rolesWithGrants([$role->id])[$role->id] ?? null);
+
+        if ($refusal !== null) {
+            throw $this->refuse($actor->actorId, $actor->action, $refusal['rule'], new AuthorizationException($refusal['message']));
+        }
+    }
+
+    /**
+     * Why the actor may not change each role (D2, D3, D4); null when they
+     * may. Advisory, like the other `*For()` helpers.
+     *
+     * @return array<int, string|null> Keyed by role id
+     */
+    public function refusalsToManageRolesFor(HeldGrants $actor): array
+    {
+        $refusals = [];
+
+        foreach ($this->mapRoles($this->rolesQuery()) as $id => $role) {
+            $refusals[$id] = $actor->isOwner ? null : ($this->refusalToManageRole($actor, $id, $role)['message'] ?? null);
         }
 
-        $grants = $this->rolesWithGrants([$role->id])[$role->id] ?? null;
+        return $refusals;
+    }
 
-        if ($grants === null) {
-            return;
-        }
-
-        if ($grants['privileged']) {
-            throw $this->refuse($actor->actorId, $actor->action, 'D2', new AuthorizationException(
-                __('Only an Owner may change the :role role.', ['role' => $grants['label']]),
-            ));
-        }
-
-        if (! $this->within($actor, $grants['permissions'])) {
-            throw $this->refuse($actor->actorId, $actor->action, 'D3', new AuthorizationException(
-                __('You can only change roles whose permissions you hold yourself.'),
-            ));
-        }
+    /**
+     * D4, D2 and D3, in that order, for a non-Owner changing a role.
+     *
+     * @param  array{name: string, label: string, privileged: bool, permissions: list<string>}|null  $role
+     * @return array{rule: string, message: string}|null
+     */
+    private function refusalToManageRole(HeldGrants $actor, int $roleId, ?array $role): ?array
+    {
+        return match (true) {
+            $actor->holdsRole($roleId) => ['rule' => 'D4', 'message' => (string) __('You cannot change a role you hold.')],
+            $role === null => null,
+            $role['privileged'] => ['rule' => 'D2', 'message' => (string) __('Only an Owner may change the :role role.', ['role' => $role['label']])],
+            ! $this->within($actor, $role['permissions']) => ['rule' => 'D3', 'message' => (string) __('You can only change roles whose permissions you hold yourself.')],
+            default => null,
+        };
     }
 
     /**
@@ -324,6 +407,108 @@ final class AccessRules
             $this->rolesOfUser($user->id),
             fn (array $role): bool => $role['name'] === DefaultRole::Owner->value,
         );
+    }
+
+    /**
+     * The actor's current grants, for the `*For()` helpers the admin pages
+     * use to offer only what the Actions allow. Advisory: no lock is taken,
+     * and every Action checks again.
+     */
+    public function advisoryGrants(User $actor): HeldGrants
+    {
+        return $this->heldGrants($actor->id, 'advisory');
+    }
+
+    /**
+     * Every role with whether the actor may assign it (D2, D3), by label.
+     *
+     * @return list<array{name: string, label: string, privileged: bool, assignable: bool}>
+     */
+    public function rolesFor(HeldGrants $actor): array
+    {
+        $roles = array_map(fn (array $role): array => [
+            'name' => $role['name'],
+            'label' => $role['label'],
+            'privileged' => $role['privileged'],
+            'assignable' => $actor->isOwner || (! $role['privileged'] && $this->within($actor, $role['permissions'])),
+        ], array_values($this->mapRoles($this->rolesQuery())));
+
+        usort($roles, fn (array $a, array $b): int => strcasecmp($a['label'], $b['label']));
+
+        return $roles;
+    }
+
+    /**
+     * Why the actor may not manage each of the given other users (D2, D3);
+     * null when they may. The actor's own account (D4) is not judged here.
+     *
+     * @param  iterable<User>  $users
+     * @return array<int, string|null> Keyed by user id
+     */
+    public function refusalsToManageFor(HeldGrants $actor, iterable $users): array
+    {
+        $names = [];
+
+        foreach ($users as $user) {
+            $names[$user->id] = $user->name;
+        }
+
+        if ($actor->isOwner || $names === []) {
+            return array_map(fn (): ?string => null, $names);
+        }
+
+        $morphKey = (string) config('permission.column_names.model_morph_key');
+        $assignments = DB::table($this->table('model_has_roles'))
+            ->where('model_type', (new User)->getMorphClass())
+            ->whereIn($morphKey, array_keys($names))
+            ->get([$this->permissionRegistrar->pivotRole.' as role_id', $morphKey.' as user_id']);
+
+        $roles = $this->rolesWithGrants(array_values(array_unique($assignments->map(fn (object $row): int => (int) $row->role_id)->all())));
+        $rolesOfUsers = [];
+
+        foreach ($assignments as $row) {
+            if (isset($roles[(int) $row->role_id])) {
+                $rolesOfUsers[(int) $row->user_id][] = $roles[(int) $row->role_id];
+            }
+        }
+
+        $refusals = [];
+
+        foreach ($names as $id => $name) {
+            $refusals[$id] = $this->refusalToManage($actor, $name, $rolesOfUsers[$id] ?? [])['message'] ?? null;
+        }
+
+        return $refusals;
+    }
+
+    /**
+     * D2 (a privileged role) and D3 (a role beyond the actor's grants) for a
+     * non-Owner managing a user with the given roles.
+     *
+     * @param  array<array-key, array{name: string, label: string, privileged: bool, permissions: list<string>}>  $roles
+     * @return array{rule: string, message: string}|null
+     */
+    private function refusalToManage(HeldGrants $actor, string $userName, array $roles): ?array
+    {
+        foreach ($roles as $role) {
+            if ($role['privileged']) {
+                return [
+                    'rule' => 'D2',
+                    'message' => (string) __('Only an Owner may manage :user, who holds the :role role.', ['user' => $userName, 'role' => $role['label']]),
+                ];
+            }
+        }
+
+        foreach ($roles as $role) {
+            if (! $this->within($actor, $role['permissions'])) {
+                return [
+                    'rule' => 'D3',
+                    'message' => (string) __('You can only manage users whose roles are within your own permissions.'),
+                ];
+            }
+        }
+
+        return null;
     }
 
     /**

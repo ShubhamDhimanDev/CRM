@@ -9,7 +9,7 @@ plan: PLAN-0001
 plan_rows: [36]
 depends_on: [TASK-0015, TASK-0017, TASK-0018, TASK-0019, TASK-0020, TASK-0025]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-21
 related: [REQ-0001, ADR-0005, ADR-0009]
 tags: [m0, tests, platform]
 ---
@@ -48,6 +48,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-21 - main session - the user postponed tests during development; add them here. TASK-0023: page access, disabled modules' permissions hidden, the delegation limits D2-D4 over HTTP, a saved matrix applying on the next request, scope and yes/no values, new role keys, deleting a role. TASK-0026: page access, order, each filter, days in the install time zone, redacted values. TASK-0034: the pages exist (component checks), the browser check of the bell and both pages.
 
 ## Outcome
 

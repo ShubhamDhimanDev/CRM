@@ -249,7 +249,7 @@ class PlatformServiceProvider extends ServiceProvider
             $permissions->register(...$this->platformPermissions());
         });
 
-        RateLimiter::for('invitations', fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
+        RateLimiter::for('invitations', fn (Request $request): Limit => Limit::perMinute(30)->by((string) $request->ip()));
 
         Gate::before(fn (User $user, string $ability, array $arguments = []): ?bool => $this->app->make(PermissionGate::class)->before($user, $ability, $arguments));
 
@@ -274,6 +274,10 @@ class PlatformServiceProvider extends ServiceProvider
                 new NavigationItem(key: 'platform.dashboard', label: 'Dashboard', route: 'dashboard', icon: 'layout-grid', module: PlatformModule::key(), order: 0),
                 new NavigationItem(key: 'platform.settings', label: 'Settings', route: 'profile.edit', icon: 'settings', module: PlatformModule::key(), area: NavigationArea::User),
                 new NavigationItem(key: 'platform.modules', label: 'Modules', route: 'platform.modules.index', icon: 'blocks', module: PlatformModule::key(), permission: 'platform.module.update', area: NavigationArea::Admin, group: AdminGroup::Modules->value),
+                new NavigationItem(key: 'platform.users', label: 'Users', route: 'platform.users.index', icon: 'users', module: PlatformModule::key(), permission: 'platform.user.view', area: NavigationArea::Admin, group: AdminGroup::Access->value, order: 10),
+                new NavigationItem(key: 'platform.teams', label: 'Teams', route: 'platform.teams.index', icon: 'users', module: PlatformModule::key(), permission: 'platform.team.view', area: NavigationArea::Admin, group: AdminGroup::Access->value, order: 20),
+                new NavigationItem(key: 'platform.roles', label: 'Roles', route: 'platform.roles.index', icon: 'shield', module: PlatformModule::key(), permission: 'platform.role.view', area: NavigationArea::Admin, group: AdminGroup::Access->value, order: 30),
+                new NavigationItem(key: 'platform.audit_log', label: 'Audit log', route: 'platform.audit_logs.index', icon: 'history', module: PlatformModule::key(), permission: 'platform.audit.view', area: NavigationArea::Admin, group: AdminGroup::System->value),
             );
         });
 

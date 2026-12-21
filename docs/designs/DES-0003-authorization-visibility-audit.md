@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-17
+updated: 2026-12-21
 related:
     [
         TASK-0003,
@@ -22,7 +22,7 @@ related:
         REV-0006,
         REV-0008,
     ]
-amended_by: [TASK-0016, REV-0006, REV-0008]
+amended_by: [TASK-0016, REV-0006, REV-0008, REV-0019, TASK-0024]
 superseded_by:
 tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 ---
@@ -77,6 +77,19 @@ tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 > change rotates that version after commit, instead of forgetting the
 > user's entry. Details:
 > [Amendment 2026-12-17: Member version in the visible-teams cache](#amendment-2026-12-17-member-version-in-the-visible-teams-cache).
+
+> **Amended 2026-12-21 by [REV-0019](../reviews/REV-0019-task-0025-invitation-acceptance-page.md)
+> (finding 1; approved by the user 2026-12-21):** the `invitations` rate
+> limit goes from 10 to 30 requests a minute per IP, opening and submitting
+> counted together. A failed submit counts twice, and people in one office
+> often share an address. The 40-character token still makes guessing
+> impractical.
+
+> **Amended 2026-12-21 by [TASK-0024](../tasks/TASK-0024-users-teams-admin-ui.md)
+> (approved by the user 2026-12-21):** every invitation needs at least one
+> role, and a non-Owner invites people into, adds people to and moves only
+> their own teams and the sub-teams of those (D9). Details:
+> [Amendment 2026-12-21: Who may be invited where](#amendment-2026-12-21-who-may-be-invited-where).
 
 ## Context & goals
 
@@ -406,7 +419,7 @@ hide on missing permissions; the server always decides.
 | First Owner             | Only `crm:install` creates it (TASK-0005), verified, with role `owner`                                                                                                                                                                                                                                                                                                                                                                                       |
 | Invite                  | `platform.user.invite`; Platform `Actions\InviteUser`: rejects existing users and pending invitations for the same email (resend instead); validates roles (A-rules above) and teams; stores the hash of a 40-character random token; queues `InvitationNotification` with `/invitations/{token}`; audited                                                                                                                                                   |
 | Resend / revoke         | Resend issues a new token and expiry (old one dies); revoke sets `revoked_at`; both audited                                                                                                                                                                                                                                                                                                                                                                  |
-| Accept                  | Guest route `GET/POST /invitations/{token}`, rate limiter `invitations` (10 per minute per IP). Platform `Actions\AcceptInvitation` locks the row, rejects expired, revoked or accepted invitations, creates the user with the invitation email (not editable), name and password (`Password::defaults()`), sets `email_verified_at`, assigns roles, teams and primary team, marks it accepted, signs the user in; audited as `platform.invitation.accepted` |
+| Accept                  | Guest route `GET/POST /invitations/{token}`, rate limiter `invitations` (30 per minute per IP). Platform `Actions\AcceptInvitation` locks the row, rejects expired, revoked or accepted invitations, creates the user with the invitation email (not editable), name and password (`Password::defaults()`), sets `email_verified_at`, assigns roles, teams and primary team, marks it accepted, signs the user in; audited as `platform.invitation.accepted` |
 | Deactivate / reactivate | `platform.user.update`; last-Owner guard; deactivated users are excluded from assignment rules (Leads reads `deactivated_at`)                                                                                                                                                                                                                                                                                                                                |
 | 2FA per role            | Not built; REQ-0001 open question. If decided, a role flag checked by a middleware                                                                                                                                                                                                                                                                                                                                                                           |
 
@@ -873,3 +886,52 @@ already must for the tree version.
 The review asked for a test that interleaves a reader with a membership
 change, like QA's probe (`tester`, as part of the REV-0008 finding 1 fix).
 QA confirms it when closing the finding.
+
+## Amendment 2026-12-21: Who may be invited where
+
+Approved by the user 2026-12-21, built with
+[TASK-0024](../tasks/TASK-0024-users-teams-admin-ui.md).
+
+- **A role is required.** `InviteUser` and its Form Request refuse an
+  invitation without a role ("Choose at least one role."). Someone without a
+  role can sign in but do nothing.
+- **D9: you can only invite into your own teams.** A non-Owner may invite
+  people only into teams they are a member of, or sub-teams of those: the
+  teams whose records they can see themselves. Otherwise an invitation could
+  open records the inviter cannot see. An Owner may invite into any team. A
+  non-Owner in no team can still invite people without a team.
+- **Where it is checked.** `AccessRules::ensureCanInviteIntoTeams()` in
+  `InviteUser`, `ResendInvitation` (for the person resending) and
+  `AcceptInvitation` (for the inviter, as in D6), on fresh reads inside the
+  authorization lock. Revoking does not check teams. A refusal is a 422 on
+  `teams`: "You can only invite people into your own teams. Not allowed:
+  :teams."
+- **Open invitations.** One sent before this rule with a team outside the
+  inviter's own is refused on acceptance until an Owner, or a member of that
+  team, resends it. One without a role can still be accepted until it
+  expires, but not resent: revoke it and invite the person again.
+
+### D9 also covers adding and moving
+
+Approved by the user 2026-12-21 after
+[REV-0020](../reviews/REV-0020-task-0024-users-teams-admin-ui.md) showed two
+ways around the invitation limit. "Own teams" means the same as above, and an
+Owner is not limited.
+
+- **Adding an existing person.** `UpdateUserTeams` lets a non-Owner add
+  someone only to their own teams (`AccessRules::ensureCanAddToTeams()`, on
+  the newly joined teams). A refusal is a 422 on `teams`: "You can only add
+  people to your own teams. Not allowed: :teams."
+- **Moving a team.** `MoveTeam` lets a non-Owner move only their own teams
+  (`AccessRules::ensureCanMoveTeam()`). A refusal is a 422 on `team`: "You
+  can only move your own teams and the teams under them." This replaces the
+  note under "Accepted, by design" and its repeat in the amendment about
+  `platform.user.update`: a holder of `platform.team.update` can no longer
+  widen their own `team` scope by moving teams.
+- **Not limited, because it opens no records the actor cannot see:** keeping
+  or ending a membership in another team, choosing the primary team or
+  managers among teams the person is already in, where one's own team is
+  moved to, and creating, renaming or archiving teams.
+- **What follows.** Someone who is in no team can add nobody to a team and
+  move no team, even one they just created. An Owner puts them in the right
+  team first; for an Admin of the whole company that is the top team.

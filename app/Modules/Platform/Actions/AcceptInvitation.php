@@ -25,7 +25,8 @@ use Illuminate\Validation\ValidationException;
  * open and not expired. D6 is re-checked on current data: the inviter is
  * still active, still holds `platform.user.invite` and could still assign
  * every role (D2, D3 with the inviter's grants and the roles' grants as they
- * are now); the roles and teams must still exist and the teams be active.
+ * are now) and is still in the invited teams (D9); the roles and teams must
+ * still exist and the teams be active.
  * Any refusal writes nothing and asks for a new invitation. After the check
  * the roles and teams are set as trusted system work (D7, null actor).
  *
@@ -119,6 +120,7 @@ class AcceptInvitation
 
             if ($held !== null) {
                 $this->accessRules->ensureCanAssign($held, $roles);
+                $this->accessRules->ensureCanInviteIntoTeams($held, $invitation->team_ids);
             }
 
             $this->invitationRules->ensureTeamsJoinable($invitation->team_ids, $invitation->primary_team_id);

@@ -25,6 +25,8 @@ it('invites a person with roles and teams, stores only the token hash and emails
     $agent = Role::factory()->template(DefaultRole::Agent)->create();
     $north = Team::factory()->create();
     $south = Team::factory()->create();
+    $north->members()->attach($admin);
+    $south->members()->attach($admin);
 
     $invitation = app(InviteUser::class)->handle($admin, new InvitationData(
         email: '  Sam.Lee@Example.com ',
@@ -68,9 +70,10 @@ it('invites a person with roles and teams, stores only the token hash and emails
 it('refuses an email that belongs to a user or to an open invitation', function (Closure $takeEmail, string $message) {
     $admin = adminUser();
     $takeEmail($admin);
+    $data = new InvitationData('Taken@Example.com', roleNames: [anyRoleName()]);
     $state = userAdminState();
 
-    expect(fn () => app(InviteUser::class)->handle($admin, new InvitationData('Taken@Example.com')))
+    expect(fn () => app(InviteUser::class)->handle($admin, $data))
         ->toThrow(ValidationException::class, $message);
 
     expect(userAdminState())->toBe($state);
@@ -84,7 +87,7 @@ it('invites again after the previous invitation was revoked', function () {
     $admin = adminUser();
     Invitation::factory()->revoked()->invitedBy($admin)->create(['email' => 'sam@example.com']);
 
-    app(InviteUser::class)->handle($admin, new InvitationData('sam@example.com'));
+    app(InviteUser::class)->handle($admin, new InvitationData('sam@example.com', roleNames: [anyRoleName()]));
 
     expect(Invitation::query()->where('email', 'sam@example.com')->count())->toBe(2);
 });
@@ -103,12 +106,12 @@ it('refuses roles and teams that cannot be given', function (Closure $data, stri
     'an archived team' => [function () {
         $team = Team::factory()->archived()->create(['name' => 'Old branch']);
 
-        return new InvitationData('sam@example.com', teamIds: [$team->id], primaryTeamId: $team->id);
+        return new InvitationData('sam@example.com', roleNames: [anyRoleName()], teamIds: [$team->id], primaryTeamId: $team->id);
     }, 'Users cannot join an archived team: Old branch.'],
     'a primary team outside the teams' => [function () {
         $team = Team::factory()->create();
 
-        return new InvitationData('sam@example.com', teamIds: [$team->id], primaryTeamId: Team::factory()->create()->id);
+        return new InvitationData('sam@example.com', roleNames: [anyRoleName()], teamIds: [$team->id], primaryTeamId: Team::factory()->create()->id);
     }, 'The primary team must be one of the user\'s teams.'],
 ]);
 
@@ -165,9 +168,10 @@ it('lets an Owner invite an Admin', function () {
 
 it('refuses an actor without platform.user.invite or with a deactivated account (D1, D8)', function (Closure $makeActor, string $message) {
     $actor = $makeActor();
+    $data = new InvitationData('sam@example.com', roleNames: [anyRoleName()]);
     $state = userAdminState();
 
-    expect(fn () => app(InviteUser::class)->handle($actor, new InvitationData('sam@example.com')))
+    expect(fn () => app(InviteUser::class)->handle($actor, $data))
         ->toThrow(AuthorizationException::class, $message);
 
     expect(userAdminState())->toBe($state);
@@ -186,7 +190,7 @@ it('emails the invitation only once the outermost transaction commits', function
 
     DB::transaction(function () use ($admin): void {
         app(AccessRules::class)->lock();
-        app(InviteUser::class)->handle($admin, new InvitationData(email: 'sam@example.com'));
+        app(InviteUser::class)->handle($admin, new InvitationData(email: 'sam@example.com', roleNames: [anyRoleName()]));
 
         Notification::assertNothingSent();
     });
@@ -196,15 +200,58 @@ it('emails the invitation only once the outermost transaction commits', function
 
 it('emails nothing when an outer transaction rolls back', function () {
     $admin = adminUser();
+    $data = new InvitationData(email: 'sam@example.com', roleNames: [anyRoleName()]);
     $before = userAdminState();
 
-    expect(fn () => DB::transaction(function () use ($admin): void {
+    expect(fn () => DB::transaction(function () use ($admin, $data): void {
         app(AccessRules::class)->lock();
-        app(InviteUser::class)->handle($admin, new InvitationData(email: 'sam@example.com'));
+        app(InviteUser::class)->handle($admin, $data);
 
         throw new RuntimeException('Rolled back.');
     }))->toThrow(RuntimeException::class, 'Rolled back.');
 
     expect(userAdminState())->toBe($before);
     Notification::assertNothingSent();
+});
+
+it('needs at least one role', function () {
+    $owner = userWithRole(DefaultRole::Owner);
+    $state = userAdminState();
+
+    expect(fn () => app(InviteUser::class)->handle($owner, new InvitationData('sam@example.com')))
+        ->toThrow(ValidationException::class, 'Choose at least one role.');
+
+    expect(userAdminState())->toBe($state);
+    Notification::assertNothingSent();
+});
+
+it('lets a non-Owner invite only into their own teams and sub-teams (D9)', function () {
+    $actor = userWithPermissions(['platform.user.invite']);
+    $region = Team::factory()->create();
+    $branch = Team::factory()->create(['parent_id' => $region->id]);
+    $crew = Team::factory()->create(['parent_id' => $branch->id]);
+    $other = Team::factory()->create(['name' => 'Other branch']);
+    $branch->members()->attach($actor);
+    $role = anyRoleName();
+    $invite = fn (string $email, Team $team) => app(InviteUser::class)
+        ->handle($actor, new InvitationData($email, roleNames: [$role], teamIds: [$team->id], primaryTeamId: $team->id));
+
+    expect($invite('a@example.com', $branch)->team_ids)->toBe([$branch->id])
+        ->and($invite('b@example.com', $crew)->team_ids)->toBe([$crew->id]);
+
+    $state = userAdminState();
+
+    expect(fn () => $invite('c@example.com', $other))
+        ->toThrow(ValidationException::class, 'You can only invite people into your own teams. Not allowed: Other branch.')
+        ->and(fn () => $invite('c@example.com', $region))->toThrow(ValidationException::class)
+        ->and(userAdminState())->toBe($state);
+});
+
+it('lets an Owner invite into any team', function () {
+    $owner = userWithRole(DefaultRole::Owner);
+    $team = Team::factory()->create();
+
+    $invitation = app(InviteUser::class)->handle($owner, new InvitationData('sam@example.com', roleNames: [anyRoleName()], teamIds: [$team->id], primaryTeamId: $team->id));
+
+    expect($invitation->team_ids)->toBe([$team->id]);
 });

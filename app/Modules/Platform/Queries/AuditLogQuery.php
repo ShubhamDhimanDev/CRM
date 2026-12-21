@@ -5,8 +5,8 @@ namespace App\Modules\Platform\Queries;
 use App\Modules\Platform\Models\AuditLog;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
-use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Pagination\Cursor;
+use Illuminate\Pagination\CursorPaginator;
 
 /**
  * Reads the audit log for the viewer and record history (DES-0003 "Viewer").

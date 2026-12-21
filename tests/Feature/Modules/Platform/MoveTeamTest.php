@@ -2,6 +2,7 @@
 
 use App\Modules\Platform\Actions\MoveTeam;
 use App\Modules\Platform\Actions\RefreshAuthorization;
+use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Models\AuditLog;
 use App\Modules\Platform\Models\Team;
 use App\Modules\Platform\Queries\TeamTree;
@@ -13,7 +14,7 @@ it('moves a team with its sub-teams under another parent and records the move', 
     $admin = adminUser();
     $oldParent = Team::factory()->create();
     $newParent = Team::factory()->create();
-    $team = Team::factory()->childOf($oldParent)->create();
+    $team = Team::factory()->childOf($oldParent)->withMembers([$admin])->create();
     $subTeam = Team::factory()->childOf($team)->create();
     $versionBefore = Cache::get(TeamTree::VERSION_KEY);
 
@@ -120,6 +121,43 @@ it('refuses a move next to an active sibling with the same name', function () {
         ->toThrow(ValidationException::class, 'Another team under the same parent already uses this name.');
 
     expect(accessState())->toBe($state);
+});
+
+it('refuses a non-Owner who moves a team outside their own teams (D9)', function (Closure $makeTeam) {
+    $actor = adminUser();
+    $region = Team::factory()->create();
+    $own = Team::factory()->childOf($region)->withMembers([$actor])->create();
+    [$team, $parent] = $makeTeam($own, $region);
+    $state = accessState();
+
+    expect(fn () => app(MoveTeam::class)->handle($actor, $team, $parent))
+        ->toThrow(function (ValidationException $exception): void {
+            expect($exception->errors())->toBe(['team' => ['You can only move your own teams and the teams under them.']]);
+        });
+
+    expect(accessState())->toBe($state);
+})->with([
+    'another team under their own' => fn (Team $own, Team $region): array => [Team::factory()->create(), $own],
+    'the team above their own' => fn (Team $own, Team $region): array => [$region, Team::factory()->create()],
+]);
+
+it('lets a non-Owner move a sub-team of their own team', function () {
+    $actor = adminUser();
+    $own = Team::factory()->withMembers([$actor])->create();
+    $subTeam = Team::factory()->childOf($own)->create();
+
+    app(MoveTeam::class)->handle($actor, $subTeam, null);
+
+    expect($subTeam->fresh()->parent_id)->toBeNull();
+});
+
+it('lets an Owner move any team', function () {
+    $team = Team::factory()->create();
+    $parent = Team::factory()->create();
+
+    app(MoveTeam::class)->handle(userWithRole(DefaultRole::Owner), $team, $parent);
+
+    expect($team->fresh()->parent_id)->toBe($parent->id);
 });
 
 it('refuses an actor without platform.team.update', function () {

@@ -21,9 +21,9 @@ use Illuminate\Validation\ValidationException;
  * Moving a team changes the visible teams of everyone above it, so this is
  * an access Action (DES-0003 amendment 2026-12-14): the actor needs
  * `platform.team.update`, read fresh inside the authorization lock, and an
- * active account (D1, D8). A holder of `platform.team.update` may widen
- * their own `team` scope this way, which is why only the Owner grants it
- * (D2, "Accepted, by design"). Refused: moving an archived team, moving
+ * active account (D1, D8), and a non-Owner moves only their own teams and
+ * the sub-teams of those, so they cannot widen their own `team` scope this
+ * way (D9). Refused: moving an archived team, moving
  * under an archived team, under the team itself or one of its descendants
  * (a cycle), deeper than `Team::MAX_DEPTH` levels for any sub-team, or next
  * to an active sibling with the same name. After commit the tree version
@@ -45,13 +45,13 @@ class MoveTeam
      * @param  Team|null  $parent  The new parent; null to make the team a root team
      *
      * @throws AuthorizationException when the actor is deactivated or lacks `platform.team.update`
-     * @throws ValidationException when the move breaks a tree rule or the name is taken under the new parent
+     * @throws ValidationException when the team is not the actor's to move, the move breaks a tree rule or the name is taken under the new parent
      */
     public function handle(?User $actor, Team $team, ?Team $parent): Team
     {
         return DB::transaction(function () use ($actor, $team, $parent): Team {
             $this->accessRules->lock();
-            $this->accessRules->actor($actor, 'platform.team.update', self::class);
+            $held = $this->accessRules->actor($actor, 'platform.team.update', self::class);
             $team->refresh();
             $parent?->refresh();
 
@@ -59,6 +59,10 @@ class MoveTeam
 
             if ($beforeParentId === $parent?->id) {
                 return $team;
+            }
+
+            if ($held !== null) {
+                $this->accessRules->ensureCanMoveTeam($held, $team);
             }
 
             $this->ensureCanMove($team, $parent);

@@ -73,7 +73,7 @@ class TeamTree
         return $this->visible[$userId] = $this->cache->remember(
             $this->visibleKey($userId),
             CarbonInterval::day(),
-            fn (): array => self::withDescendants($this->parents(), $this->membershipsOf($userId)),
+            fn (): array => self::withDescendants($this->parents(), self::membershipsOf($userId)),
         );
     }
 
@@ -164,6 +164,18 @@ class TeamTree
     }
 
     /**
+     * The ids of the user's teams and all their descendants, sorted, read
+     * from the database and not from the cache; the limit to one's own
+     * teams is decided on these (DES-0003 amendment 2026-12-21, D9).
+     *
+     * @return list<int>
+     */
+    public static function freshVisibleTeamIds(int $userId): array
+    {
+        return self::withDescendants(self::freshParents(), self::membershipsOf($userId));
+    }
+
+    /**
      * How deep the team sits: a root team is at depth 1.
      *
      * @param  array<int, int|null>  $parents  Parent id keyed by team id
@@ -234,7 +246,7 @@ class TeamTree
     /**
      * @return list<int>
      */
-    private function membershipsOf(int $userId): array
+    private static function membershipsOf(int $userId): array
     {
         return array_values(DB::table('team_user')
             ->where('user_id', $userId)

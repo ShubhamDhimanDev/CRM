@@ -1,11 +1,11 @@
-import type { HTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 export default function InputError({
     message,
     className = '',
     ...props
-}: HTMLAttributes<HTMLParagraphElement> & { message?: string }) {
+}: ComponentProps<'p'> & { message?: string }) {
     return message ? (
         <p
             {...props}

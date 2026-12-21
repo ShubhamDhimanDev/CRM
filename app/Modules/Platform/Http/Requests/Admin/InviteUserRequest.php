@@ -25,11 +25,21 @@ class InviteUserRequest extends FormRequest
         return [
             'email' => ['required', 'string', 'email', 'max:255'],
             'name' => ['nullable', 'string', 'max:255'],
-            'roles' => ['present', 'list'],
+            'roles' => ['required', 'list'],
             'roles.*' => ['required', 'string', 'max:125', 'distinct'],
             'teams' => ['present', 'list'],
             'teams.*' => ['required', 'integer', 'distinct'],
             'primary_team_id' => ['nullable', 'integer', 'required_with:teams.0'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'roles.required' => __('Choose at least one role.'),
         ];
     }
 

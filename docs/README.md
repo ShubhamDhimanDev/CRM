@@ -135,21 +135,28 @@ _Last updated: 2026-12-21_
   WITH FOLLOW-UPS; every major finding fixed.
 - **First user:** created with `php artisan crm:install`, also on a developer
   machine.
-- **In review:** TASK-0025 (invitation acceptance page), built 2026-12-21.
-- **Before M1:** fix REV-0007 findings 1, 2 and 5 and REV-0009 finding 7;
-  TASK-0034 must land before any release (notification pages).
-- **Ready to start (`todo`):** TASK-0023, 0024, 0026, 0030, 0032, 0034,
-  0035, 0040, 0042.
+- **Done (2026-12-21, later):** TASK-0025 (invitation acceptance page;
+  [REV-0019](reviews/REV-0019-task-0025-invitation-acceptance-page.md), GO
+  WITH FOLLOW-UPS).
+- **Done (2026-12-21, later):** TASK-0024 (users and teams admin pages;
+  [REV-0020](reviews/REV-0020-task-0024-users-teams-admin-ui.md), GO WITH
+  FOLLOW-UPS, all eight minor findings fixed). Every invitation now needs a
+  role, and a non-Owner invites people into, adds people to and moves only
+  their own teams and sub-teams (user decisions 2026-12-21, DES-0003 D9).
+- **Built, not tested (`in-review`, 2026-12-21):** TASK-0023 (roles and
+  permission matrix), TASK-0026 (audit log viewer) and TASK-0034 (notification
+  centre and preferences). The user chose to go on building and do tests,
+  browser checks and QA later: TASK-0043 and TASK-0045.
+- **Before M1:** fix REV-0007 findings 1, 2 and 5 and REV-0009 finding 7.
+- **Ready to start (`todo`):** TASK-0030, 0032, 0035, 0040, 0042.
 - **User decisions pending:** Integrations core or optional; overdue
-  automation steps all or latest only; a role required on every invitation;
-  invited teams limited to the inviter's own.
+  automation steps all or latest only.
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in
   settings: deal won, draft), PayPal needed, 2FA per role, SOW changes C1-C6.
 - **Server extensions:** `composer.json` requires `ext-bcmath` and `ext-intl`
   (approved 2026-12-11); every install server needs both.
-- **Next step:** review TASK-0025, then continue M0 with TASK-0024 and the other
-  `todo` tasks; widen the audit secret-name list (REV-0004 finding 3) before the
+- **Next step:** the other `todo` tasks; widen the audit secret-name list (REV-0004 finding 3) before the
   first integration; `project-manager` turns the review follow-ups into
   tasks; `software-architect` updates the designs (see the
   [2026-12-21 log](progress/2026-12-21-m0-backend-batch.md)).

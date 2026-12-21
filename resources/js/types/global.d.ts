@@ -18,6 +18,8 @@ declare module '@inertiajs/core' {
             navigation?: Navigation;
             /** Enabled module keys; signed-in pages only. */
             modules?: string[];
+            /** Signed-in pages only (DES-0008). */
+            notifications?: { unreadCount: number };
             [key: string]: unknown;
         };
     }

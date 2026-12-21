@@ -27,7 +27,9 @@ use Illuminate\Validation\ValidationException;
  * active account (D1, D8); a non-Owner does not change their own teams or
  * primary team (D4; the Owner is exempt, they already see every record),
  * the teams of a user holding a privileged role (D2), or of a user whose
- * roles are beyond their own grants (D3). A user with teams has exactly one
+ * roles are beyond their own grants (D3); a non-Owner adds people only to
+ * their own teams and the sub-teams of those, but may take them out of any
+ * team (D9). A user with teams has exactly one
  * primary team, one of their teams; new memberships and a new primary team
  * must be active teams. After commit the user's member version is replaced,
  * so their cached visible team ids are never read again, the authorization version is bumped (A10) and
@@ -46,7 +48,7 @@ class UpdateUserTeams
      * @param  User|null  $actor  The user making the change; null for system work such as `crm:install` or an accepted invitation
      *
      * @throws AuthorizationException when the delegation limits refuse the change
-     * @throws ValidationException when a team does not exist or is archived, or the primary or managed teams are not among the user's teams
+     * @throws ValidationException when a team does not exist, is archived or is not the actor's to add to, or the primary or managed teams are not among the user's teams
      */
     public function handle(?User $actor, User $user, UserTeamsData $data): void
     {
@@ -85,6 +87,11 @@ class UpdateUserTeams
             }
 
             $this->validate($user, $data, $teamIds, $managedIds, array_keys($current));
+
+            if ($held !== null) {
+                $this->accessRules->ensureCanAddToTeams($held, array_values(array_diff($teamIds, array_keys($current))));
+            }
+
             $this->write($user, $current, $teamIds, $managedIds, $data->primaryTeamId);
 
             $this->recordAudit->handle(new AuditEntry(

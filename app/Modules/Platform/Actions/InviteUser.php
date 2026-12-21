@@ -25,7 +25,8 @@ use Illuminate\Validation\ValidationException;
  * An access Action (DES-0003 amendment 2026-12-14): inside the authorization
  * lock the actor needs `platform.user.invite`, read fresh, and an active
  * account (D1, D8); only an Owner invites with a privileged role (D2); a
- * non-Owner invites only with roles within their own grants (D3, D6). The
+ * non-Owner invites only with roles within their own grants (D3, D6) and
+ * into their own teams and sub-teams (D9). At least one role is needed. The
  * email must not belong to a user or another open invitation; the teams
  * must be active. A 40-character random token is emailed once the outermost
  * transaction commits and only its SHA-256 hash is stored; the link expires
@@ -44,7 +45,7 @@ class InviteUser
      * @param  User  $actor  The user sending the invitation; they become its inviter
      *
      * @throws AuthorizationException when the actor is deactivated, lacks `platform.user.invite` or invites with a privileged role
-     * @throws ValidationException when a field is invalid, the email is taken, a role is beyond the actor's grants, or a team cannot be joined
+     * @throws ValidationException when a field is invalid, no role is given, the email is taken, a role is beyond the actor's grants, or a team cannot be joined or is not the actor's
      */
     public function handle(User $actor, InvitationData $data): Invitation
     {
@@ -53,9 +54,13 @@ class InviteUser
         Validator::make([
             'email' => $data->email,
             'name' => $data->name,
+            'roles' => $data->roleNames,
         ], [
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
             'name' => ['nullable', 'string', 'max:255'],
+            'roles' => ['required', 'array'],
+        ], [
+            'roles.required' => __('Choose at least one role.'),
         ])->validate();
 
         $token = Str::random(Invitation::TOKEN_LENGTH);
@@ -71,6 +76,11 @@ class InviteUser
             }
 
             $this->invitationRules->ensureTeamsJoinable($data->teamIds, $data->primaryTeamId);
+
+            if ($held !== null) {
+                $this->accessRules->ensureCanInviteIntoTeams($held, $data->teamIds);
+            }
+
             $this->invitationRules->ensureEmailAvailable($data->email);
 
             $invitation = new Invitation([

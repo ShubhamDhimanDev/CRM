@@ -2,14 +2,14 @@
 id: TASK-0023
 title: Build the roles list and permission matrix UI
 type: task
-status: todo
+status: in-review
 owner: frontend-developer
 priority: medium
 plan: PLAN-0001
 plan_rows: [21]
 depends_on: [TASK-0017, TASK-0021]
 created: 2026-12-10
-updated: 2026-12-17
+updated: 2026-12-21
 related: [REQ-0001, ADR-0009]
 tags: [m0, admin, roles, permissions, ui]
 ---
@@ -36,10 +36,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 ## Checklist
 
-- [ ] Code implemented
+- [x] Code implemented
 - [ ] Tests added and passing (`php artisan test --compact <paths>`)
-- [ ] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
-- [ ] `npm run check` / `npm run types:check` clean (frontend)
+- [x] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
+- [x] `npm run check` / `npm run types:check` clean (frontend)
 - [ ] Reviewed (link REV)
 
 ## Activity log
@@ -48,7 +48,8 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 - 2026-12-10 - project-manager - created.
 - 2026-12-17 - main session - unblocked: all dependencies `done`; moved to `todo`.
+- 2026-12-21 - main session - built: `RoleController`, `RoleMatrix` query, `/admin/platform/roles` with the role list and the matrix (one role edited at a time, only changed rows saved, by `UpdateRolePermissions`). A new role gets its key from its name; the key of a default role is never reused. `AccessRules::refusalsToManageRolesFor()` tells the page why a role cannot be changed. Existing checks: 1563 tests, Larastan, Pint, `vp check`, `tsc` and the build pass, but no test covers the new code and the pages were not opened in a browser. The user postponed new tests, browser checks and QA ("We will QA testing later"), so this waits `in-review` for TASK-0043 and TASK-0045.
 
 ## Outcome
 
-_Filled in when done or cancelled._
+Roles page in the admin panel under Access. Files are in `resources/js/pages/platform/admin/roles.tsx` and `resources/js/components/admin/roles/`, the convention since TASK-0021, not the paths named above.

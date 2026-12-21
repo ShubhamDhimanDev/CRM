@@ -25,9 +25,13 @@ beforeEach(function () {
 });
 
 dataset('invitation actions', [
-    'InviteUser' => fn (): Closure => fn (User $actor) => app(InviteUser::class)->handle($actor, new InvitationData('sam@example.com')),
+    'InviteUser' => function (): Closure {
+        $role = anyRoleName();
+
+        return fn (User $actor) => app(InviteUser::class)->handle($actor, new InvitationData('sam@example.com', roleNames: [$role]));
+    },
     'ResendInvitation' => function (): Closure {
-        $invitation = Invitation::factory()->create();
+        $invitation = Invitation::factory()->withRoles([anyRoleName()])->create();
 
         return fn (User $actor) => app(ResendInvitation::class)->handle($actor, $invitation);
     },
