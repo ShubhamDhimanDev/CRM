@@ -51,7 +51,10 @@ export type ListFilterDefinition = {
     label: string;
     type: ListFieldType;
     operators: FilterOperator[];
-    /** The values to choose from, for the types that have them. */
+    /**
+     * The values to choose from, for the types that have them. For `tag`,
+     * only the tags the active filters name: the others are searched for.
+     */
     options: ListOption[] | null;
 };
 

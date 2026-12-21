@@ -277,6 +277,7 @@ class PlatformServiceProvider extends ServiceProvider
                 new NavigationItem(key: 'platform.users', label: 'Users', route: 'platform.users.index', icon: 'users', module: PlatformModule::key(), permission: 'platform.user.view', area: NavigationArea::Admin, group: AdminGroup::Access->value, order: 10),
                 new NavigationItem(key: 'platform.teams', label: 'Teams', route: 'platform.teams.index', icon: 'users', module: PlatformModule::key(), permission: 'platform.team.view', area: NavigationArea::Admin, group: AdminGroup::Access->value, order: 20),
                 new NavigationItem(key: 'platform.roles', label: 'Roles', route: 'platform.roles.index', icon: 'shield', module: PlatformModule::key(), permission: 'platform.role.view', area: NavigationArea::Admin, group: AdminGroup::Access->value, order: 30),
+                new NavigationItem(key: 'platform.custom_fields', label: 'Custom fields', route: 'platform.custom_fields.index', icon: 'text-cursor-input', module: PlatformModule::key(), permission: 'platform.custom_field.update', area: NavigationArea::Admin, group: AdminGroup::General->value, order: 100),
                 new NavigationItem(key: 'platform.audit_log', label: 'Audit log', route: 'platform.audit_logs.index', icon: 'history', module: PlatformModule::key(), permission: 'platform.audit.view', area: NavigationArea::Admin, group: AdminGroup::System->value),
             );
         });

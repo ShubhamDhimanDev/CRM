@@ -6,7 +6,6 @@ use App\Modules\Platform\Contracts\CustomFieldTypeRegistry;
 use App\Modules\Platform\Contracts\RecordTypeRegistry;
 use App\Modules\Platform\Models\CustomField;
 use Closure;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -49,16 +48,9 @@ trait CustomFieldValidationRules
             return $rules;
         }
 
-        $typeRules = $types->get($type)->configRules();
+        $rules['config'] = ['nullable', 'array', $this->onlyDeclaredSettings($type, $types->settingsOf($type))];
 
-        $settings = array_values(array_filter(array_map(
-            fn (string $attribute): ?string => Str::startsWith($attribute, 'config.') ? Str::after($attribute, 'config.') : null,
-            array_keys($typeRules),
-        )));
-
-        $rules['config'] = ['nullable', 'array', $this->onlyDeclaredSettings($type, $settings)];
-
-        return [...$rules, ...$typeRules];
+        return [...$rules, ...$types->get($type)->configRules()];
     }
 
     /**

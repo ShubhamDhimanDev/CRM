@@ -1,5 +1,6 @@
 export type * from './access';
 export type * from './auth';
+export type * from './custom-fields';
 export type * from './integrations';
 export type * from './lists';
 export type * from './navigation';

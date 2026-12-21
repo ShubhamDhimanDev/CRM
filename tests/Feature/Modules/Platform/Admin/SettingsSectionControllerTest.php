@@ -81,6 +81,7 @@ it('shows a section with its values and the admin menu from the registry', funct
             ['key' => 'platform.business', 'label' => 'Business details', 'href' => '/admin/platform/settings/business', 'confirmsPassword' => false],
             ['key' => 'platform.regional', 'label' => 'Locale and formats', 'href' => '/admin/platform/settings/regional', 'confirmsPassword' => false],
             ['key' => 'platform.email', 'label' => 'Email', 'href' => '/admin/platform/settings/email', 'confirmsPassword' => false],
+            ['key' => 'platform.custom_fields', 'label' => 'Custom fields', 'href' => '/admin/platform/custom-fields', 'confirmsPassword' => false],
         ])
         ->and($menu['modules']['items'])->toContain(['key' => 'platform.modules', 'label' => 'Modules', 'href' => '/admin/platform/modules', 'confirmsPassword' => false])
         ->and($menu['commerce']['items'])->toBe([

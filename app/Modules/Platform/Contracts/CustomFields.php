@@ -60,6 +60,17 @@ interface CustomFields
     public function valuesFor(Model $record): array;
 
     /**
+     * The entity's active fields in layout order, as the frontend's
+     * `CustomFieldInputs` and `CustomFieldValues` take them (TASK-0030); the
+     * values themselves are `valuesFor()`. Pass the record when there is
+     * one, so an archived option it still has is included. Relative date
+     * limits are resolved to dates in the install timezone.
+     *
+     * @return list<array{key: string, label: string, input: string, display: string, isRequired: bool, helpText: string|null, group: string|null, options: list<array{value: string, label: string, colour: string|null, archived: bool}>, limits: array{maxLength: int|null, min: string|null, max: string|null, decimals: int|null, maxSelections: int|null}}>
+     */
+    public function layoutFor(string $entity, ?Model $record = null): array;
+
+    /**
      * The record's values of the fields flagged "show on documents", for
      * quote and invoice PDFs (DES-0005, REQ-0001 #44): active fields only,
      * in layout order, each formatted for display with the install's

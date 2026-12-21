@@ -51,6 +51,7 @@ class UpdateCustomField
             $this->ensureOptionsKept($field, $data);
 
             $field->fill([...$values, 'updated_by' => $actor?->id]);
+            $this->keepUnchangedJson($field, $values);
             $changed = array_values(array_diff(array_keys($field->getDirty()), ['updated_by']));
 
             if ($changed === []) {
@@ -103,6 +104,37 @@ class UpdateCustomField
         if ($messages !== []) {
             throw ValidationException::withMessages($messages);
         }
+    }
+
+    /**
+     * Puts back settings and options that only differ in the order of their
+     * keys: MySQL stores JSON objects with its own key order, which would
+     * otherwise count, and be audited, as a change.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function keepUnchangedJson(CustomField $field, array $values): void
+    {
+        foreach (['config', 'options'] as $attribute) {
+            $original = $field->getOriginal($attribute);
+
+            if ($this->withSortedKeys($original) === $this->withSortedKeys($values[$attribute])) {
+                $field->setAttribute($attribute, $original);
+            }
+        }
+    }
+
+    private function withSortedKeys(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return array_map($this->withSortedKeys(...), $value);
     }
 
     /**

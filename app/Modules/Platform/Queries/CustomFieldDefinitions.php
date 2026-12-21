@@ -4,6 +4,8 @@ namespace App\Modules\Platform\Queries;
 
 use App\Modules\Platform\Contracts\Concerns\HasCustomFields;
 use App\Modules\Platform\Contracts\CustomFields;
+use App\Modules\Platform\Contracts\CustomFieldType;
+use App\Modules\Platform\Contracts\CustomFieldTypes\DateType;
 use App\Modules\Platform\Contracts\RecordTypeRegistry;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Data\Settings\RegionalSettings;
@@ -118,6 +120,51 @@ final class CustomFieldDefinitions implements CustomFields
         return $values;
     }
 
+    public function layoutFor(string $entity, ?Model $record = null): array
+    {
+        $values = $record?->exists === true ? $this->valuesFor($record) : [];
+        $layout = [];
+
+        foreach ($this->definitions($entity) as $field) {
+            $type = $field->fieldType();
+            $current = (array) ($values[$field->key] ?? []);
+            $options = [];
+
+            foreach ($field->options ?? [] as $option) {
+                $isArchived = $option['archived'] ?? false;
+
+                if (! $isArchived || in_array($option['value'], $current, true)) {
+                    $options[] = [
+                        'value' => $option['value'],
+                        'label' => $option['label'],
+                        'colour' => $option['colour'] ?? null,
+                        'archived' => $isArchived,
+                    ];
+                }
+            }
+
+            $layout[] = [
+                'key' => $field->key,
+                'label' => $field->label,
+                'input' => $type->input(),
+                'display' => $type->display(),
+                'isRequired' => $field->is_required,
+                'helpText' => $field->help_text,
+                'group' => $field->group,
+                'options' => $options,
+                'limits' => [
+                    'maxLength' => $this->wholeNumber($field, 'max_length'),
+                    'min' => $this->bound($field, $type, 'min'),
+                    'max' => $this->bound($field, $type, 'max'),
+                    'decimals' => $this->wholeNumber($field, 'decimals'),
+                    'maxSelections' => $this->wholeNumber($field, 'max_selections'),
+                ],
+            ];
+        }
+
+        return $layout;
+    }
+
     public function documentValues(Model $record): array
     {
         if (app(RecordTypeRegistry::class)->get($record->getMorphClass())?->onDocuments !== true) {
@@ -155,6 +202,27 @@ final class CustomFieldDefinitions implements CustomFields
     public function forgetMemoised(): void
     {
         $this->byEntity = null;
+    }
+
+    private function wholeNumber(CustomField $field, string $setting): ?int
+    {
+        $value = $field->configValue($setting);
+
+        return is_int($value) ? $value : null;
+    }
+
+    /**
+     * The lowest or highest value of a number or date field.
+     */
+    private function bound(CustomField $field, CustomFieldType $type, string $setting): ?string
+    {
+        $value = $field->configValue($setting);
+
+        if (! is_scalar($value) || $value === '') {
+            return null;
+        }
+
+        return $type instanceof DateType ? $type->resolveBound((string) $value) : (string) $value;
     }
 
     /**

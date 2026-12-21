@@ -144,12 +144,14 @@ _Last updated: 2026-12-21_
   role, and a non-Owner invites people into, adds people to and moves only
   their own teams and sub-teams (user decisions 2026-12-21, DES-0003 D9).
 - **Built, not tested (`in-review`, 2026-12-21):** TASK-0023 (roles and
-  permission matrix), TASK-0026 (audit log viewer), TASK-0034 (notification
-  centre and preferences) and TASK-0042 (shared list components: table,
-  filters, saved-view picker; no page uses them yet). The user chose to go on building and do tests,
-  browser checks and QA later: TASK-0043 and TASK-0045.
+  permission matrix), TASK-0026 (audit log viewer), TASK-0030 (custom fields
+  page, field and tag inputs), TASK-0034 (notification centre and
+  preferences) and TASK-0042 (shared list components: table, filters,
+  saved-view picker). The field, tag and list components get their first
+  pages in M1. The user chose to go on building and do tests, browser checks
+  and QA later: TASK-0043 and TASK-0045.
 - **Before M1:** fix REV-0007 findings 1, 2 and 5 and REV-0009 finding 7.
-- **Ready to start (`todo`):** TASK-0030, 0032, 0035, 0040.
+- **Ready to start (`todo`):** TASK-0032, 0035, 0040.
 - **User decisions pending:** Integrations core or optional; overdue
   automation steps all or latest only.
 - **Open blockers:** none

@@ -97,6 +97,25 @@ final class CustomFieldTypeRegistry
     }
 
     /**
+     * The names of the type's settings, such as `max_length`: what a
+     * definition's `config` may hold.
+     *
+     * @return list<string>
+     */
+    public function settingsOf(string $key): array
+    {
+        $settings = [];
+
+        foreach (array_keys($this->get($key)->configRules()) as $attribute) {
+            if (str_starts_with($attribute, 'config.')) {
+                $settings[] = substr($attribute, strlen('config.'));
+            }
+        }
+
+        return $settings;
+    }
+
+    /**
      * @throws InvalidArgumentException
      */
     private function assertValid(CustomFieldType $type): void

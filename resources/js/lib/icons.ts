@@ -9,6 +9,7 @@ import {
     Receipt,
     Settings,
     Shield,
+    TextCursorInput,
     Users,
     Workflow,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ const icons: Record<string, LucideIcon> = {
     receipt: Receipt,
     settings: Settings,
     shield: Shield,
+    'text-cursor-input': TextCursorInput,
     users: Users,
     workflow: Workflow,
 };

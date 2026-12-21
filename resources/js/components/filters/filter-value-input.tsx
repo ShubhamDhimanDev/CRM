@@ -1,5 +1,6 @@
-import { useId, useState } from 'react';
-import { Checkbox } from '@/components/ui/checkbox';
+import { useId } from 'react';
+import { OptionChecklist } from '@/components/option-checklist';
+import { TagFilterChecklist } from '@/components/tags/tag-filter-checklist';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -9,10 +10,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import type { FilterValueKind } from '@/lib/list-filters';
-import type { ListFilterDefinition, ListOption } from '@/types';
-
-/** From this many options on, a checklist can be searched. */
-const SEARCHABLE_FROM = 9;
+import type { ListFilterDefinition } from '@/types';
 
 /** The widest window the server takes for "in the last days". */
 const MAX_DAYS = 3660;
@@ -28,67 +26,6 @@ function inputTypeOf({ type }: ListFilterDefinition) {
     return type === 'number' || type === 'date' ? type : 'text';
 }
 
-function OptionChecklist({
-    options,
-    label,
-    value,
-    onChange,
-}: {
-    options: ListOption[];
-    label: string;
-    value: string[];
-    onChange: (value: string[]) => void;
-}) {
-    const [search, setSearch] = useState('');
-    const found = options.filter((option) =>
-        option.label.toLowerCase().includes(search.trim().toLowerCase()),
-    );
-
-    return (
-        <fieldset className="grid gap-2">
-            <legend className="sr-only">{label}</legend>
-            {options.length >= SEARCHABLE_FROM && (
-                <Input
-                    type="search"
-                    aria-label={`Find in ${label}`}
-                    placeholder="Find"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                />
-            )}
-            {found.length > 0 ? (
-                <ul className="max-h-48 space-y-1 overflow-y-auto p-1">
-                    {found.map((option) => (
-                        <li key={option.value}>
-                            <label className="flex items-center gap-2 py-1 text-sm">
-                                <Checkbox
-                                    checked={value.includes(option.value)}
-                                    onCheckedChange={(checked) =>
-                                        onChange(
-                                            checked === true
-                                                ? [...value, option.value]
-                                                : value.filter(
-                                                      (chosen) =>
-                                                          chosen !==
-                                                          option.value,
-                                                  ),
-                                        )
-                                    }
-                                />
-                                {option.label}
-                            </label>
-                        </li>
-                    ))}
-                </ul>
-            ) : (
-                <p className="text-sm text-muted-foreground">
-                    There is nothing to choose.
-                </p>
-            )}
-        </fieldset>
-    );
-}
-
 /** The value of a filter, in the form its operator needs. */
 export function FilterValueInput({ definition, kind, value, onChange }: Props) {
     const id = useId();
@@ -99,6 +36,17 @@ export function FilterValueInput({ definition, kind, value, onChange }: Props) {
         case 'none':
             return null;
         case 'options':
+            if (definition.type === 'tag') {
+                return (
+                    <TagFilterChecklist
+                        label={definition.label}
+                        knownTags={definition.options ?? []}
+                        value={value}
+                        onChange={onChange}
+                    />
+                );
+            }
+
             return (
                 <OptionChecklist
                     options={definition.options ?? []}

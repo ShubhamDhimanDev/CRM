@@ -14,6 +14,7 @@
 use App\Modules\Platform\Http\Controllers\AcceptInvitationController;
 use App\Modules\Platform\Http\Controllers\Admin\AdminHomeController;
 use App\Modules\Platform\Http\Controllers\Admin\AuditLogController;
+use App\Modules\Platform\Http\Controllers\Admin\CustomFieldController;
 use App\Modules\Platform\Http\Controllers\Admin\InvitationController;
 use App\Modules\Platform\Http\Controllers\Admin\ModuleController;
 use App\Modules\Platform\Http\Controllers\Admin\RoleController;
@@ -21,6 +22,7 @@ use App\Modules\Platform\Http\Controllers\Admin\SettingsSectionController;
 use App\Modules\Platform\Http\Controllers\Admin\TeamController;
 use App\Modules\Platform\Http\Controllers\Admin\UserController;
 use App\Modules\Platform\Http\Controllers\BrandImageController;
+use App\Modules\Platform\Http\Controllers\TagSuggestionController;
 use App\Modules\Platform\Http\Middleware\ResolveSettingsSection;
 use App\Modules\Platform\Http\Middleware\ShareAdminNavigation;
 use Illuminate\Support\Facades\Route;
@@ -78,6 +80,19 @@ Route::middleware(['auth', 'verified', ShareAdminNavigation::class])->prefix('ad
         Route::delete('platform/roles/{role}', [RoleController::class, 'destroy'])->name('platform.roles.destroy');
     });
 
+    /*
+    | Custom fields per record type (DES-0005, TASK-0030). Fields are
+    | archived, never deleted.
+    */
+    Route::middleware('can:platform.custom_field.update')->group(function (): void {
+        Route::get('platform/custom-fields/{entity?}', [CustomFieldController::class, 'index'])->name('platform.custom_fields.index');
+        Route::post('platform/custom-fields/{entity}', [CustomFieldController::class, 'store'])->name('platform.custom_fields.store');
+        Route::put('platform/custom-fields/{entity}/order', [CustomFieldController::class, 'reorder'])->name('platform.custom_fields.reorder');
+        Route::put('platform/custom-fields/{customField}', [CustomFieldController::class, 'update'])->name('platform.custom_fields.update');
+        Route::post('platform/custom-fields/{customField}/archive', [CustomFieldController::class, 'archive'])->name('platform.custom_fields.archive');
+        Route::post('platform/custom-fields/{customField}/restore', [CustomFieldController::class, 'restore'])->name('platform.custom_fields.restore');
+    });
+
     Route::middleware(ResolveSettingsSection::class)->group(function (): void {
         Route::get('{module}/settings/{section}', [SettingsSectionController::class, 'edit'])->name('admin.settings.edit');
         Route::put('{module}/settings/{section}', [SettingsSectionController::class, 'update'])->name('admin.settings.update');
@@ -92,6 +107,11 @@ Route::middleware(['auth', 'verified'])->prefix('admin/platform/settings/brand/i
     Route::post('{image}', [BrandImageController::class, 'store'])->name('platform.brand_images.store');
     Route::delete('{image}', [BrandImageController::class, 'destroy'])->name('platform.brand_images.destroy');
 });
+
+/*
+| Tag suggestions for the tag input and the tag filter (DES-0005 "Tags").
+*/
+Route::get('platform/tags/suggestions', TagSuggestionController::class)->middleware(['auth', 'verified'])->name('platform.tags.suggestions');
 
 /*
 | Invitation acceptance (DES-0003 "Users and invitations", TASK-0020): a
