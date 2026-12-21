@@ -40,7 +40,7 @@ final class ProviderRegistry
     public function __construct(private readonly Container $container) {}
 
     /**
-     * @throws InvalidArgumentException when a key is invalid or taken, a field key repeats, a plain field is named like a secret, an adapter does not implement its contract, or the checker is not a `ConnectionChecker`
+     * @throws InvalidArgumentException when a key is invalid or taken, a field key repeats, a plain field is named like a secret, an adapter does not implement its contract, the checker is not a `ConnectionChecker`, or the webhook handler is not a `WebhookHandler`
      */
     public function register(ProviderDefinition ...$providers): void
     {
@@ -119,6 +119,23 @@ final class ProviderRegistry
     }
 
     /**
+     * The provider's webhook handler, or null when the provider is unknown or
+     * sends no webhooks.
+     */
+    public function webhookHandlerFor(string $key): ?WebhookHandler
+    {
+        $class = $this->get($key)?->webhookHandler;
+
+        if ($class === null) {
+            return null;
+        }
+
+        $handler = $this->container->make($class);
+
+        return $handler instanceof WebhookHandler ? $handler : null;
+    }
+
+    /**
      * @throws InvalidArgumentException
      */
     private function assertValid(ProviderDefinition $provider): void
@@ -158,6 +175,10 @@ final class ProviderRegistry
 
         if ($provider->checker !== null && ! is_subclass_of($provider->checker, ConnectionChecker::class)) {
             throw new InvalidArgumentException("Checker [{$provider->checker}] of provider [{$key}] must implement ".ConnectionChecker::class.'.');
+        }
+
+        if ($provider->webhookHandler !== null && ! is_subclass_of($provider->webhookHandler, WebhookHandler::class)) {
+            throw new InvalidArgumentException("Webhook handler [{$provider->webhookHandler}] of provider [{$key}] must implement ".WebhookHandler::class.'.');
         }
     }
 }

@@ -76,16 +76,21 @@ the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
   the brand, service worker with an offline page, install button, fallback
   icons. Not installed on any device yet. Gate: 1563 tests, everything else
   clean.
+- (2026-12-21, later) Committed TASK-0035 on `dev` (`0ddfeb9`) on the user's
+  request. The user decided that clients can switch Integrations off (DES-0001
+  D12). Built the webhook pipeline and the outbound HTTP rules (TASK-0032) ->
+  in-review, including the connection alert REV-0017 asked for. Gate: 1563
+  tests, everything else clean.
 
 ## Status changes
 
-| ID                                 | From    | To                            |
-| ---------------------------------- | ------- | ----------------------------- |
-| TASK-0020/0027/0029/0031/0038      | todo    | done                          |
-| TASK-0024/0025/0030/0032/0040      | backlog | todo                          |
-| TASK-0023/0026/0030/0034/0035/0042 | todo    | in-review                     |
-| REV-0014/0015                      | -       | resolved (GO WITH FOLLOW-UPS) |
-| REV-0016/0017/0018                 | -       | open (GO WITH FOLLOW-UPS)     |
+| ID                                      | From    | To                            |
+| --------------------------------------- | ------- | ----------------------------- |
+| TASK-0020/0027/0029/0031/0038           | todo    | done                          |
+| TASK-0024/0025/0030/0032/0040           | backlog | todo                          |
+| TASK-0023/0026/0030/0032/0034/0035/0042 | todo    | in-review                     |
+| REV-0014/0015                           | -       | resolved (GO WITH FOLLOW-UPS) |
+| REV-0016/0017/0018                      | -       | open (GO WITH FOLLOW-UPS)     |
 
 ## Decisions made
 
@@ -95,9 +100,9 @@ the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
   existing people to teams and to moving teams.
 - The user postponed tests, browser checks and QA until after development.
   Tasks built meanwhile stay `in-review`; TASK-0043 lists the missing tests.
-- Two wait for the user, with the main session's suggestion:
-    - Integrations core (always on, DES-0001) or optional (as built,
-      TASK-0031 criterion 4). Suggested: core. Decide before TASK-0032.
+- The user decided that Integrations is optional: each client can switch it
+  off (DES-0001 D12).
+- One waits for the user, with the main session's suggestion:
     - Overdue automation steps: run all (DES-0008) or only the latest.
       Suggested: latest only. Decide before the first reminder rule.
 
@@ -113,8 +118,7 @@ the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
 
 ## Next steps
 
-- `backend-developer`: TASK-0032 after the Integrations
-  decision. `devops-engineer`: TASK-0040.
+- `devops-engineer`: TASK-0040.
 - `software-architect`: decide what a signed-in visitor sees on an invitation
   link (REV-0019).
 - `software-architect`: update DES-0008 (REV-0018 findings 7 and 10, the
@@ -126,8 +130,7 @@ the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
   list, including `private_key`, before the first real adapter (REV-0004
   finding 3, REV-0017 finding 7).
 - `project-manager`: new tasks for the `saved_views` pack seeder and the admin
-  "System" page (DES-0006); add the `ConnectionStatusChanged` alert to
-  TASK-0032; place these follow-ups: `crm:install` resuming with older code
+  "System" page (DES-0006); place these follow-ups: `crm:install` resuming with older code
   than the failed run, queued tag merges, the contrast of `passkey-item.tsx`,
   focus after a successful disconnect, and queued work acting for a
   deactivated user (REV-0006 finding 5).
@@ -143,3 +146,5 @@ the users and teams pages (TASK-0024). 32 of the 45 tasks are done.
   not `maskable`, and the manifest's ETag is a content hash (TASK-0035,
   Outcome). Decide whether `favicon.ico` and `favicon.svg`, still the starter
   kit's logo, get the neutral icon.
+- `software-architect`: confirm the deviations from DES-0004 in TASK-0032's
+  Outcome before the first real adapter.

@@ -3,6 +3,7 @@
 namespace App\Modules\Integrations\Data;
 
 use App\Modules\Integrations\Contracts\ConnectionChecker;
+use App\Modules\Integrations\Contracts\WebhookHandler;
 use App\Modules\Integrations\Enums\AuthType;
 
 /**
@@ -15,8 +16,7 @@ use App\Modules\Integrations\Enums\AuthType;
  * `PaymentGateway::class => StripePaymentGateway::class`; the registry tags
  * each adapter with its contract, so consumers resolve
  * `app()->tagged(PaymentGateway::class)` without importing Integrations
- * (DES-0004 I1). The webhook handler class is added with the webhook
- * pipeline (TASK-0032).
+ * (DES-0004 I1).
  */
 final readonly class ProviderDefinition
 {
@@ -30,6 +30,7 @@ final readonly class ProviderDefinition
      * @param  array<class-string, class-string>  $capabilities  Consumer contract => adapter class
      * @param  string|null  $module  The consumer module the adapters serve; they are unavailable while it is disabled (DES-0004 I6)
      * @param  class-string<ConnectionChecker>|null  $checker  Runs the cheap health check; null when the provider has none
+     * @param  class-string<WebhookHandler>|null  $webhookHandler  Handles what the provider sends to `/webhooks/{key}`; null when it sends nothing
      */
     public function __construct(
         public string $key,
@@ -41,6 +42,7 @@ final readonly class ProviderDefinition
         public array $capabilities = [],
         public ?string $module = null,
         public ?string $checker = null,
+        public ?string $webhookHandler = null,
     ) {}
 
     /**

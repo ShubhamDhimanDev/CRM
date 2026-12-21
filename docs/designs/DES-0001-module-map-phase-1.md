@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-17
+updated: 2026-12-21
 related:
     [
         TASK-0001,
@@ -21,7 +21,7 @@ related:
         REV-0010,
         REV-0011,
     ]
-amended_by: [DES-0009, TASK-0016, REV-0011, REV-0010]
+amended_by: [DES-0009, TASK-0016, REV-0011, REV-0010, TASK-0032]
 superseded_by:
 tags: [modules, architecture, boundaries, phase-1]
 ---
@@ -58,6 +58,9 @@ tags: [modules, architecture, boundaries, phase-1]
 > Notifications route names. Details:
 > [Amendment 2026-12-17: Personal settings pages and route names](#amendment-2026-12-17-personal-settings-pages-and-route-names).
 
+> **Amended 2026-12-21 by [TASK-0032](../tasks/TASK-0032-webhook-pipeline-outbound-http.md)
+> (user decision 2026-12-21):** Integrations is optional, not core; D12 below.
+
 ## Context & goals
 
 Refines the initial module map in
@@ -89,6 +92,7 @@ later designs listed in [Deferred to later designs](#deferred-to-later-designs).
 | D9  | **`Data/` is part of a module's public surface** (read-only DTOs passed to its Actions, for example `LeadSubmission`). This adds one folder to the ADR-0005 layout.                                                                                                                                                                                                              | Actions take typed input across module boundaries instead of arrays or other modules' models.                          |
 | D10 | **Shared infrastructure goes to Platform:** settings, module/navigation/list/panel registries, roles and teams, audit, custom fields, tags, saved views, numbering sequences, PDF rendering, CSV export and import frameworks, invitations, PWA.                                                                                                                                 | These are used by several modules; one owner avoids duplicates.                                                        |
 | D11 | **Tax rates and the money/tax calculator belong to Catalogue**, which Quotes and Billing depend on.                                                                                                                                                                                                                                                                              | Catalogue items carry tax rates; it is the lowest commerce module.                                                     |
+| D12 | **Integrations is optional**, on by default (user decision 2026-12-21, replacing "core"). No module may have an H edge to it. While it is off: its pages answer 404, adapters report themselves unavailable, and inbound webhooks are still verified and answered with 200, but stored as `ignored` until someone replays them.                                                  | A client without outside services gets a shorter menu; providers give up on an address that keeps refusing.            |
 
 ## Domain model
 
@@ -151,7 +155,7 @@ middleware, route names (`<key>.<resource>.<action>`), the page folder
 | Billing        | `billing`        | optional        | Invoices and lines, invoice trigger (deal won / job completed), tax invoice content, invoice PDF, send/resend/download, viewed tracking, status machine, void, overdue detection and reminders, receipt email                                                                                                                                                                                                                       | Credit notes (#50), accounting sync contract (#51)                                                                           |
 | Payments       | `payments`       | optional        | `PaymentGateway` contract and gateway registry, hosted checkout start (full or partial), payments (online and manual)                                                                                                                                                                                                                                                                                                               | Card reader (#47), refunds (#50)                                                                                             |
 | Reporting      | `reporting`      | optional        | Dashboard query classes and the sales dashboard                                                                                                                                                                                                                                                                                                                                                                                     | Source/ROI reports (#62), report export and schedules (#63)                                                                  |
-| Integrations   | `integrations`   | core            | Connections with encrypted credentials and status, OAuth flows, inbound webhook pipeline (verify, store raw, acknowledge, queue, idempotency), outbound HTTP conventions, adapters: Meta lead ads, Stripe, PayPal (if built), Google Workspace mailbox, captcha verifiers                                                                                                                                                           | SMS, WhatsApp, telephony, accounting, ad-conversion adapters                                                                 |
+| Integrations   | `integrations`   | optional        | Connections with encrypted credentials and status, OAuth flows, inbound webhook pipeline (verify, store raw, acknowledge, queue, idempotency), outbound HTTP conventions, adapters: Meta lead ads, Stripe, PayPal (if built), Google Workspace mailbox, captcha verifiers                                                                                                                                                           | SMS, WhatsApp, telephony, accounting, ad-conversion adapters                                                                 |
 
 Extensions ([ADR-0006](../decisions/ADR-0006-customisation-and-extensibility.md))
 are optional modules with key `ext-<client-slug>` and may depend on any
@@ -226,7 +230,7 @@ The diagram shows layers, not every edge; the matrix is authoritative. A
 module may only depend on modules in lower layers. Core modules have no H
 edge to optional ones (D7): Leads, Pipelines, Communications and the other
 core modules only depend on core modules; Integrations reaches Payments only
-as G.
+as G, and no module has an H edge to Integrations (D12).
 
 ### Cross-module flow rules
 

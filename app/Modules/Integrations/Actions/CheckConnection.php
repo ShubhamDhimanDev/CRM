@@ -5,12 +5,9 @@ namespace App\Modules\Integrations\Actions;
 use App\Modules\Integrations\Contracts\ProviderRegistry;
 use App\Modules\Integrations\Data\ConnectionCheckResult;
 use App\Modules\Integrations\Enums\ConnectionStatus;
-use App\Modules\Integrations\Events\ConnectionStatusChanged;
 use App\Modules\Integrations\Models\IntegrationConnection;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -37,7 +34,10 @@ use Throwable;
  */
 class CheckConnection
 {
-    public function __construct(private readonly ProviderRegistry $providers) {}
+    public function __construct(
+        private readonly ProviderRegistry $providers,
+        private readonly RecordConnectionResult $recordConnectionResult,
+    ) {}
 
     public function handle(IntegrationConnection $connection): ConnectionStatus
     {
@@ -64,55 +64,6 @@ class CheckConnection
             $result = ConnectionCheckResult::failed(__('The check failed unexpectedly. Try again later.'));
         }
 
-        return $this->store($connection, $result, $startedAt);
-    }
-
-    private function store(IntegrationConnection $checked, ConnectionCheckResult $result, CarbonImmutable $startedAt): ConnectionStatus
-    {
-        return DB::transaction(function () use ($checked, $result, $startedAt): ConnectionStatus {
-            $connection = IntegrationConnection::query()->lockForUpdate()->findOrFail($checked->id);
-
-            if (! $connection->status->isCheckable()
-                || $connection->getRawOriginal('credentials') !== $checked->getRawOriginal('credentials')
-                || ! $connection->hasSettings($checked->settings ?? [])
-                || $connection->lastCheckedAt()?->greaterThan($startedAt)) {
-                return $connection->status;
-            }
-
-            $from = $connection->status;
-
-            if ($result->successful) {
-                $connection->forceFill([
-                    'status' => ConnectionStatus::Active,
-                    'last_success_at' => $startedAt,
-                    'last_error' => null,
-                ]);
-            } else {
-                $connection->forceFill([
-                    'status' => $result->revoked ? ConnectionStatus::Revoked : ConnectionStatus::Error,
-                    'last_error_at' => $startedAt,
-                    'last_error' => $this->sanitise($connection, $result->message),
-                ]);
-            }
-
-            $connection->save();
-
-            if ($connection->status !== $from) {
-                DB::afterCommit(fn () => ConnectionStatusChanged::dispatch($connection->id, $connection->provider, $from, $connection->status));
-            }
-
-            return $connection->status;
-        });
-    }
-
-    /**
-     * The message with every credential value of the connection redacted,
-     * cut to the width of `last_error`.
-     */
-    private function sanitise(IntegrationConnection $connection, ?string $message): string
-    {
-        $message = trim((string) $message) === '' ? __('The check failed.') : (string) $message;
-
-        return Str::limit($connection->secrets()->redact($message), IntegrationConnection::MAX_ERROR_LENGTH - 3);
+        return $this->recordConnectionResult->handle($connection, $result, $startedAt);
     }
 }

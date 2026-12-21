@@ -11,6 +11,8 @@ it('lists only the types of enabled modules as active', function () {
 
     expect(array_keys($types->active()))->toBe([
         'automation.rule_failed',
+        'integrations.connection_failed',
+        'integrations.webhook_failed',
         NotificationTypes::ENTRY_POSTED,
         NotificationTypes::SECURITY_NOTICE,
         NotificationTypes::DAILY_SUMMARY,

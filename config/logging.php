@@ -81,6 +81,18 @@ return [
             'replace_placeholders' => true,
         ],
 
+        /*
+        | Calls to and from outside services (DES-0004 "Outbound HTTP rules"):
+        | never headers, bodies or keys.
+        */
+        'integrations' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/integrations.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'max_files' => env('LOG_DAILY_DAYS', 14),
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

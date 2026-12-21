@@ -59,6 +59,29 @@ it('shows the types of enabled modules with the user\'s effective choices', func
                     ],
                 ],
             ], [
+                'module' => 'integrations',
+                'label' => 'Integrations',
+                'types' => [
+                    [
+                        'key' => 'integrations.connection_failed',
+                        'label' => 'Connection problem',
+                        'description' => 'When a connected service stops working or no longer accepts its keys.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                    [
+                        'key' => 'integrations.webhook_failed',
+                        'label' => 'Incoming data not processed',
+                        'description' => 'When data sent by a connected service cannot be processed after its last try.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                ],
+            ], [
                 'module' => 'ledger',
                 'label' => 'Ledger',
                 'types' => [
@@ -149,8 +172,8 @@ it('refuses more entries than there are choosable type and channel pairs', funct
     $choice = ['type' => NotificationTypes::ENTRY_POSTED, 'channel' => 'mail', 'enabled' => false];
 
     $this->actingAs($user)
-        ->patch(route('notifications.preferences.update'), ['preferences' => array_fill(0, 5, $choice)])
-        ->assertSessionHasErrors(['preferences' => 'The preferences field must not have more than 4 items.']);
+        ->patch(route('notifications.preferences.update'), ['preferences' => array_fill(0, 7, $choice)])
+        ->assertSessionHasErrors(['preferences' => 'The preferences field must not have more than 6 items.']);
 
     expect(storedChoices($user))->toBe([]);
 });

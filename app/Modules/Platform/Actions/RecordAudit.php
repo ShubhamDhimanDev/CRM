@@ -143,7 +143,8 @@ class RecordAudit
     /**
      * The actor: the entry's own actor when given, else the signed-in user,
      * else the user who started the work (request Context, inherited by
-     * queued jobs), else the system labelled with the command or job name.
+     * queued jobs), else the provider whose webhook is being handled, else the
+     * system labelled with the command or job name.
      *
      * @return array{ActorType, int|null, string|null}
      *
@@ -169,7 +170,9 @@ class RecordAudit
             throw new LogicException("Audit event [{$entry->event}] names a user actor, but no such user exists.");
         }
 
-        return [ActorType::System, null, $entry->actorLabel ?? $this->contextString(ContextKey::Origin)];
+        $actorType = $this->resolveSource($entry) === AuditSource::Webhook ? ActorType::Integration : ActorType::System;
+
+        return [$actorType, null, $entry->actorLabel ?? $this->contextString(ContextKey::Origin)];
     }
 
     private function currentUser(): ?User

@@ -30,11 +30,7 @@ class ActiveConnection
      */
     public function for(string $provider, ?int $userId = null): ?IntegrationConnection
     {
-        $definition = $this->providers->get($provider);
-
-        if ($definition === null
-            || ! $this->modules->isEnabled(IntegrationsModule::key())
-            || ($definition->module !== null && ! $this->modules->isEnabled($definition->module))) {
+        if (! $this->isSwitchedOn($provider)) {
             return null;
         }
 
@@ -51,5 +47,36 @@ class ActiveConnection
     public function exists(string $provider, ?int $userId = null): bool
     {
         return $this->for($provider, $userId) !== null;
+    }
+
+    /**
+     * Whether the provider is registered, and Integrations and the consumer
+     * module it serves are enabled.
+     */
+    public function isSwitchedOn(string $provider): bool
+    {
+        $definition = $this->providers->get($provider);
+
+        return $definition !== null
+            && $this->modules->isEnabled(IntegrationsModule::key())
+            && ($definition->module === null || $this->modules->isEnabled($definition->module));
+    }
+
+    /**
+     * The install-wide connection whose signing secret verifies an inbound
+     * webhook. Unlike `for()` it is also found while a module is switched off
+     * or the last check failed: the provider keeps sending, and the calls are
+     * genuine. Null once disconnected, or when its secrets cannot be read.
+     */
+    public function forWebhook(string $provider): ?IntegrationConnection
+    {
+        $connection = IntegrationConnection::query()
+            ->where('provider', $provider)
+            ->whereNull('user_id')
+            ->where('status', '!=', ConnectionStatus::Disconnected)
+            ->latest('id')
+            ->first();
+
+        return $connection?->hasUnreadableCredentials() === true ? null : $connection;
     }
 }

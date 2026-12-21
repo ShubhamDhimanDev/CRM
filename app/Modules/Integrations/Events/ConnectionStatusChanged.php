@@ -8,8 +8,8 @@ use Illuminate\Foundation\Events\Dispatchable;
 /**
  * A connection's health changed (DES-0001 "Events", DES-0004 "Health"), for
  * example `active` -> `error` after a failed check. Dispatched after commit
- * by `Actions\CheckConnection`; carries ids only. Alerts to connection
- * managers listen to it (added with the alert notification type).
+ * by `Actions\RecordConnectionResult`; carries ids only.
+ * `Listeners\NotifyConnectionProblem` alerts the connection managers.
  */
 final readonly class ConnectionStatusChanged
 {

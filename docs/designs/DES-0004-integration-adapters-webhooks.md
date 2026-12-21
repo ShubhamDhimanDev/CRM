@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-21
 related:
     [
         TASK-0004,
@@ -21,11 +21,18 @@ related:
         ADR-0006,
         ADR-0007,
     ]
+amended_by: [TASK-0032]
 superseded_by:
 tags: [integrations, adapters, oauth, webhooks, http, security]
 ---
 
 # DES-0004: Integration adapters, connections and webhook ingestion
+
+> **Amended 2026-12-21 by [TASK-0032](../tasks/TASK-0032-webhook-pipeline-outbound-http.md)
+> (user decision 2026-12-21: Integrations is optional, DES-0001 D12):** I6 also
+> covers Integrations itself. While it is off, webhooks are verified, stored as
+> `ignored` and answered with 200. The deviations made while building are in
+> that task's Outcome.
 
 ## Context & goals
 
