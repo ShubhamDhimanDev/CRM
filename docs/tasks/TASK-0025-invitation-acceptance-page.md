@@ -2,14 +2,14 @@
 id: TASK-0025
 title: Build the invitation acceptance page and remove registration UI
 type: task
-status: backlog
+status: in-review
 owner: frontend-developer
 priority: medium
 plan: PLAN-0001
 plan_rows: [119]
 depends_on: [TASK-0020]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-21
 related: [REQ-0001, ADR-0009]
 tags: [m0, auth, invitations, ui]
 ---
@@ -24,10 +24,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 ## Acceptance criteria
 
-- [ ] A valid invitation link shows the invited email and a set-password form; submitting logs the user in (feature test through the backend route).
-- [ ] Expired, revoked or used links show a clear message and no form.
-- [ ] `resources/js/pages/auth/register.tsx` and all links to registration are removed; the login page shows no sign-up link.
-- [ ] `npm run check` and `npm run types:check` pass.
+- [x] A valid invitation link shows the invited email and a set-password form; submitting logs the user in (feature test through the backend route).
+- [x] Expired, revoked or used links show a clear message and no form.
+- [x] `resources/js/pages/auth/register.tsx` and all links to registration are removed; the login page shows no sign-up link.
+- [x] `npm run check` and `npm run types:check` pass.
 
 ## Implementation notes
 
@@ -37,10 +37,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 ## Checklist
 
-- [ ] Code implemented
-- [ ] Tests added and passing (`php artisan test --compact <paths>`)
-- [ ] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
-- [ ] `npm run check` / `npm run types:check` clean (frontend)
+- [x] Code implemented
+- [x] Tests added and passing (`php artisan test --compact <paths>`)
+- [x] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
+- [x] `npm run check` / `npm run types:check` clean (frontend)
 - [ ] Reviewed (link REV)
 
 ## Activity log
@@ -48,6 +48,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-21 - main session - unblocked: all dependencies `done`; moved to `todo`.
+- 2026-12-21 - main session - built `resources/js/pages/auth/accept-invitation.tsx`: brand name in the title, read-only email, name filled in when the inviter gave one, password twice; a link that can't be used shows the reason and no form. The register page and links were already removed by TASK-0020; searched again, none left. `AcceptInvitationTest` now requires the page to exist and uses the real Vite manifest.
+- 2026-12-21 - main session - checked in the browser on a scratch database: open and expired links, mismatched passwords, an email that already has an account, and a full acceptance that ends on the dashboard; light, dark and phone width; no console errors. Noted: the `invitations` limit (10 requests a minute per IP) counts a failed submit twice (POST and the reload), so five failed tries, or several people joining from one office at once, get a 429.
+- 2026-12-21 - main session - moved to `in-review`.
 
 ## Outcome
 

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Automation\Contracts;
 
+use App\Modules\Automation\Data\StepOffset;
 use App\Modules\Automation\Listeners\QueueTriggerEvaluation;
 use App\Modules\Automation\Models\AutomationRule;
 use App\Modules\Platform\Contracts\ModuleRegistry;
@@ -21,7 +22,9 @@ use InvalidArgumentException;
  * Keys are `<module-key>.<snake_case>` and must start with the key the
  * entry declares as its `module()`, so every trigger, condition and action
  * maps to exactly one module (the one that is checked before it runs).
- * Registering a trigger makes Automation listen to its event.
+ * Registering a trigger makes Automation listen to its event; registering
+ * a recurring trigger makes `automation:sweep` keep its schedule. Event and
+ * recurring triggers share one key space.
  */
 final class AutomationRegistry
 {
@@ -39,6 +42,11 @@ final class AutomationRegistry
      * @var array<string, Trigger>
      */
     private array $triggers = [];
+
+    /**
+     * @var array<string, RecurringTrigger>
+     */
+    private array $recurringTriggers = [];
 
     /**
      * @var array<string, Condition>
@@ -68,7 +76,7 @@ final class AutomationRegistry
     public function addTrigger(Trigger ...$triggers): void
     {
         foreach ($triggers as $trigger) {
-            $this->assertValid('Trigger', $trigger->key(), $trigger->module(), $this->triggers);
+            $this->assertValid('Trigger', $trigger->key(), $trigger->module(), [...$this->triggers, ...$this->recurringTriggers]);
 
             $event = $trigger->event();
 
@@ -82,6 +90,18 @@ final class AutomationRegistry
                 $this->events->listen($event, QueueTriggerEvaluation::class);
                 $this->listening[$event] = true;
             }
+        }
+    }
+
+    /**
+     * @throws InvalidArgumentException when a key is malformed or already registered
+     */
+    public function addRecurringTrigger(RecurringTrigger ...$triggers): void
+    {
+        foreach ($triggers as $trigger) {
+            $this->assertValid('Trigger', $trigger->key(), $trigger->module(), [...$this->triggers, ...$this->recurringTriggers]);
+
+            $this->recurringTriggers[$trigger->key()] = $trigger;
         }
     }
 
@@ -114,6 +134,38 @@ final class AutomationRegistry
         return $this->triggers[$key] ?? null;
     }
 
+    public function recurringTrigger(string $key): ?RecurringTrigger
+    {
+        return $this->recurringTriggers[$key] ?? null;
+    }
+
+    /**
+     * Whether the key names a registered event or recurring trigger.
+     */
+    public function hasTrigger(string $key): bool
+    {
+        return isset($this->triggers[$key]) || isset($this->recurringTriggers[$key]);
+    }
+
+    /**
+     * The module of a registered event or recurring trigger, or null.
+     */
+    public function triggerModule(string $key): ?string
+    {
+        return ($this->triggers[$key] ?? $this->recurringTriggers[$key] ?? null)?->module();
+    }
+
+    /**
+     * The anchors a timed step of the trigger may be relative to: always
+     * `trigger` (when it fired), plus the anchors an event trigger declares.
+     *
+     * @return list<string>
+     */
+    public function anchorsOf(string $key): array
+    {
+        return [StepOffset::TRIGGER_ANCHOR, ...($this->trigger($key)?->anchors() ?? [])];
+    }
+
     public function condition(string $key): ?Condition
     {
         return $this->conditions[$key] ?? null;
@@ -130,6 +182,14 @@ final class AutomationRegistry
     public function triggers(): array
     {
         return $this->triggers;
+    }
+
+    /**
+     * @return array<string, RecurringTrigger>
+     */
+    public function recurringTriggers(): array
+    {
+        return $this->recurringTriggers;
     }
 
     /**
@@ -173,8 +233,7 @@ final class AutomationRegistry
     {
         $involved = [['Rule', $rule->key, $rule->module()]];
 
-        $trigger = $this->trigger($rule->trigger);
-        $involved[] = ['Trigger', $rule->trigger, $trigger?->module()];
+        $involved[] = ['Trigger', $rule->trigger, $this->triggerModule($rule->trigger)];
 
         foreach ($conditions ?? $rule->conditions ?? [] as $condition) {
             $involved[] = ['Condition', $condition['condition'], $this->condition($condition['condition'])?->module()];

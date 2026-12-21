@@ -1,0 +1,27 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Integrations routes
+|--------------------------------------------------------------------------
+|
+| Loaded by IntegrationsServiceProvider inside the "web" middleware group.
+| The connections admin page (DES-0004 "Authorization & tenancy"); the
+| controller authorises every action through IntegrationConnectionPolicy.
+| The OAuth and webhook routes come with TASK-0032 and the adapters.
+|
+*/
+
+use App\Modules\Integrations\Http\Controllers\Admin\ConnectionController;
+use App\Modules\Integrations\IntegrationsModule;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'verified', 'module:'.IntegrationsModule::key(), 'admin.navigation'])
+    ->prefix('admin/integrations')
+    ->group(function (): void {
+        Route::get('connections', [ConnectionController::class, 'index'])->name('integrations.connections.index');
+        Route::post('connections', [ConnectionController::class, 'store'])->name('integrations.connections.store');
+        Route::put('connections/{connection}', [ConnectionController::class, 'update'])->name('integrations.connections.update');
+        Route::post('connections/{connection}/check', [ConnectionController::class, 'check'])->name('integrations.connections.check');
+        Route::delete('connections/{connection}', [ConnectionController::class, 'destroy'])->name('integrations.connections.destroy');
+    });

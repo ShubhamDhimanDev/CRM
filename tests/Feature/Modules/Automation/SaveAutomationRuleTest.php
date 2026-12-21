@@ -100,19 +100,70 @@ it('refuses an invalid rule and writes nothing', function (array $overrides, str
     'invalid action parameter' => [['steps' => [['key' => 'record', 'action' => 'ledger.record_entry', 'params' => ['label' => str_repeat('a', 51)]]]], 'steps.0.params.label'],
     'malformed step key' => [['steps' => [['key' => 'Record Entry', 'action' => 'ledger.record_entry']]], 'steps.0.key'],
     'duplicate step keys' => [['steps' => [['key' => 'record', 'action' => 'ledger.record_entry'], ['key' => 'record', 'action' => 'ledger.record_entry']]], 'steps.1.key'],
-    'timed step' => [['steps' => [['key' => 'record', 'action' => 'ledger.record_entry', 'offset' => ['value' => 3, 'unit' => 'days']]]], 'steps.0.offset'],
+    'offset without a direction' => [['steps' => [timedStep(['value' => 3, 'unit' => 'days', 'direction' => null])]], 'steps.0.offset.direction'],
+    'offset in an unknown unit' => [['steps' => [timedStep(['unit' => 'fortnights'])]], 'steps.0.offset.unit'],
+    'negative offset' => [['steps' => [timedStep(['value' => -1])]], 'steps.0.offset.value'],
+    'offset over the limit in minutes' => [['steps' => [timedStep(['value' => 100001, 'unit' => 'minutes'])]], 'steps.0.offset.value'],
+    'offset over the limit in hours' => [['steps' => [timedStep(['value' => 87601, 'unit' => 'hours'])]], 'steps.0.offset.value'],
+    'offset over the limit in days' => [['steps' => [timedStep(['value' => 3651])]], 'steps.0.offset.value'],
+    'offset over the limit in weeks' => [['steps' => [timedStep(['value' => 521, 'unit' => 'weeks'])]], 'steps.0.offset.value'],
+    'offset value as text' => [['steps' => [timedStep(['value' => '3'])]], 'steps.0.offset.value'],
+    'offset from a setting that is not a whole number' => [['steps' => [timedStep(['value' => ['setting' => 'platform.regional.timezone']])]], 'steps.0.offset.value'],
+    'offset from an unknown setting' => [['steps' => [timedStep(['value' => ['setting' => 'platform.payment_terms.grace_days']])]], 'steps.0.offset.value'],
+    'anchor the trigger does not declare' => [['steps' => [timedStep(['anchor' => 'ledger.posted_on'])]], 'steps.0.offset.anchor'],
+    'before the trigger itself' => [['steps' => [timedStep(['direction' => 'before'])]], 'steps.0.offset.direction'],
+    'time of day on an hours offset' => [['steps' => [timedStep(['unit' => 'hours', 'at' => '09:00'])]], 'steps.0.offset.at'],
+    'malformed time of day' => [['steps' => [timedStep(['at' => '9am'])]], 'steps.0.offset.at'],
+    'business days on a weeks offset' => [['steps' => [timedStep(['unit' => 'weeks', 'business_days' => true])]], 'steps.0.offset.business_days'],
 ]);
 
-test('switching a rule off cancels its pending steps', function () {
-    AutomationFixtures::register(new TestAction);
-    $rule = app(SaveAutomationRule::class)->handle(null, ledgerRuleData());
-    $pending = ScheduledAction::factory()->forRule($rule, 'record')->create();
-    $queued = ScheduledAction::factory()->forRule($rule, 'record')->queued()->create();
+/**
+ * A step of the test action that runs at an offset: 3 days after the trigger unless overridden.
+ *
+ * @param  array<string, mixed>  $offset
+ * @return array{key: string, action: string, offset: array<string, mixed>}
+ */
+function timedStep(array $offset = []): array
+{
+    return ['key' => 'record', 'action' => 'ledger.record_entry', 'offset' => [...['value' => 3, 'unit' => 'days', 'direction' => 'after'], ...$offset]];
+}
 
-    app(SaveAutomationRule::class)->handle(null, ledgerRuleData(['isActive' => false]));
+test('a timed step is stored with its offset in full, from a literal value or a setting', function () {
+    AutomationFixtures::register(new TestAction);
+
+    $rule = app(SaveAutomationRule::class)->handle(null, ledgerRuleData(['steps' => [
+        timedStep(['business_days' => true, 'at' => '09:00']),
+        ['key' => 'later', 'action' => 'ledger.record_entry', 'offset' => ['value' => ['setting' => 'platform.payment_terms.due_days'], 'unit' => 'hours', 'direction' => 'after']],
+    ]]));
+
+    expect(array_column($rule->refresh()->steps, 'offset'))->toBe([
+        ['value' => 3, 'unit' => 'days', 'direction' => 'after', 'anchor' => 'trigger', 'at' => '09:00', 'business_days' => true],
+        ['value' => ['setting' => 'platform.payment_terms.due_days'], 'unit' => 'hours', 'direction' => 'after', 'anchor' => 'trigger', 'at' => null, 'business_days' => false],
+    ]);
+});
+
+test('a step before the trigger itself is refused with a message saying why', function () {
+    AutomationFixtures::register(new TestAction);
+
+    expect(fn () => app(SaveAutomationRule::class)->handle(null, ledgerRuleData(['steps' => [timedStep(['direction' => 'before'])]])))
+        ->toThrow(ValidationException::class, 'A step can only run before a time the trigger declares, such as the start of a booking, not before the trigger itself.');
+});
+
+test('switching a rule off cancels its waiting steps for good, also when it is switched on again', function () {
+    $action = new TestAction;
+    AutomationFixtures::register($action);
+    $rule = app(SaveAutomationRule::class)->handle(null, ledgerRuleData(['conditions' => []]));
+    $pending = ScheduledAction::factory()->forRule($rule, 'record')->create();
+    $waitingForRetry = ScheduledAction::factory()->forRule($rule, 'record')->queued(1)->create();
+
+    app(SaveAutomationRule::class)->handle(null, ledgerRuleData(['conditions' => [], 'isActive' => false]));
+    app(SaveAutomationRule::class)->handle(null, ledgerRuleData(['conditions' => []]));
+    $this->travel(16)->minutes();
+    $this->artisan('automation:sweep')->assertSuccessful();
 
     expect($pending->refresh()->status)->toBe(ScheduledActionStatus::Cancelled)
-        ->and($queued->refresh()->status)->toBe(ScheduledActionStatus::Queued);
+        ->and($waitingForRetry->refresh()->status)->toBe(ScheduledActionStatus::Cancelled)
+        ->and($action->calls)->toBe([]);
 });
 
 test('a saved change applies to the next trigger', function () {

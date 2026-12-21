@@ -4,6 +4,9 @@ namespace App\Modules\Platform\Queries;
 
 use App\Modules\Platform\Contracts\Concerns\HasCustomFields;
 use App\Modules\Platform\Contracts\CustomFields;
+use App\Modules\Platform\Contracts\RecordTypeRegistry;
+use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Data\Settings\RegionalSettings;
 use App\Modules\Platform\Enums\CustomFieldStorage;
 use App\Modules\Platform\Models\CustomField;
 use App\Modules\Platform\Models\CustomFieldMultiValue;
@@ -113,6 +116,34 @@ final class CustomFieldDefinitions implements CustomFields
         }
 
         return $values;
+    }
+
+    public function documentValues(Model $record): array
+    {
+        if (app(RecordTypeRegistry::class)->get($record->getMorphClass())?->onDocuments !== true) {
+            return [];
+        }
+
+        $fields = $this->definitions($record->getMorphClass())->filter(fn (CustomField $field): bool => $field->show_on_documents);
+
+        if ($fields->isEmpty()) {
+            return [];
+        }
+
+        $values = $this->valuesFor($record);
+        $regional = app(Settings::class)->get(RegionalSettings::class);
+        $printed = [];
+
+        foreach ($fields as $field) {
+            $value = $values[$field->key] ?? null;
+            $formatted = $value === null || $value === [] ? '' : $field->fieldType()->format($value, $field, $regional);
+
+            if (trim($formatted) !== '') {
+                $printed[] = ['key' => $field->key, 'label' => $field->label, 'value' => $formatted];
+            }
+        }
+
+        return $printed;
     }
 
     public function forget(): void

@@ -42,14 +42,19 @@ interface Trigger
 
     /**
      * The times a timed step may be relative to besides the trigger time,
-     * for example `booking.starts_at` (used by timed steps, TASK-0038).
+     * for example `booking.starts_at` or `invoice.due_on`.
      *
      * @return list<string>
      */
     public function anchors(): array;
 
     /**
-     * The UTC time of a declared anchor for the subject; null when the subject has none.
+     * The time of a declared anchor for the subject; null when the subject
+     * has none (the step is then skipped). A date-only anchor means 00:00
+     * local of that date: return `$clock->startOfLocalDay($date)` with the
+     * `Automation\Contracts\Clock` from the container. When an anchor time
+     * changes (a rescheduled booking), the owning module calls
+     * `Actions\ReplanScheduledActions`.
      */
     public function anchorTime(Model $subject, string $anchor): ?CarbonImmutable;
 }

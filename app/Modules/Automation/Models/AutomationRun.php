@@ -7,14 +7,16 @@ use App\Modules\Automation\Enums\RunOutcome;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One attempt to run a rule step and its outcome: the append-only run log
  * (DES-0008). No created_at/updated_at: `ran_at` is the attempt time with
- * millisecond precision. Morph alias `automation.run`.
+ * millisecond precision. Pruned after 90 days. Morph alias `automation.run`.
  *
  * @property int $id
  * @property int $rule_id
@@ -35,9 +37,24 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AutomationRun extends Model
 {
     /** @use HasFactory<AutomationRunFactory> */
-    use HasFactory;
+    use HasFactory, MassPrunable;
+
+    /**
+     * Run log rows are kept this many days.
+     */
+    public const int RETENTION_DAYS = 90;
 
     public $timestamps = false;
+
+    /**
+     * Rows older than 90 days (`model:prune`, scheduled by the Automation provider).
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->where('ran_at', '<', now()->subDays(self::RETENTION_DAYS));
+    }
 
     /**
      * @return BelongsTo<AutomationRule, $this>

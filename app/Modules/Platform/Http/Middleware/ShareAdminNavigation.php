@@ -16,6 +16,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ShareAdminNavigation
 {
+    /**
+     * The alias admin pages of other modules use, since the class itself is
+     * internal to Platform (DES-0001 rule 1).
+     */
+    public const string ALIAS = 'admin.navigation';
+
     public function __construct(private readonly NavigationRegistry $navigation) {}
 
     /**

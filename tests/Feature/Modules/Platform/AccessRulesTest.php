@@ -4,8 +4,10 @@ use App\Models\User;
 use App\Modules\Platform\Actions\ArchiveTeam;
 use App\Modules\Platform\Actions\CreateRole;
 use App\Modules\Platform\Actions\CreateTeam;
+use App\Modules\Platform\Actions\DeactivateUser;
 use App\Modules\Platform\Actions\DeleteRole;
 use App\Modules\Platform\Actions\MoveTeam;
+use App\Modules\Platform\Actions\ReactivateUser;
 use App\Modules\Platform\Actions\UpdateRole;
 use App\Modules\Platform\Actions\UpdateRolePermissions;
 use App\Modules\Platform\Actions\UpdateTeam;
@@ -18,6 +20,7 @@ use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
 use App\Modules\Platform\Models\Team;
+use App\Modules\Platform\Policies\AccessRules;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionBeginning;
@@ -79,6 +82,16 @@ dataset('access actions', [
         $member = User::factory()->create();
 
         return fn (?User $actor) => app(UpdateUserTeams::class)->handle($actor, $member, new UserTeamsData([$team->id], $team->id));
+    },
+    'DeactivateUser' => function (): Closure {
+        $member = User::factory()->create();
+
+        return fn (?User $actor) => app(DeactivateUser::class)->handle($actor, $member);
+    },
+    'ReactivateUser' => function (): Closure {
+        $member = User::factory()->deactivated()->create();
+
+        return fn (?User $actor) => app(ReactivateUser::class)->handle($actor, $member);
     },
 ]);
 
@@ -163,4 +176,51 @@ it('checks the grants being handed out against the database, not spatie\'s cache
         ->toThrow(ValidationException::class, 'Not allowed: Export reports.');
 
     expect(accessState())->toBe($state);
+});
+
+it('refuses a user actor when the outermost transaction did not take the authorization lock (REV-0006 R1)', function (Closure $prepare) {
+    $owner = userWithRole(DefaultRole::Owner);
+    $act = $prepare();
+    $state = accessState();
+
+    expect(fn () => DB::transaction(function () use ($act, $owner): void {
+        DB::table('roles')->count();
+        $act($owner);
+    }))->toThrow(LogicException::class, 'An access Action run for a user must take the authorization lock in the outermost transaction (D8).');
+
+    expect(accessState())->toBe($state);
+})->with('access actions');
+
+it('lets an access Action nested in another one reuse its lock', function () {
+    $owner = userWithRole(DefaultRole::Owner);
+    $role = Role::factory()->create();
+    $member = User::factory()->create();
+    $locks = 0;
+    DB::listen(function (QueryExecuted $query) use (&$locks): void {
+        if (str_starts_with($query->sql, 'select "id" from "roles" where "name" = ? and "guard_name" = ?')) {
+            $locks++;
+        }
+    });
+
+    DB::transaction(function () use ($owner, $role, $member): void {
+        app(AccessRules::class)->lock();
+        app(UpdateUserRoles::class)->handle($owner, $member, [$role->name]);
+        app(DeactivateUser::class)->handle($owner, $member);
+    });
+
+    expect($locks)->toBe(1)
+        ->and($member->roles()->pluck('name')->all())->toBe([$role->name])
+        ->and($member->refresh()->deactivated_at)->not->toBeNull();
+});
+
+it('lets system work run nested in a transaction that ran first', function () {
+    $role = Role::factory()->create();
+    $member = User::factory()->create();
+
+    DB::transaction(function () use ($role, $member): void {
+        DB::table('roles')->count();
+        app(UpdateUserRoles::class)->handle(null, $member, [$role->name]);
+    });
+
+    expect($member->roles()->pluck('name')->all())->toBe([$role->name]);
 });

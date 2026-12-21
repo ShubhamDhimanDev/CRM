@@ -11,7 +11,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Sets the roles a user holds (ADR-0009 sections 1 and 6, DES-0003 "Roles"
@@ -34,7 +33,6 @@ class UpdateUserRoles
     public function __construct(
         private RecordAudit $recordAudit,
         private RefreshAuthorization $refreshAuthorization,
-        private PermissionRegistrar $permissionRegistrar,
         private AccessRules $accessRules,
     ) {}
 
@@ -131,24 +129,7 @@ class UpdateUserRoles
             return;
         }
 
-        $ownerRole = Role::query()
-            ->where('name', DefaultRole::Owner->value)
-            ->where('guard_name', config('auth.defaults.guard'))
-            ->sole();
-
-        $ownerIds = DB::table(config('permission.table_names.model_has_roles'))
-            ->where($this->permissionRegistrar->pivotRole, $ownerRole->id)
-            ->where('model_type', $user->getMorphClass())
-            ->lockForUpdate()
-            ->pluck(config('permission.column_names.model_morph_key'));
-
-        $otherActiveOwners = User::query()
-            ->whereIn('id', $ownerIds)
-            ->whereKeyNot($user->id)
-            ->whereNull('deactivated_at')
-            ->exists();
-
-        if (! $otherActiveOwners) {
+        if (! $this->accessRules->hasAnotherActiveOwner($user)) {
             throw ValidationException::withMessages([
                 'roles' => __('The last active Owner cannot lose the Owner role.'),
             ]);

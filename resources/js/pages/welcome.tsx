@@ -3,7 +3,7 @@ import AppLogoIcon from '@/components/app-logo-icon';
 import { BrandLogo } from '@/components/brand/brand-logo';
 import { Button } from '@/components/ui/button';
 import { useBrand } from '@/hooks/use-brand';
-import { dashboard, login, register } from '@/routes';
+import { dashboard, login } from '@/routes';
 
 /**
  * The public landing page: the install's brand and the way in. It carries
@@ -23,14 +23,9 @@ export default function Welcome() {
                             <Link href={dashboard()}>Dashboard</Link>
                         </Button>
                     ) : (
-                        <>
-                            <Button asChild variant="ghost">
-                                <Link href={login()}>Log in</Link>
-                            </Button>
-                            <Button asChild variant="outline">
-                                <Link href={register()}>Register</Link>
-                            </Button>
-                        </>
+                        <Button asChild variant="outline">
+                            <Link href={login()}>Log in</Link>
+                        </Button>
                     )}
                 </header>
 

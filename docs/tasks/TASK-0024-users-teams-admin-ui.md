@@ -2,14 +2,14 @@
 id: TASK-0024
 title: Build the users and teams admin UI
 type: task
-status: backlog
+status: todo
 owner: frontend-developer
 priority: medium
 plan: PLAN-0001
 plan_rows: [22]
 depends_on: [TASK-0019, TASK-0020, TASK-0021]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-21
 related: [REQ-0001, ADR-0009]
 tags: [m0, admin, users, teams, ui]
 ---
@@ -47,6 +47,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-21 - main session - unblocked: all dependencies `done`; moved to `todo`.
 
 ## Outcome
 

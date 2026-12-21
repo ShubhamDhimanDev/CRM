@@ -17,7 +17,9 @@ it('lists the record types that take custom fields', function () {
     expect(array_keys($registry->withCustomFields()))->toBe([ServiceJob::ALIAS, Site::ALIAS])
         ->and($registry->supportsCustomFields(CustomFieldFixtures::NOTE_ALIAS))->toBeFalse()
         ->and($registry->supportsCustomFields('testing.unknown'))->toBeFalse()
-        ->and($registry->get(ServiceJob::ALIAS)?->tags)->toBeTrue();
+        ->and($registry->get(ServiceJob::ALIAS)?->tags)->toBeTrue()
+        ->and($registry->supportsTags(ServiceJob::ALIAS))->toBeTrue()
+        ->and($registry->supportsTags(Site::ALIAS))->toBeFalse();
 });
 
 it('refuses a malformed or duplicate record type', function (RecordType $type, string $message) {
@@ -29,6 +31,7 @@ it('refuses a malformed or duplicate record type', function (RecordType $type, s
     'no label' => [new RecordType('fleet.vehicle', ' ', 'Vehicles', ServiceJob::class), 'needs a label and a plural label'],
     'a class that is not a model' => [new RecordType('fleet.vehicle', 'Vehicle', 'Vehicles', RecordType::class), 'must name an Eloquent model'],
     'custom fields on a model without the trait' => [new RecordType('fleet.vehicle', 'Vehicle', 'Vehicles', Role::class, customFields: true), 'must use App\Modules\Platform\Contracts\Concerns\HasCustomFields'],
+    'tags on a model without the trait' => [new RecordType('fleet.vehicle', 'Vehicle', 'Vehicles', Site::class, tags: true), 'must use App\Modules\Platform\Contracts\Concerns\HasTags'],
 ]);
 
 it('accepts an extension record type', function () {

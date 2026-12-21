@@ -3,14 +3,24 @@
 namespace App\Modules\Automation\Providers;
 
 use App\Modules\Automation\AutomationModule;
+use App\Modules\Automation\Console\Commands\SweepAutomationCommand;
 use App\Modules\Automation\Contracts\AutomationRegistry;
+use App\Modules\Automation\Contracts\Clock;
+use App\Modules\Automation\Listeners\NotifyRuleFailed;
 use App\Modules\Automation\Models\AutomationRule;
 use App\Modules\Automation\Models\AutomationRun;
+use App\Modules\Automation\Models\AutomationSchedule;
 use App\Modules\Automation\Models\ScheduledAction;
+use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
+use App\Modules\Notifications\Data\NotificationType;
+use App\Modules\Notifications\Enums\NotificationChannel;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
+use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Enums\DefaultRole;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +32,12 @@ class AutomationServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(AutomationRegistry::class);
+
+        /*
+         * Built per resolution from the current regional settings, so a
+         * timezone change applies to the next job or request.
+         */
+        $this->app->bind(Clock::class, fn (Application $app): Clock => Clock::fromSettings($app->make(Settings::class)));
     }
 
     /**
@@ -35,6 +51,7 @@ class AutomationServiceProvider extends ServiceProvider
             'automation.rule' => AutomationRule::class,
             'automation.scheduled_action' => ScheduledAction::class,
             'automation.run' => AutomationRun::class,
+            'automation.schedule' => AutomationSchedule::class,
         ]);
 
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
@@ -44,6 +61,30 @@ class AutomationServiceProvider extends ServiceProvider
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
             $permissions->register(...$this->permissions());
         });
+
+        $this->callAfterResolving(NotificationTypeRegistry::class, function (NotificationTypeRegistry $types): void {
+            $types->register(new NotificationType(
+                key: NotifyRuleFailed::TYPE,
+                label: 'Automation rule failed',
+                description: 'When a step of an automation rule fails after its last try.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail],
+                defaults: [NotificationChannel::Mail],
+            ));
+        });
+
+        /*
+         * Scheduler entries run on UTC times (DES-0008 amendment
+         * 2026-12-17): the sweep every minute plans local times itself,
+         * and pruning runs daily at 03:00 UTC.
+         */
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command(SweepAutomationCommand::class)->everyMinute()->withoutOverlapping(SweepAutomationCommand::LOCK_MINUTES)->onOneServer();
+            $schedule->command('model:prune', ['--model' => [ScheduledAction::class, AutomationRun::class]])->dailyAt('03:00')->onOneServer();
+        });
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([SweepAutomationCommand::class]);
+        }
 
         /*
          * Modules register their triggers when the registry is first

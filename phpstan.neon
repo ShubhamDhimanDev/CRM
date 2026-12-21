@@ -24,3 +24,9 @@ parameters:
         -
             identifier: trait.unused
             path: app/Modules/Platform/Contracts/Concerns/HasCustomFields.php
+        # TASK-0029: no model uses the tags trait yet (the first are Contacts and Pipelines in M1),
+        # so PHPStan cannot analyse it; it was checked clean at level 7 through a temporary model.
+        # Remove this entry when the first record type with tags lands (PHPStan reports it as unmatched then).
+        -
+            identifier: trait.unused
+            path: app/Modules/Platform/Contracts/Concerns/HasTags.php

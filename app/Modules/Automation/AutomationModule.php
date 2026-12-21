@@ -39,10 +39,15 @@ class AutomationModule implements ModuleDefinition
 
     /**
      * Automation is an engine (DES-0001 D4): it depends only on Platform and
-     * never imports the modules that register triggers, conditions and actions.
+     * Notifications (it sends its own `automation.rule_failed` alert,
+     * DES-0001 amendment 2026-12-17) and never imports the modules that
+     * register triggers, conditions and actions.
      */
     public static function dependencies(): array
     {
-        return ['platform' => DependencyKind::Hard];
+        return [
+            'platform' => DependencyKind::Hard,
+            'notifications' => DependencyKind::Hard,
+        ];
     }
 }

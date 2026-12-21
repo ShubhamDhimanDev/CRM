@@ -13,23 +13,27 @@ use App\Modules\Automation\Models\ScheduledAction;
 use App\Modules\Platform\Enums\QueueName;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 /**
  * Runs one scheduled rule step (DES-0008 "Running a step"), on the
  * `automation` queue.
  *
- * Claims the step (`queued` -> `running`), so a doubled dispatch runs it
- * once. Then, in order: skipped when the rule is switched off or archived
- * (`skipped_rule_inactive`); when the rule's, trigger's, a condition's or
+ * Claims the step (`queued` -> `running`) with the token its dispatch gave
+ * it (`claimAndDispatch()`), so a doubled dispatch runs it once and the job
+ * of an earlier claim does nothing. Then, in order: skipped when the rule
+ * is switched off or archived (`skipped_rule_inactive`); when the rule's, trigger's, a condition's or
  * the action's module is disabled or not registered
  * (`skipped_module_disabled`, ADR-0009 section 5); when the subject is gone
- * or of a type the action does not take, or the action's guard refuses
+ * or of a type the action does not take, when it is a step before an anchor
+ * that has passed meanwhile, or when the action's guard refuses
  * (`skipped_guard`); when a condition fails (`skipped_condition`).
  * Otherwise the action's `handle()` runs inside a transaction together with
  * the run log row (`succeeded`).
@@ -38,7 +42,14 @@ use Throwable;
  * condition, the guard or the action is caught: the action's writes roll
  * back, the attempt is logged as `failed` and reported, and the step is
  * released for a retry after 1, then 5 minutes. After the third failed
- * attempt the step is `failed` and `AutomationRuleFailed` is dispatched.
+ * attempt the step is `failed` and `AutomationRuleFailed` is dispatched; if
+ * the queue refuses the alert, the sweep dispatches it later. A step
+ * cancelled while it was running is not retried.
+ *
+ * Only a step still `running` under this job's token is finished: when the
+ * sweep has given the step to another job because this run took too long,
+ * the late run's writes roll back and the step is left alone.
+ *
  * Catching the exception keeps one failing step from breaking anything
  * else, even on the `sync` queue.
  */
@@ -68,10 +79,73 @@ class RunScheduledAction implements ShouldQueue
      */
     public int $tries = self::MAX_ATTEMPTS;
 
-    public function __construct(public int $scheduledActionId)
+    /**
+     * Seconds a run may take: below the queue's `retry_after` (90), so a job
+     * never runs twice at once, and far below the sweep's 15 minutes.
+     */
+    public int $timeout = 60;
+
+    /**
+     * @param  string|null  $claimToken  The `claim_token` of the claim this job was dispatched for
+     */
+    public function __construct(public int $scheduledActionId, public ?string $claimToken = null)
     {
         $this->onQueue(QueueName::Automation->value);
         $this->afterCommit();
+    }
+
+    /**
+     * Claims the step for a new job (-> `queued`, with a fresh token) and
+     * pushes that job, unless the step no longer matches the query. When the
+     * queue refuses the job, the step goes back to `pending` for the next sweep.
+     *
+     * @param  Builder<ScheduledAction>  $claimable  The state the step must still be in
+     * @return bool Whether the step was claimed
+     *
+     * @throws Throwable when the queue refuses the job
+     */
+    public static function claimAndDispatch(int $scheduledActionId, Builder $claimable): bool
+    {
+        $token = Str::random(32);
+
+        $claimed = $claimable->whereKey($scheduledActionId)->update([
+            'status' => ScheduledActionStatus::Queued,
+            'claimed_at' => CarbonImmutable::now('UTC'),
+            'claim_token' => $token,
+        ]);
+
+        if ($claimed !== 1) {
+            return false;
+        }
+
+        try {
+            self::dispatch($scheduledActionId, $token);
+        } catch (Throwable $exception) {
+            ScheduledAction::query()
+                ->whereKey($scheduledActionId)
+                ->where('status', ScheduledActionStatus::Queued)
+                ->where('claim_token', $token)
+                ->update(['status' => ScheduledActionStatus::Pending, 'claimed_at' => null, 'claim_token' => null]);
+
+            throw $exception;
+        }
+
+        return true;
+    }
+
+    /**
+     * Announces a step that failed for good and records that it did, so the
+     * sweep announces only the steps whose announcement did not get through.
+     *
+     * @throws Throwable when the queue refuses the alert
+     */
+    public static function announceFailure(ScheduledAction $scheduledAction, int $runId): void
+    {
+        AutomationRuleFailed::dispatch($scheduledAction->rule_id, $scheduledAction->id, $runId);
+
+        ScheduledAction::query()
+            ->whereKey($scheduledAction->id)
+            ->update(['failure_announced_at' => CarbonImmutable::now('UTC')]);
     }
 
     public function handle(AutomationRegistry $registry): void
@@ -81,6 +155,7 @@ class RunScheduledAction implements ShouldQueue
         $claimed = ScheduledAction::query()
             ->whereKey($this->scheduledActionId)
             ->where('status', ScheduledActionStatus::Queued)
+            ->where('claim_token', $this->claimToken)
             ->update([
                 'status' => ScheduledActionStatus::Running,
                 'claimed_at' => $now,
@@ -108,7 +183,9 @@ class RunScheduledAction implements ShouldQueue
             DB::transaction(function () use ($scheduledAction, $action, $subject, $startedAt): void {
                 $action->handle($subject, $this->params($scheduledAction), $this->actionContext($scheduledAction));
 
-                $this->finish($scheduledAction, RunOutcome::Succeeded, null, $startedAt);
+                if ($this->finish($scheduledAction, RunOutcome::Succeeded, null, $startedAt) === null) {
+                    throw new RuntimeException("Scheduled action [{$scheduledAction->id}] took too long and was given to another job; this run was rolled back.");
+                }
             });
         } catch (Throwable $exception) {
             report($exception);
@@ -145,6 +222,12 @@ class RunScheduledAction implements ShouldQueue
             return [RunOutcome::SkippedGuard, "Action [{$action->key()}] does not take a [{$scheduledAction->subject_type}] subject."];
         }
 
+        $passedAnchor = $this->passedAnchor($scheduledAction);
+
+        if ($passedAnchor !== null) {
+            return [RunOutcome::SkippedGuard, $passedAnchor];
+        }
+
         $context = $this->triggerContext($scheduledAction);
 
         foreach ($conditions as $stored) {
@@ -163,55 +246,115 @@ class RunScheduledAction implements ShouldQueue
     }
 
     /**
+     * Why a step planned before its anchor must no longer run: the anchor has
+     * passed, because the sweep, the worker or a retry was late. Null for
+     * every other step.
+     */
+    private function passedAnchor(ScheduledAction $scheduledAction): ?string
+    {
+        $anchorAt = $scheduledAction->context['anchor_at'] ?? null;
+
+        if ($anchorAt === null) {
+            return null;
+        }
+
+        $anchorAt = CarbonImmutable::parse($anchorAt)->utc();
+
+        if (! $scheduledAction->due_at->lessThan($anchorAt) || $anchorAt->isFuture()) {
+            return null;
+        }
+
+        $anchor = $scheduledAction->context['anchor'] ?? '';
+
+        return "The anchor [{$anchor}] at {$anchorAt->toJSON()} had passed before the step could run.";
+    }
+
+    /**
      * Logs a failed attempt and releases the step for a retry, or marks it
-     * failed after the last attempt.
+     * failed after the last attempt. Does nothing when another job has the
+     * step now.
      */
     private function recordFailure(ScheduledAction $scheduledAction, Throwable $exception, int|float $startedAt): void
     {
         $message = class_basename($exception).': '.Str::squish($exception->getMessage());
         $run = $this->finish($scheduledAction, RunOutcome::Failed, $message, $startedAt);
 
-        if ($scheduledAction->attempts < self::MAX_ATTEMPTS) {
+        if ($run === null) {
+            return;
+        }
+
+        if ($scheduledAction->status === ScheduledActionStatus::Queued) {
             $this->release(self::RETRY_DELAYS[min($scheduledAction->attempts, count(self::RETRY_DELAYS)) - 1]);
 
             return;
         }
 
-        AutomationRuleFailed::dispatch($scheduledAction->rule_id, $scheduledAction->id, $run->id);
+        if ($scheduledAction->status === ScheduledActionStatus::Failed) {
+            rescue(fn () => self::announceFailure($scheduledAction, $run->id));
+        }
     }
 
     /**
-     * Writes the run log row and moves the step to the status of the outcome.
+     * Moves the step to the status of the outcome and writes the run log row.
+     *
+     * @return AutomationRun|null Null, with nothing written, when another job has the step now
      */
-    private function finish(ScheduledAction $scheduledAction, RunOutcome $outcome, ?string $message, int|float $startedAt): AutomationRun
+    private function finish(ScheduledAction $scheduledAction, RunOutcome $outcome, ?string $message, int|float $startedAt): ?AutomationRun
     {
         $now = CarbonImmutable::now('UTC');
 
-        $run = AutomationRun::query()->create([
-            'rule_id' => $scheduledAction->rule_id,
-            'scheduled_action_id' => $scheduledAction->id,
-            'step' => $scheduledAction->step,
-            'action' => $scheduledAction->action,
-            'subject_type' => $scheduledAction->subject_type,
-            'subject_id' => $scheduledAction->subject_id,
-            'outcome' => $outcome,
-            'message' => $message === null ? null : mb_substr($message, 0, self::MAX_MESSAGE_LENGTH),
-            'duration_ms' => (int) round((hrtime(true) - $startedAt) / 1_000_000),
-            'ran_at' => $now,
-        ]);
-
-        $retry = $outcome === RunOutcome::Failed && $scheduledAction->attempts < self::MAX_ATTEMPTS;
-
-        $scheduledAction->forceFill([
-            'status' => match (true) {
+        return DB::transaction(function () use ($scheduledAction, $outcome, $message, $startedAt, $now): ?AutomationRun {
+            $status = $this->leaveRunning(match (true) {
                 $outcome === RunOutcome::Succeeded => ScheduledActionStatus::Done,
-                $outcome === RunOutcome::Failed => $retry ? ScheduledActionStatus::Queued : ScheduledActionStatus::Failed,
-                default => ScheduledActionStatus::Skipped,
-            },
-            'finished_at' => $retry ? null : $now,
-        ])->save();
+                $outcome !== RunOutcome::Failed => ScheduledActionStatus::Skipped,
+                $scheduledAction->attempts < self::MAX_ATTEMPTS => ScheduledActionStatus::Queued,
+                default => ScheduledActionStatus::Failed,
+            }, $now);
 
-        return $run;
+            if ($status === null) {
+                return null;
+            }
+
+            $scheduledAction->status = $status;
+
+            return AutomationRun::query()->create([
+                'rule_id' => $scheduledAction->rule_id,
+                'scheduled_action_id' => $scheduledAction->id,
+                'step' => $scheduledAction->step,
+                'action' => $scheduledAction->action,
+                'subject_type' => $scheduledAction->subject_type,
+                'subject_id' => $scheduledAction->subject_id,
+                'outcome' => $outcome,
+                'message' => $message === null ? null : mb_substr($message, 0, self::MAX_MESSAGE_LENGTH),
+                'duration_ms' => (int) round((hrtime(true) - $startedAt) / 1_000_000),
+                'ran_at' => $now,
+            ]);
+        });
+    }
+
+    /**
+     * Moves the step out of `running` if this job still has it. A step that
+     * would wait for a retry is cancelled instead when that was asked for
+     * while it was running.
+     *
+     * @return ScheduledActionStatus|null The status the step got; null when another job has it now
+     */
+    private function leaveRunning(ScheduledActionStatus $status, CarbonImmutable $now): ?ScheduledActionStatus
+    {
+        $claimed = fn (): Builder => ScheduledAction::query()
+            ->whereKey($this->scheduledActionId)
+            ->where('status', ScheduledActionStatus::Running)
+            ->where('claim_token', $this->claimToken);
+
+        if ($status === ScheduledActionStatus::Queued) {
+            if ($claimed()->whereNull('cancel_requested_at')->update(['status' => $status]) === 1) {
+                return $status;
+            }
+
+            $status = ScheduledActionStatus::Cancelled;
+        }
+
+        return $claimed()->update(['status' => $status, 'finished_at' => $now]) === 1 ? $status : null;
     }
 
     private function subjectOf(ScheduledAction $scheduledAction): ?Model
@@ -244,6 +387,7 @@ class RunScheduledAction implements ShouldQueue
             'trigger' => $context['trigger'] ?? $scheduledAction->rule->trigger,
             'occurrence' => $context['occurrence'] ?? null,
             'occurred_at' => $context['occurred_at'] ?? null,
+            ...(isset($context['anchor']) ? ['anchor' => $context['anchor'], 'anchor_at' => $context['anchor_at'] ?? null] : []),
         ];
     }
 

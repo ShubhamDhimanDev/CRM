@@ -9,6 +9,7 @@ use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\VisibilityScope;
 use App\Modules\Platform\Models\Role;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\DatabaseTransactionRecord;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 use Spatie\Permission\PermissionRegistrar;
+use WeakMap;
 
 /**
  * The delegation limits every access Action applies (DES-0003 amendment
@@ -43,17 +45,42 @@ final class AccessRules
     ) {}
 
     /**
+     * The application transactions that hold the authorization lock, with
+     * whether that is the outermost application transaction. Weak keys: an
+     * entry goes away with its transaction.
+     *
+     * @var WeakMap<DatabaseTransactionRecord, bool>|null
+     */
+    private static ?WeakMap $locks = null;
+
+    /**
      * Takes the authorization lock (D8): the `owner` role row, locked for
-     * update, as the first statement of the access Action's transaction, so
-     * access changes happen one at a time. Re-entrant: a nested Action locks
-     * the row its transaction already holds.
+     * update, so access changes happen one at a time. Re-entrant: a nested
+     * Action inside a transaction that already holds the lock reuses it.
+     *
+     * Call it as the first statement of the outermost transaction: on MySQL
+     * a REPEATABLE READ snapshot taken by an earlier read would otherwise
+     * predate the lock, and later reads would be stale (REV-0006 R1).
+     * `actor()` refuses a user actor unless the outermost transaction took
+     * the lock. It does not detect a statement that ran before the lock in
+     * that transaction; keeping that order is the caller's job.
      *
      * @throws LogicException when called outside a transaction
      */
     public function lock(): void
     {
-        if (DB::transactionLevel() === 0) {
+        $transactions = $this->applicationTransactions();
+
+        if ($transactions === []) {
             throw new LogicException('The authorization lock is taken inside the access Action\'s transaction.');
+        }
+
+        self::$locks ??= new WeakMap;
+
+        foreach ($transactions as $transaction) {
+            if (isset(self::$locks[$transaction])) {
+                return;
+            }
         }
 
         DB::table($this->table('roles'))
@@ -61,6 +88,8 @@ final class AccessRules
             ->where('guard_name', $this->guard())
             ->lockForUpdate()
             ->value('id');
+
+        self::$locks[$transactions[count($transactions) - 1]] = count($transactions) === 1;
     }
 
     /**
@@ -83,6 +112,8 @@ final class AccessRules
 
             return null;
         }
+
+        $this->ensureOutermostTransactionHoldsLock();
 
         $fresh = User::query()->select(['id', 'deactivated_at'])->find($actor->id);
 
@@ -251,6 +282,83 @@ final class AccessRules
                 'permissions' => __('You can only grant permissions you hold yourself, at the same or a narrower scope. Not allowed: :permissions.', ['permissions' => implode(', ', $notAllowed)]),
             ]));
         }
+    }
+
+    /**
+     * The last-Owner guard (DES-0003 "Roles"): whether an active Owner other
+     * than the user remains. Locks the Owner role assignments and the
+     * Owners' rows after the authorization lock, so two concurrent requests
+     * cannot both pass. Call it inside the access Action's transaction.
+     */
+    public function hasAnotherActiveOwner(User $user): bool
+    {
+        $ownerRoleId = DB::table($this->table('roles'))
+            ->where('name', DefaultRole::Owner->value)
+            ->where('guard_name', $this->guard())
+            ->value('id');
+
+        if ($ownerRoleId === null) {
+            return false;
+        }
+
+        $ownerIds = DB::table($this->table('model_has_roles'))
+            ->where($this->permissionRegistrar->pivotRole, $ownerRoleId)
+            ->where('model_type', $user->getMorphClass())
+            ->lockForUpdate()
+            ->pluck((string) config('permission.column_names.model_morph_key'));
+
+        return User::query()
+            ->whereIn('id', $ownerIds)
+            ->whereKeyNot($user->id)
+            ->whereNull('deactivated_at')
+            ->lockForUpdate()
+            ->value('id') !== null;
+    }
+
+    /**
+     * Whether the user holds the Owner role, read from the database.
+     */
+    public function holdsOwnerRole(User $user): bool
+    {
+        return array_any(
+            $this->rolesOfUser($user->id),
+            fn (array $role): bool => $role['name'] === DefaultRole::Owner->value,
+        );
+    }
+
+    /**
+     * REV-0006 R1: a decision for a user actor needs the authorization lock
+     * taken in the outermost application transaction. An access Action nested
+     * in a transaction that did not take it could decide on a snapshot older
+     * than the lock. Statements that ran before `lock()` in the outermost
+     * transaction are not detected.
+     *
+     * @throws LogicException
+     */
+    private function ensureOutermostTransactionHoldsLock(): void
+    {
+        $outermost = $this->applicationTransactions()[0] ?? null;
+
+        if ($outermost === null || self::$locks === null || (self::$locks[$outermost] ?? false) !== true) {
+            throw new LogicException('An access Action run for a user must take the authorization lock in the outermost transaction (D8).');
+        }
+    }
+
+    /**
+     * The open transactions of the default connection that belong to the
+     * application, outermost first. A test's wrapping transaction
+     * (`RefreshDatabase`) is not one of them.
+     *
+     * @return list<DatabaseTransactionRecord>
+     */
+    private function applicationTransactions(): array
+    {
+        $connection = DB::connection()->getName();
+
+        return array_values(array_filter(
+            app('db.transactions')->callbackApplicableTransactions()->all(),
+            fn (DatabaseTransactionRecord $transaction): bool => $transaction->connection === $connection,
+        ));
     }
 
     /**

@@ -5,20 +5,24 @@ namespace Tests\Feature\Modules\Automation\Fixtures;
 use App\Models\User;
 use App\Modules\Automation\Contracts\Trigger;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A test trigger: fired by `EntryPosted`, about the user the event names.
+ * A test trigger: fired by `EntryPosted`, about the user the event names,
+ * with optional declared anchors whose times come from closures.
  */
 final class TestTrigger implements Trigger
 {
     /**
      * @param  class-string  $event
+     * @param  array<string, Closure(Model): ?CarbonImmutable>  $anchorTimes  Declared anchors and how to read their time
      */
     public function __construct(
         private readonly string $key = 'ledger.entry_posted',
         private readonly string $module = 'ledger',
         private readonly string $event = EntryPosted::class,
+        private readonly array $anchorTimes = [],
     ) {}
 
     public function key(): string
@@ -43,11 +47,11 @@ final class TestTrigger implements Trigger
 
     public function anchors(): array
     {
-        return [];
+        return array_keys($this->anchorTimes);
     }
 
     public function anchorTime(Model $subject, string $anchor): ?CarbonImmutable
     {
-        return null;
+        return isset($this->anchorTimes[$anchor]) ? ($this->anchorTimes[$anchor])($subject) : null;
     }
 }

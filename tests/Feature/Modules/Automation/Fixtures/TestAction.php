@@ -27,11 +27,13 @@ final class TestAction implements Action
 
     /**
      * @param  (Closure(Model, array<string, mixed>): void)|null  $effect
+     * @param  list<string>  $subjectTypes
      */
     public function __construct(
         private readonly string $key = 'ledger.record_entry',
         private readonly string $module = 'ledger',
         private readonly ?Closure $effect = null,
+        private readonly array $subjectTypes = ['platform.user'],
     ) {}
 
     /**
@@ -60,7 +62,7 @@ final class TestAction implements Action
 
     public function subjectTypes(): array
     {
-        return ['platform.user'];
+        return $this->subjectTypes;
     }
 
     public function paramRules(): array

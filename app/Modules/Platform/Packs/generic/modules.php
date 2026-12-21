@@ -1,0 +1,14 @@
+<?php
+
+/**
+ * Every optional module switched on (DES-0001 "Modules"). A module that is
+ * not built yet is seeded by the upgrade that ships it.
+ */
+return [
+    ['key' => 'catalogue', 'enabled' => true],
+    ['key' => 'quotes', 'enabled' => true],
+    ['key' => 'billing', 'enabled' => true],
+    ['key' => 'payments', 'enabled' => true],
+    ['key' => 'scheduling', 'enabled' => true],
+    ['key' => 'reporting', 'enabled' => true],
+];

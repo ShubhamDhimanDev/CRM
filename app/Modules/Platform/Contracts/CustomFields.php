@@ -60,6 +60,18 @@ interface CustomFields
     public function valuesFor(Model $record): array;
 
     /**
+     * The record's values of the fields flagged "show on documents", for
+     * quote and invoice PDFs (DES-0005, REQ-0001 #44): active fields only,
+     * in layout order, each formatted for display with the install's
+     * regional settings by its type (`CustomFieldType::format()`). Fields
+     * without a value are left out, and a record type not registered with
+     * `onDocuments` returns none.
+     *
+     * @return list<array{key: string, label: string, value: string}>
+     */
+    public function documentValues(Model $record): array;
+
+    /**
      * Forgets the cached and memoised definitions; the definition Actions
      * call it after commit.
      */

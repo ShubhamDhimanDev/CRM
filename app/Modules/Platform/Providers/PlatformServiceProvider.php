@@ -3,7 +3,9 @@
 namespace App\Modules\Platform\Providers;
 
 use App\Models\User;
+use App\Modules\Platform\Console\Commands\InstallCommand;
 use App\Modules\Platform\Console\Commands\SyncPermissionsCommand;
+use App\Modules\Platform\Console\Commands\UpgradeCommand;
 use App\Modules\Platform\Contracts\CustomFields;
 use App\Modules\Platform\Contracts\CustomFieldTypeRegistry;
 use App\Modules\Platform\Contracts\CustomFieldTypes\BooleanType;
@@ -15,11 +17,14 @@ use App\Modules\Platform\Contracts\CustomFieldTypes\TextType;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\MoneyValueRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
+use App\Modules\Platform\Contracts\PackRegistry;
+use App\Modules\Platform\Contracts\PackSectionRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
 use App\Modules\Platform\Contracts\RecordTypeRegistry;
 use App\Modules\Platform\Contracts\RecordVisibility;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Contracts\SettingsSectionRegistry;
+use App\Modules\Platform\Contracts\UpgradeStepRegistry;
 use App\Modules\Platform\Data\BrandTheme;
 use App\Modules\Platform\Data\Currency;
 use App\Modules\Platform\Data\NavigationItem;
@@ -31,6 +36,10 @@ use App\Modules\Platform\Data\Settings\PaymentTermsSettings;
 use App\Modules\Platform\Data\Settings\RegionalSettings;
 use App\Modules\Platform\Data\Settings\TaxSettings;
 use App\Modules\Platform\Data\SettingsSection;
+use App\Modules\Platform\Database\PackSeeders\CustomFieldsSeeder;
+use App\Modules\Platform\Database\PackSeeders\ModulesSeeder;
+use App\Modules\Platform\Database\PackSeeders\RolesSeeder;
+use App\Modules\Platform\Database\PackSeeders\SettingsSeeder;
 use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DateFormat;
 use App\Modules\Platform\Enums\DefaultRole;
@@ -41,12 +50,16 @@ use App\Modules\Platform\Enums\TimeFormat;
 use App\Modules\Platform\Http\Middleware\ApplyBrandConfig;
 use App\Modules\Platform\Http\Middleware\CaptureRequestContext;
 use App\Modules\Platform\Http\Middleware\EnsureModuleEnabled;
+use App\Modules\Platform\Http\Middleware\EnsureUserIsActive;
+use App\Modules\Platform\Http\Middleware\ShareAdminNavigation;
 use App\Modules\Platform\Models\CustomField;
 use App\Modules\Platform\Models\CustomFieldMultiValue;
 use App\Modules\Platform\Models\CustomFieldValue;
+use App\Modules\Platform\Models\Invitation;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
 use App\Modules\Platform\Models\Setting;
+use App\Modules\Platform\Models\Tag;
 use App\Modules\Platform\Models\Team;
 use App\Modules\Platform\PlatformModule;
 use App\Modules\Platform\Policies\PermissionGate;
@@ -55,13 +68,16 @@ use App\Modules\Platform\Queries\RecordVisibilityResolver;
 use App\Modules\Platform\Queries\SettingsReader;
 use App\Modules\Platform\Queries\TeamTree;
 use DateTimeZone;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Foundation\Http\Kernel;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -79,6 +95,7 @@ class PlatformServiceProvider extends ServiceProvider
         $this->registerVisibility();
         $this->app->singleton(SettingsSectionRegistry::class);
         $this->registerCustomFields();
+        $this->registerInstall();
     }
 
     /**
@@ -95,6 +112,7 @@ class PlatformServiceProvider extends ServiceProvider
         $this->callAfterResolving(HttpKernel::class, function (HttpKernel $kernel): void {
             if ($kernel instanceof Kernel) {
                 $kernel->appendMiddlewareToGroup('web', CaptureRequestContext::class);
+                $kernel->appendMiddlewareToGroup('web', EnsureUserIsActive::class);
                 $kernel->prependMiddlewareToGroup('web', ApplyBrandConfig::class);
             }
         });
@@ -106,6 +124,7 @@ class PlatformServiceProvider extends ServiceProvider
         $this->bootAuthorization();
         $this->bootModules();
         $this->bootCustomFields();
+        $this->bootInstall();
 
         if ($this->app->runningInConsole()) {
             $this->registerDevProcesses();
@@ -114,6 +133,42 @@ class PlatformServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('queue:prune-failed --hours=720')->daily()->onOneServer();
         });
+    }
+
+    /**
+     * Install, upgrade and packs (DES-0006, TASK-0027): the pack folders, the
+     * section seeders and the upgrade steps live per process.
+     */
+    private function registerInstall(): void
+    {
+        $this->app->singleton(PackRegistry::class);
+        $this->app->singleton(PackSectionRegistry::class);
+        $this->app->singleton(UpgradeStepRegistry::class);
+    }
+
+    /**
+     * Platform's pack sections (DES-0006 "Sections, owners and when they are
+     * built") and the settings groups packs may set; other modules register
+     * theirs the same way when they are built. Plus the install and upgrade
+     * commands.
+     */
+    private function bootInstall(): void
+    {
+        $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
+            $sections->register(RolesSeeder::class, ModulesSeeder::class, SettingsSeeder::class, CustomFieldsSeeder::class);
+            $sections->registerSettingsGroups(
+                BrandSettings::class,
+                BusinessSettings::class,
+                RegionalSettings::class,
+                EmailSettings::class,
+                TaxSettings::class,
+                PaymentTermsSettings::class,
+            );
+        });
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([InstallCommand::class, UpgradeCommand::class]);
+        }
     }
 
     /**
@@ -144,7 +199,7 @@ class PlatformServiceProvider extends ServiceProvider
     }
 
     /**
-     * The custom field models' morph aliases (DES-0003 A9) and the six core
+     * The custom field and tag models' morph aliases (DES-0003 A9) and the six core
      * field types (DES-0005 C6); packs and extensions add types the same way.
      */
     private function bootCustomFields(): void
@@ -153,6 +208,7 @@ class PlatformServiceProvider extends ServiceProvider
             'platform.custom_field' => CustomField::class,
             'platform.custom_field_value' => CustomFieldValue::class,
             'platform.custom_field_multi_value' => CustomFieldMultiValue::class,
+            'platform.tag' => Tag::class,
         ]);
 
         $this->callAfterResolving(CustomFieldTypeRegistry::class, function (CustomFieldTypeRegistry $types): void {
@@ -173,9 +229,10 @@ class PlatformServiceProvider extends ServiceProvider
 
     /**
      * Roles and permissions (DES-0003, TASK-0017): the enforced morph map with
-     * the aliases of the users, roles and permissions (A9), Platform's
-     * permission declarations, the one `Gate::before` rule (A1) and the sync
-     * command. `enforceMorphMap` merges, so other aliases registered by any
+     * the aliases of the users, roles, permissions, teams and invitations
+     * (A9), Platform's permission declarations, the `invitations` rate
+     * limiter of the acceptance page (TASK-0020), the one `Gate::before`
+     * rule (A1) and the sync command. `enforceMorphMap` merges, so other aliases registered by any
      * provider are kept.
      */
     private function bootAuthorization(): void
@@ -185,11 +242,14 @@ class PlatformServiceProvider extends ServiceProvider
             'platform.role' => Role::class,
             'platform.permission' => Permission::class,
             'platform.team' => Team::class,
+            'platform.invitation' => Invitation::class,
         ]);
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
             $permissions->register(...$this->platformPermissions());
         });
+
+        RateLimiter::for('invitations', fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
 
         Gate::before(fn (User $user, string $ability, array $arguments = []): ?bool => $this->app->make(PermissionGate::class)->before($user, $ability, $arguments));
 
@@ -222,6 +282,7 @@ class PlatformServiceProvider extends ServiceProvider
         });
 
         $this->app->make(Router::class)->aliasMiddleware(EnsureModuleEnabled::ALIAS, EnsureModuleEnabled::class);
+        $this->app->make(Router::class)->aliasMiddleware(ShareAdminNavigation::ALIAS, ShareAdminNavigation::class);
     }
 
     /**

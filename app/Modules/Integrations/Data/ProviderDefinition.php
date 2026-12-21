@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Modules\Integrations\Data;
+
+use App\Modules\Integrations\Contracts\ConnectionChecker;
+use App\Modules\Integrations\Enums\AuthType;
+
+/**
+ * One provider the install can connect to (DES-0004 "Contracts and
+ * adapters", provider registry row), registered with
+ * `Contracts\ProviderRegistry`.
+ *
+ * `capabilities` maps each consumer contract the provider serves to the
+ * adapter class implementing it, for example
+ * `PaymentGateway::class => StripePaymentGateway::class`; the registry tags
+ * each adapter with its contract, so consumers resolve
+ * `app()->tagged(PaymentGateway::class)` without importing Integrations
+ * (DES-0004 I1). The webhook handler class is added with the webhook
+ * pipeline (TASK-0032).
+ */
+final readonly class ProviderDefinition
+{
+    /**
+     * @param  string  $key  snake_case, at most 50 characters, for example `stripe`
+     * @param  string  $label  Shown to administrators, for example "Stripe"
+     * @param  string  $description  One sentence on what the connection is used for
+     * @param  AuthType  $authType  How it is connected
+     * @param  bool  $perUser  Whether each user connects their own account (a mailbox) rather than one install-wide connection
+     * @param  list<ProviderField>  $fields  What the administrator enters in the connect form
+     * @param  array<class-string, class-string>  $capabilities  Consumer contract => adapter class
+     * @param  string|null  $module  The consumer module the adapters serve; they are unavailable while it is disabled (DES-0004 I6)
+     * @param  class-string<ConnectionChecker>|null  $checker  Runs the cheap health check; null when the provider has none
+     */
+    public function __construct(
+        public string $key,
+        public string $label,
+        public string $description,
+        public AuthType $authType = AuthType::ApiKey,
+        public bool $perUser = false,
+        public array $fields = [],
+        public array $capabilities = [],
+        public ?string $module = null,
+        public ?string $checker = null,
+    ) {}
+
+    /**
+     * Whether an administrator connects it with the connect form (keys or
+     * settings, install-wide). OAuth and per-user providers connect through
+     * their own flow (DES-0004 "OAuth flow").
+     */
+    public function connectsWithForm(): bool
+    {
+        return $this->authType !== AuthType::OAuth && ! $this->perUser;
+    }
+
+    public function field(string $key): ?ProviderField
+    {
+        foreach ($this->fields as $field) {
+            if ($field->key === $key) {
+                return $field;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The fields stored encrypted in `credentials`.
+     *
+     * @return list<ProviderField>
+     */
+    public function secretFields(): array
+    {
+        return array_values(array_filter($this->fields, fn (ProviderField $field): bool => $field->secret));
+    }
+
+    /**
+     * The fields stored in plain `settings`.
+     *
+     * @return list<ProviderField>
+     */
+    public function settingFields(): array
+    {
+        return array_values(array_filter($this->fields, fn (ProviderField $field): bool => ! $field->secret));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function secretKeys(): array
+    {
+        return array_map(fn (ProviderField $field): string => $field->key, $this->secretFields());
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function settingKeys(): array
+    {
+        return array_map(fn (ProviderField $field): string => $field->key, $this->settingFields());
+    }
+
+    /**
+     * The provider's own setting values from the given input: unknown keys
+     * and blank values are left out.
+     *
+     * @param  array<array-key, mixed>  $input
+     * @return array<string, string>
+     */
+    public function settingValues(array $input): array
+    {
+        $values = [];
+
+        foreach ($this->settingKeys() as $key) {
+            $value = $input[$key] ?? null;
+
+            if (is_string($value) && $value !== '') {
+                $values[$key] = $value;
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Validation rules for the `settings` and `credentials` of the connect
+     * form (`$creating`) or the edit form. On edit a blank secret keeps the
+     * stored value, so secrets are never required there.
+     *
+     * @return array<string, list<string>>
+     */
+    public function rules(bool $creating): array
+    {
+        $rules = [
+            'settings' => ['nullable', 'array'],
+            'credentials' => ['nullable', 'array'],
+        ];
+
+        foreach ($this->fields as $field) {
+            $required = $field->required && ($creating || ! $field->secret);
+            $rules[($field->secret ? 'credentials.' : 'settings.').$field->key] = [
+                $required ? 'required' : 'nullable',
+                'string',
+                'max:'.ProviderField::MAX_LENGTH,
+            ];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Field labels for validation messages, keyed like the rules.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        $attributes = [];
+
+        foreach ($this->fields as $field) {
+            $attributes[($field->secret ? 'credentials.' : 'settings.').$field->key] = mb_strtolower($field->label);
+        }
+
+        return $attributes;
+    }
+
+    /**
+     * The provider for the frontend; carries no connection data.
+     *
+     * @return array{key: string, label: string, description: string, authType: string, perUser: bool, connectsWithForm: bool, fields: list<array{key: string, label: string, secret: bool, required: bool, help: string|null}>}
+     */
+    public function toArray(): array
+    {
+        return [
+            'key' => $this->key,
+            'label' => $this->label,
+            'description' => $this->description,
+            'authType' => $this->authType->value,
+            'perUser' => $this->perUser,
+            'connectsWithForm' => $this->connectsWithForm(),
+            'fields' => array_map(fn (ProviderField $field): array => $field->toArray(), $this->fields),
+        ];
+    }
+}

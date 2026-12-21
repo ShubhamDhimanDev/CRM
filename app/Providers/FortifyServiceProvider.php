@@ -2,17 +2,20 @@
 
 namespace App\Providers;
 
-use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Passkeys\Passkeys;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -30,6 +33,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureActions();
+        $this->configureAuthentication();
         $this->configureViews();
         $this->configureRateLimiting();
     }
@@ -40,7 +44,38 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureActions(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
-        Fortify::createUsersUsing(CreateNewUser::class);
+    }
+
+    /**
+     * Deactivated users cannot sign in (DES-0003 "Users and invitations",
+     * TASK-0020), with a password (and so a 2FA challenge) or a passkey.
+     * People join by invitation only: registration is off in
+     * `config/fortify.php`. Sessions already open are ended by Platform's
+     * `EnsureUserIsActive` middleware.
+     */
+    private function configureAuthentication(): void
+    {
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $provider = Auth::createUserProvider((string) config('auth.guards.web.provider'));
+            $credentials = ['password' => (string) $request->input('password')];
+            $user = $provider?->retrieveByCredentials([Fortify::username() => (string) $request->input(Fortify::username())]);
+
+            if (! $user instanceof User || ! $provider->validateCredentials($user, $credentials)) {
+                return null;
+            }
+
+            $provider->rehashPasswordIfRequired($user, $credentials);
+
+            if ($user->deactivated_at !== null) {
+                throw ValidationException::withMessages([
+                    Fortify::username() => __('Your account is deactivated.'),
+                ]);
+            }
+
+            return $user;
+        });
+
+        Passkeys::authorizeLoginUsing(fn (Request $request, object $user): bool => $user instanceof User && $user->deactivated_at === null);
     }
 
     /**
@@ -65,10 +100,6 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/verify-email', [
             'status' => $request->session()->get('status'),
-        ]));
-
-        Fortify::registerView(fn () => Inertia::render('auth/register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));

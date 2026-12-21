@@ -2,14 +2,14 @@
 id: TASK-0040
 title: Set up the single shared staging environment
 type: task
-status: backlog
+status: todo
 owner: devops-engineer
 priority: high
 plan: PLAN-0001
 plan_rows: [34]
 depends_on: [TASK-0027, TASK-0039]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-21
 related: [REQ-0001, ADR-0002, ADR-0004, ADR-0007]
 tags: [m0, devops, staging]
 ---
@@ -47,6 +47,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-21 - main session - unblocked: all dependencies `done`; moved to `todo`.
 
 ## Outcome
 

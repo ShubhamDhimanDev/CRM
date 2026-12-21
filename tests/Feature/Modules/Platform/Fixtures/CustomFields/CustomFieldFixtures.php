@@ -34,6 +34,8 @@ final class CustomFieldFixtures
                 $table->timestamps();
 
                 if ($softDeletes) {
+                    $table->foreignId('owner_id')->nullable();
+                    $table->foreignId('team_id')->nullable();
                     $table->softDeletes();
                 }
             });
@@ -47,7 +49,7 @@ final class CustomFieldFixtures
         ]);
 
         app(RecordTypeRegistry::class)->register(
-            new RecordType(ServiceJob::ALIAS, 'Service job', 'Service jobs', ServiceJob::class, customFields: true, tags: true),
+            new RecordType(ServiceJob::ALIAS, 'Service job', 'Service jobs', ServiceJob::class, customFields: true, tags: true, onDocuments: true),
             new RecordType(Site::ALIAS, 'Site', 'Sites', Site::class, customFields: true),
             new RecordType(self::NOTE_ALIAS, 'Note', 'Notes', Site::class),
         );

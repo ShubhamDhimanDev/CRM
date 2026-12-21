@@ -2,14 +2,14 @@
 id: TASK-0030
 title: Build the custom field admin, field components and tag input
 type: task
-status: backlog
+status: todo
 owner: frontend-developer
 priority: medium
 plan: PLAN-0001
 plan_rows: [26]
 depends_on: [TASK-0021, TASK-0029]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-21
 related: [REQ-0001, ADR-0006]
 tags: [m0, custom-fields, tags, ui]
 ---
@@ -47,6 +47,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-21 - main session - unblocked: all dependencies `done`; moved to `todo`.
 
 ## Outcome
 

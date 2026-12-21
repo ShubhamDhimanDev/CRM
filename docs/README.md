@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-21_
 
 - **Phase:** M0 (foundations) build. The Platform module skeleton and the
   module architecture tests are done; no CRM features have been built yet.
@@ -122,21 +122,37 @@ _Last updated: 2026-12-17_
   WITH FOLLOW-UPS; every major finding fixed. Designs amended 2026-12-17
   (DES-0001/0003/0005/0008); the user decided that `platform.user.update`
   governs a user's teams.
-- **Before M1:** fix REV-0007 findings 1, 2 and 5; build the
-  `automation.rule_failed` alert (DES-0008 amendment); TASK-0034 must land
-  before any release (notification pages).
-- **Ready to start (`todo`):** TASK-0020, 0023, 0026, 0027, 0029, 0031, 0034,
-  0035, 0038, 0042.
+- **Done (2026-12-21):** TASK-0020 (invitation-only users, deactivation; no
+  public sign-up; [REV-0014](reviews/REV-0014-task-0020-invitation-only-users.md)),
+  TASK-0027 (`crm:install`, `crm:upgrade`, pack loader, three packs;
+  [REV-0015](reviews/REV-0015-task-0027-install-upgrade-packs.md)), TASK-0029
+  (custom field filters and sorting, document fields, tags;
+  [REV-0016](reviews/REV-0016-task-0029-custom-field-filters-tags.md)),
+  TASK-0031 (Integrations module, encrypted credentials, connections page;
+  [REV-0017](reviews/REV-0017-task-0031-integration-connections.md)) and
+  TASK-0038 (timed automation, `Clock`, recurring triggers, rule-failed alert;
+  [REV-0018](reviews/REV-0018-task-0038-automation-timed-actions.md)). All GO
+  WITH FOLLOW-UPS; every major finding fixed.
+- **First user:** created with `php artisan crm:install`, also on a developer
+  machine.
+- **In review:** TASK-0025 (invitation acceptance page), built 2026-12-21.
+- **Before M1:** fix REV-0007 findings 1, 2 and 5 and REV-0009 finding 7;
+  TASK-0034 must land before any release (notification pages).
+- **Ready to start (`todo`):** TASK-0023, 0024, 0026, 0030, 0032, 0034,
+  0035, 0040, 0042.
+- **User decisions pending:** Integrations core or optional; overdue
+  automation steps all or latest only; a role required on every invitation;
+  invited teams limited to the inviter's own.
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in
   settings: deal won, draft), PayPal needed, 2FA per role, SOW changes C1-C6.
 - **Server extensions:** `composer.json` requires `ext-bcmath` and `ext-intl`
   (approved 2026-12-11); every install server needs both.
-- **Next step:** continue M0 with the ten `todo` tasks; fix REV-0007
-  findings 1, 2 and 5 before M1; widen the audit secret-name list
-  (REV-0004 finding 3) before the first integration; `project-manager` turns REV-0001 to REV-0003
-  follow-ups into tasks; `software-architect` decides the rule-4
-  shared-kernel list and module seeding.
+- **Next step:** review TASK-0025, then continue M0 with TASK-0024 and the other
+  `todo` tasks; widen the audit secret-name list (REV-0004 finding 3) before the
+  first integration; `project-manager` turns the review follow-ups into
+  tasks; `software-architect` updates the designs (see the
+  [2026-12-21 log](progress/2026-12-21-m0-backend-batch.md)).
 
 ## Sections
 

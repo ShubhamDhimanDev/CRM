@@ -5,11 +5,13 @@ namespace App\Modules\Automation\Actions;
 use App\Models\User;
 use App\Modules\Automation\Contracts\AutomationRegistry;
 use App\Modules\Automation\Data\RuleData;
-use App\Modules\Automation\Enums\ScheduledActionStatus;
+use App\Modules\Automation\Data\StepOffset;
+use App\Modules\Automation\Enums\OffsetDirection;
+use App\Modules\Automation\Enums\OffsetUnit;
 use App\Modules\Automation\Models\AutomationRule;
 use App\Modules\Automation\Models\ScheduledAction;
+use App\Modules\Automation\Queries\OffsetSettings;
 use App\Modules\Platform\Contracts\ModuleRegistry;
-use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -24,14 +26,17 @@ use Illuminate\Validation\ValidationException;
  * The rule is validated against the registry: its trigger, conditions and
  * actions must be registered and each condition's and step's parameters
  * must pass that entry's `paramRules()`; only declared parameters are
- * stored. The key's module part must be a registered module. Timed steps
- * (an `offset`) are refused until TASK-0038 adds them.
+ * stored. The key's module part must be a registered module. A timed step
+ * has an `offset` (`Data\StepOffset`): a whole number up to its unit's
+ * limit or a reference to a whole-number setting, a unit, a direction, an anchor the trigger declares
+ * (or `trigger`), and for days and weeks an optional local time `at`; for
+ * days optionally `business_days`.
  *
  * The change is audited by the model (`automation.rule.created`,
  * `automation.rule.updated`, actor resolved by `RecordAudit`) and refreshes
  * the cached active rules after commit. Switching a rule off cancels its
- * pending steps; steps already queued are skipped when they run. The caller
- * authorises `automation.rule.update`.
+ * unfinished steps for good (`ScheduledAction::cancel()`), also those
+ * waiting for a retry. The caller authorises `automation.rule.update`.
  */
 class SaveAutomationRule
 {
@@ -43,6 +48,7 @@ class SaveAutomationRule
     public function __construct(
         private readonly AutomationRegistry $registry,
         private readonly ModuleRegistry $modules,
+        private readonly OffsetSettings $offsetSettings,
     ) {}
 
     /**
@@ -55,7 +61,7 @@ class SaveAutomationRule
         $input = $data->toArray();
 
         $validated = Validator::make($input, $this->rules($input), [
-            'steps.*.offset.prohibited' => __('Timed steps are not available yet.'),
+            'steps.*.offset.direction.in' => __('A step can only run before a time the trigger declares, such as the start of a booking, not before the trigger itself.'),
         ])->validate();
 
         return DB::transaction(function () use ($actor, $validated): AutomationRule {
@@ -79,10 +85,7 @@ class SaveAutomationRule
             }
 
             if ($wasActive && ! $rule->is_active) {
-                ScheduledAction::query()
-                    ->where('rule_id', $rule->id)
-                    ->where('status', ScheduledActionStatus::Pending)
-                    ->update(['status' => ScheduledActionStatus::Cancelled, 'finished_at' => CarbonImmutable::now('UTC')]);
+                ScheduledAction::cancel(ScheduledAction::query()->where('rule_id', $rule->id));
             }
 
             return $rule;
@@ -99,7 +102,7 @@ class SaveAutomationRule
             'key' => ['required', 'string', 'max:64', 'regex:'.AutomationRegistry::KEY_PATTERN, $this->installedModuleRule()],
             'name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:255'],
-            'trigger' => ['required', 'string', Rule::in(array_keys($this->registry->triggers()))],
+            'trigger' => ['required', 'string', Rule::in([...array_keys($this->registry->triggers()), ...array_keys($this->registry->recurringTriggers())])],
             'conditions' => ['present', 'array', 'list'],
             'conditions.*' => ['array', 'required_array_keys:condition'],
             'conditions.*.condition' => ['required', 'string', Rule::in(array_keys($this->registry->conditions()))],
@@ -109,7 +112,7 @@ class SaveAutomationRule
             'steps.*.key' => ['required', 'string', 'max:64', 'regex:'.self::STEP_KEY_PATTERN, 'distinct'],
             'steps.*.action' => ['required', 'string', Rule::in(array_keys($this->registry->actions()))],
             'steps.*.params' => ['sometimes', 'array'],
-            'steps.*.offset' => ['prohibited'],
+            'steps.*.offset' => ['sometimes', 'array'],
             'is_active' => ['required', 'boolean'],
         ];
 
@@ -127,9 +130,74 @@ class SaveAutomationRule
             foreach ($entry?->paramRules() ?? [] as $param => $paramRules) {
                 $rules["steps.{$index}.params.{$param}"] = $paramRules;
             }
+
+            if (is_array($step['offset'] ?? null)) {
+                $rules = [...$rules, ...$this->offsetRules($index, $step['offset'], $input['trigger'] ?? null)];
+            }
         }
 
         return $rules;
+    }
+
+    /**
+     * The rules of one step's offset (DES-0008 "Offsets, timezone and business days").
+     *
+     * @param  array<array-key, mixed>  $offset
+     * @return array<string, mixed>
+     */
+    private function offsetRules(int $index, array $offset, mixed $trigger): array
+    {
+        $prefix = "steps.{$index}.offset";
+        $unit = OffsetUnit::tryFrom(is_string($offset['unit'] ?? null) ? $offset['unit'] : '');
+        $onTrigger = ($offset['anchor'] ?? StepOffset::TRIGGER_ANCHOR) === StepOffset::TRIGGER_ANCHOR;
+
+        return [
+            "{$prefix}.value" => ['required', $this->offsetValueRule($unit)],
+            "{$prefix}.unit" => ['required', Rule::enum(OffsetUnit::class)],
+            "{$prefix}.direction" => [
+                'required',
+                Rule::enum(OffsetDirection::class),
+                ...($onTrigger ? [Rule::in([OffsetDirection::After->value])] : []),
+            ],
+            "{$prefix}.anchor" => ['sometimes', 'string', Rule::in(is_string($trigger) ? $this->registry->anchorsOf($trigger) : [StepOffset::TRIGGER_ANCHOR])],
+            "{$prefix}.at" => $unit?->isCalendar() === true
+                ? ['sometimes', 'nullable', 'string', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/']
+                : ['prohibited'],
+            "{$prefix}.business_days" => $unit === OffsetUnit::Days
+                ? ['sometimes', 'boolean:strict']
+                : ['sometimes', 'boolean:strict', 'declined'],
+        ];
+    }
+
+    /**
+     * An offset value is a whole number from 0 to the unit's limit, or
+     * `{"setting": "<group key>.<field>"}` naming a registered setting that
+     * holds a whole number (N7); its value is checked against the limit when
+     * a step is planned. An unknown unit is refused by the unit's own rule.
+     */
+    private function offsetValueRule(?OffsetUnit $unit): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($unit): void {
+            if (is_int($value)) {
+                $max = ($unit ?? OffsetUnit::Minutes)->maxValue();
+
+                if ($value < 0 || $value > $max) {
+                    $fail(__('The offset must be between 0 and :max.', ['max' => (string) $max]));
+                }
+
+                return;
+            }
+
+            if (is_array($value) && array_keys($value) === ['setting'] && is_string($value['setting'])) {
+                if (! $this->offsetSettings->isWholeNumber($value['setting'])) {
+                    $fail(__('The offset refers to ":setting", which is not a setting that holds a whole number.', ['setting' => $value['setting']]));
+                }
+
+                return;
+            }
+
+            $fail(__('The offset must be a whole number or a setting reference.'));
+        };
     }
 
     /**
@@ -160,16 +228,26 @@ class SaveAutomationRule
     }
 
     /**
-     * @param  list<array{key: string, action: string, params?: array<string, mixed>}>  $steps
-     * @return list<array{key: string, action: string, params: array<string, mixed>}>
+     * Steps with their declared parameters, and the normalised offset of timed steps.
+     *
+     * @param  list<array{key: string, action: string, params?: array<string, mixed>, offset?: array<string, mixed>}>  $steps
+     * @return list<array{key: string, action: string, params: array<string, mixed>, offset?: array<string, mixed>}>
      */
     private function stepsOf(array $steps): array
     {
-        return array_map(fn (array $step): array => [
-            'key' => $step['key'],
-            'action' => $step['action'],
-            'params' => $this->declaredParams($step['params'] ?? [], $this->registry->action($step['action'])?->paramRules() ?? []),
-        ], $steps);
+        return array_map(function (array $step): array {
+            $stored = [
+                'key' => $step['key'],
+                'action' => $step['action'],
+                'params' => $this->declaredParams($step['params'] ?? [], $this->registry->action($step['action'])?->paramRules() ?? []),
+            ];
+
+            if (isset($step['offset'])) {
+                $stored['offset'] = StepOffset::fromArray($step['offset'])->toArray();
+            }
+
+            return $stored;
+        }, $steps);
     }
 
     /**

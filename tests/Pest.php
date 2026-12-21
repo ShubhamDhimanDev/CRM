@@ -11,9 +11,12 @@ use App\Modules\Platform\Models\AuditLog;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
 use App\Modules\Platform\Models\Team;
+use App\Modules\Platform\Notifications\InvitationNotification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Tests\Feature\Modules\Platform\Fixtures\Directory\DirectoryModule;
 use Tests\Feature\Modules\Platform\Fixtures\Insights\InsightsModule;
 use Tests\Feature\Modules\Platform\Fixtures\Invoicing\InvoicingModule;
@@ -172,6 +175,40 @@ function accessState(): array
         'primary_teams' => User::query()->orderBy('id')->pluck('primary_team_id', 'id')->all(),
         'audit_rows' => AuditLog::query()->count(),
     ];
+}
+
+/**
+ * `accessState()` plus every invitation and user row, to prove a refused
+ * invitation or user change wrote nothing (TASK-0020).
+ *
+ * @return array{access: array<string, mixed>, invitations: list<array<string, mixed>>, users: list<array<string, mixed>>}
+ */
+function userAdminState(): array
+{
+    $rows = fn (string $table): array => DB::table($table)->orderBy('id')->get()->map(fn (object $row): array => (array) $row)->values()->all();
+
+    return [
+        'access' => accessState(),
+        'invitations' => $rows('invitations'),
+        'users' => $rows('users'),
+    ];
+}
+
+/**
+ * The plain token of the last invitation email sent to the address
+ * (TASK-0020). The Notification facade must be faked.
+ */
+function invitationTokenSentTo(string $email): string
+{
+    $sent = Notification::sent(
+        new AnonymousNotifiable,
+        InvitationNotification::class,
+        fn (InvitationNotification $notification, array $channels, AnonymousNotifiable $notifiable): bool => ($notifiable->routes['mail'] ?? null) === $email,
+    );
+
+    expect($sent)->not->toBeEmpty();
+
+    return $sent->last()->token;
 }
 
 /**

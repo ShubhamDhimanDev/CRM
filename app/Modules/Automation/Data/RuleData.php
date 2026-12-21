@@ -14,7 +14,7 @@ final readonly class RuleData
      * @param  string  $name  Shown to administrators
      * @param  string  $trigger  A registered trigger key
      * @param  list<array{condition: string, params?: array<string, mixed>}>  $conditions  All must pass
-     * @param  list<array{key: string, action: string, params?: array<string, mixed>}>  $steps  Step keys are slugs unique within the rule
+     * @param  list<array{key: string, action: string, params?: array<string, mixed>, offset?: array<string, mixed>}>  $steps  Step keys are slugs unique within the rule; a timed step has an `offset` (`StepOffset`)
      * @param  bool  $isActive  Switching a rule off cancels its pending steps
      * @param  string|null  $description  One sentence for administrators
      */

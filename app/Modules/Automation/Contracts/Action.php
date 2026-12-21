@@ -45,7 +45,7 @@ interface Action
      * example "the booking is still scheduled"; false skips the step.
      *
      * @param  array<string, mixed>  $params  The validated parameters stored on the step
-     * @param  array<string, mixed>  $context  The trigger data: `trigger`, `occurrence`, `occurred_at`
+     * @param  array<string, mixed>  $context  The trigger data: `trigger`, `occurrence`, `occurred_at`; for a step relative to a declared anchor also `anchor` and `anchor_at` (the anchor time when the step was planned, to compare with the subject's current time)
      */
     public function guard(Model $subject, array $params, array $context): bool;
 

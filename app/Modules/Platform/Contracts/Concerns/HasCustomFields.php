@@ -6,9 +6,12 @@ use App\Models\User;
 use App\Modules\Platform\Actions\SaveCustomFieldValues;
 use App\Modules\Platform\Contracts\CustomFields;
 use App\Modules\Platform\Enums\CustomFieldStorage;
+use App\Modules\Platform\Enums\FilterOperator;
 use App\Modules\Platform\Models\CustomField;
 use App\Modules\Platform\Models\CustomFieldMultiValue;
 use App\Modules\Platform\Models\CustomFieldValue;
+use App\Modules\Platform\Queries\CustomFieldQuery;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,7 +30,9 @@ use InvalidArgumentException;
  * fields of this record's entity.
  *
  * Deleting the record purges its values; a soft delete keeps them, so a
- * restored record gets them back.
+ * restored record gets them back. Lists filter and sort by custom fields
+ * with the `whereCustomField()` and `orderByCustomField()` scopes
+ * (`Queries\CustomFieldQuery`).
  *
  * @mixin Model
  */
@@ -111,6 +116,34 @@ trait HasCustomFields
     public function saveCustomFields(array $values, ?User $actor = null): void
     {
         app(SaveCustomFieldValues::class)->handle($this, $values, $actor);
+    }
+
+    /**
+     * Only records whose custom field matches (`Queries\CustomFieldQuery::filter()`).
+     *
+     * @param  Builder<self>  $query
+     *
+     * @throws InvalidArgumentException when the field is unknown or archived, or the operator or value does not fit its type
+     */
+    #[Scope]
+    protected function whereCustomField(Builder $query, string $key, FilterOperator $operator, mixed $value = null): void
+    {
+        app(CustomFieldQuery::class)->filter($query, $key, $operator, $value);
+    }
+
+    /**
+     * Orders by a custom field, records without a value last
+     * (`Queries\CustomFieldQuery::sort()`).
+     *
+     * @param  Builder<self>  $query
+     * @param  string  $direction  `asc` or `desc`
+     *
+     * @throws InvalidArgumentException when the field is unknown, archived or multi-select
+     */
+    #[Scope]
+    protected function orderByCustomField(Builder $query, string $key, string $direction = 'asc'): void
+    {
+        app(CustomFieldQuery::class)->sort($query, $key, $direction);
     }
 
     /**

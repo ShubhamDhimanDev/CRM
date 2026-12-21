@@ -2,14 +2,14 @@
 id: TASK-0032
 title: Build the inbound webhook pipeline and outbound HTTP handling
 type: task
-status: backlog
+status: todo
 owner: backend-developer
 priority: medium
 plan: PLAN-0001
 plan_rows: [27]
 depends_on: [TASK-0031]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-21
 related: [REQ-0001, ADR-0003, ADR-0004]
 tags: [m0, integrations, webhooks]
 ---
@@ -49,6 +49,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-21 - main session - unblocked: all dependencies `done`; moved to `todo`.
 
 ## Outcome
 

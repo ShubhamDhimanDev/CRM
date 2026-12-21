@@ -3,6 +3,7 @@
 namespace App\Modules\Platform\Contracts;
 
 use App\Modules\Platform\Contracts\Concerns\HasCustomFields;
+use App\Modules\Platform\Contracts\Concerns\HasTags;
 use App\Modules\Platform\Data\RecordType;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
@@ -88,6 +89,14 @@ final class RecordTypeRegistry
     }
 
     /**
+     * Whether records of this alias may be tagged.
+     */
+    public function supportsTags(string $alias): bool
+    {
+        return $this->get($alias)?->tags === true;
+    }
+
+    /**
      * @throws InvalidArgumentException
      */
     private function assertValid(RecordType $type): void
@@ -112,6 +121,10 @@ final class RecordTypeRegistry
 
         if ($type->customFields && ! in_array(HasCustomFields::class, class_uses_recursive($type->model), true)) {
             throw new InvalidArgumentException("Record type [{$alias}] takes custom fields, so [{$type->model}] must use ".HasCustomFields::class.'.');
+        }
+
+        if ($type->tags && ! in_array(HasTags::class, class_uses_recursive($type->model), true)) {
+            throw new InvalidArgumentException("Record type [{$alias}] takes tags, so [{$type->model}] must use ".HasTags::class.'.');
         }
     }
 }

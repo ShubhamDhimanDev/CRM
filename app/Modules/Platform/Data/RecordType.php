@@ -17,8 +17,8 @@ final readonly class RecordType
      * @param  string  $pluralLabel  Plural display name, for example `Deals`
      * @param  class-string<Model>  $model  The Eloquent model; with `customFields` it uses `Contracts\Concerns\HasCustomFields`
      * @param  bool  $customFields  Whether admins may define custom fields for it
-     * @param  bool  $tags  Whether records may be tagged (TASK-0029)
-     * @param  bool  $onDocuments  Whether its fields may print on quotes and invoices (TASK-0029)
+     * @param  bool  $tags  Whether records may be tagged; the model then uses `Contracts\Concerns\HasTags`
+     * @param  bool  $onDocuments  Whether its fields may print on quotes and invoices (`CustomFields::documentValues()`)
      * @param  string|null  $updatePermission  The scoped permission that edits a record, for example `pipelines.deal.update`; editing its custom values and tags needs it on that record
      */
     public function __construct(
