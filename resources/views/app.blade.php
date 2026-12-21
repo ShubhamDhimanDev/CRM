@@ -39,6 +39,9 @@
             <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         @endif
         <link rel="apple-touch-icon" href="{{ $brand['appleTouchIconUrl'] ?? '/apple-touch-icon.png' }}">
+        {{-- The installed app (TASK-0035); iPhones take the name under the icon from the second line --}}
+        <link rel="manifest" href="{{ route('platform.web_manifest', absolute: false) }}">
+        <meta name="apple-mobile-web-app-title" content="{{ $brand['name'] ?? '' }}">
         @if (! empty($brand['colours']['primary']))
             <meta name="theme-color" content="{{ $brand['colours']['primary'] }}">
         @endif

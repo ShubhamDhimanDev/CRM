@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>No connection</title>
+        <style>
+            :root {
+                color-scheme: light dark;
+                font-family: system-ui, sans-serif;
+            }
+
+            body {
+                display: grid;
+                min-height: 100vh;
+                min-height: 100svh;
+                margin: 0;
+                place-items: center;
+            }
+
+            main {
+                max-width: 24rem;
+                padding: 1.5rem;
+                line-height: 1.5;
+                text-align: center;
+            }
+
+            h1 {
+                font-size: 1.25rem;
+            }
+
+            a {
+                display: inline-block;
+                margin-top: 0.5rem;
+                padding: 0.75rem 1.25rem;
+                border: 1px solid;
+                border-radius: 0.5rem;
+                color: inherit;
+                text-decoration: none;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <h1>You are not connected</h1>
+            <p>
+                Check your internet connection. Your records are safe, but they
+                can only be opened online.
+            </p>
+            <!-- An empty address reloads the page that could not be opened. -->
+            <a href="">Try again</a>
+        </main>
+    </body>
+</html>

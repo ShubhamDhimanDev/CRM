@@ -22,6 +22,19 @@ final readonly class BrandAssets
      */
     public const string DEFAULT_DISK = 'public';
 
+    /**
+     * What browsers need to offer the install: a home screen icon and a
+     * start screen icon.
+     *
+     * @var list<int>
+     */
+    private const array MANIFEST_ICON_SIZES = [192, 512];
+
+    /**
+     * Longer names are cut off under a home screen icon.
+     */
+    private const int SHORT_NAME_MAX = 12;
+
     public function __construct(
         private Settings $settings,
         private FilesystemFactory $filesystems,
@@ -48,6 +61,43 @@ final readonly class BrandAssets
             'appleTouchIconUrl' => $this->url($brand->pwa_icon_paths[180] ?? null),
             'colours' => $theme->colours(),
             'themeCss' => $theme->css(),
+        ];
+    }
+
+    /**
+     * The web app manifest (DES-0002 "PWA manifest"). Until an icon is
+     * uploaded it names the neutral icons in `public/`. Only those are
+     * `maskable`: a phone cuts the corners off a maskable icon, and an
+     * uploaded icon may reach its edges.
+     *
+     * @return array{id: string, name: string, short_name: string, start_url: string, scope: string, display: string, theme_color: string, background_color: string, icons: list<array{src: string, sizes: string, type: string, purpose: string}>}
+     */
+    public function manifest(): array
+    {
+        $brand = $this->settings->get(BrandSettings::class);
+        $icons = [];
+
+        foreach (self::MANIFEST_ICON_SIZES as $size) {
+            $uploaded = $this->url($brand->pwa_icon_paths[$size] ?? null);
+
+            $icons[] = [
+                'src' => $uploaded ?? "/app-icon-{$size}.png",
+                'sizes' => "{$size}x{$size}",
+                'type' => 'image/png',
+                'purpose' => $uploaded === null ? 'any maskable' : 'any',
+            ];
+        }
+
+        return [
+            'id' => '/',
+            'name' => $brand->name(),
+            'short_name' => trim(mb_substr($brand->name(), 0, self::SHORT_NAME_MAX)),
+            'start_url' => route('dashboard', absolute: false),
+            'scope' => '/',
+            'display' => 'standalone',
+            'theme_color' => (new BrandTheme($brand))->colours()['primary'],
+            'background_color' => BrandTheme::LIGHT_BACKGROUND,
+            'icons' => $icons,
         ];
     }
 

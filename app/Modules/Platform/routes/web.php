@@ -23,6 +23,7 @@ use App\Modules\Platform\Http\Controllers\Admin\TeamController;
 use App\Modules\Platform\Http\Controllers\Admin\UserController;
 use App\Modules\Platform\Http\Controllers\BrandImageController;
 use App\Modules\Platform\Http\Controllers\TagSuggestionController;
+use App\Modules\Platform\Http\Controllers\WebManifestController;
 use App\Modules\Platform\Http\Middleware\ResolveSettingsSection;
 use App\Modules\Platform\Http\Middleware\ShareAdminNavigation;
 use Illuminate\Support\Facades\Route;
@@ -107,6 +108,12 @@ Route::middleware(['auth', 'verified'])->prefix('admin/platform/settings/brand/i
     Route::post('{image}', [BrandImageController::class, 'store'])->name('platform.brand_images.store');
     Route::delete('{image}', [BrandImageController::class, 'destroy'])->name('platform.brand_images.destroy');
 });
+
+/*
+| The web app manifest (DES-0002 "PWA manifest", TASK-0035): public and
+| without a session, so it can be cached.
+*/
+Route::get('manifest.webmanifest', WebManifestController::class)->withoutMiddleware('web')->name('platform.web_manifest');
 
 /*
 | Tag suggestions for the tag input and the tag filter (DES-0005 "Tags").

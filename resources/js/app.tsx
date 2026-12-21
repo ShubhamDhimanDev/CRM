@@ -7,6 +7,7 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { applyBrandTheme } from '@/lib/brand-theme';
+import { initializeInstallableApp } from '@/lib/install-app';
 import type { Brand } from '@/types';
 
 void createInertiaApp({
@@ -47,6 +48,8 @@ void createInertiaApp({
 
 // This will set light / dark mode on load...
 initializeTheme();
+
+initializeInstallableApp();
 
 // Brand colours saved in the admin panel apply without a reload (TASK-0022):
 // on every visit, and on a save that redirects back to the same page, where

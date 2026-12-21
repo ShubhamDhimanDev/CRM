@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import AppLogo from '@/components/app-logo';
+import { InstallAppButton } from '@/components/install-app-button';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -36,6 +37,7 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
+                <InstallAppButton />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>
