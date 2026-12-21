@@ -68,6 +68,7 @@ use App\Modules\Platform\Queries\RecordVisibilityResolver;
 use App\Modules\Platform\Queries\SettingsReader;
 use App\Modules\Platform\Queries\TeamTree;
 use DateTimeZone;
+use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
@@ -80,6 +81,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use LogicException;
 
 class PlatformServiceProvider extends ServiceProvider
 {
@@ -114,6 +116,8 @@ class PlatformServiceProvider extends ServiceProvider
                 $kernel->appendMiddlewareToGroup('web', CaptureRequestContext::class);
                 $kernel->appendMiddlewareToGroup('web', EnsureUserIsActive::class);
                 $kernel->prependMiddlewareToGroup('web', ApplyBrandConfig::class);
+                // A page of a disabled module answers 404, never 403, whatever order the route lists them in.
+                $kernel->addToMiddlewarePriorityBefore(Authorize::class, EnsureModuleEnabled::class);
             }
         });
 
@@ -126,6 +130,8 @@ class PlatformServiceProvider extends ServiceProvider
         $this->bootCustomFields();
         $this->bootInstall();
 
+        $this->app->booted($this->assertRegistrationsFit(...));
+
         if ($this->app->runningInConsole()) {
             $this->registerDevProcesses();
         }
@@ -133,6 +139,27 @@ class PlatformServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('queue:prune-failed --hours=720')->daily()->onOneServer();
         });
+    }
+
+    /**
+     * Stops a mistake in a module's or extension's registrations that would
+     * otherwise stay unseen. Runs once every provider has booted, when the
+     * morph map and the registries are complete.
+     *
+     * @throws LogicException
+     */
+    private function assertRegistrationsFit(): void
+    {
+        $this->app->make(RecordTypeRegistry::class)->assertAliasesMatchModels();
+
+        $modules = $this->app->make(ModuleRegistry::class);
+
+        foreach ($this->app->make(PermissionRegistry::class)->all() as $permission) {
+            // Without its module, switching that module off could not refuse the permission.
+            if (! $modules->has($permission->module())) {
+                throw new LogicException("Permission [{$permission->name}] belongs to module [{$permission->module()}], which is not registered.");
+            }
+        }
     }
 
     /**
@@ -251,7 +278,7 @@ class PlatformServiceProvider extends ServiceProvider
 
         RateLimiter::for('invitations', fn (Request $request): Limit => Limit::perMinute(30)->by((string) $request->ip()));
 
-        Gate::before(fn (User $user, string $ability, array $arguments = []): ?bool => $this->app->make(PermissionGate::class)->before($user, $ability, $arguments));
+        Gate::before(fn (?User $user, string $ability, array $arguments = []): ?bool => $this->app->make(PermissionGate::class)->before($user, $ability, $arguments));
 
         if ($this->app->runningInConsole()) {
             $this->commands([SyncPermissionsCommand::class]);

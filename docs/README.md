@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-22_
 
 - **Phase:** M0 (foundations) build. The Platform module skeleton and the
   module architecture tests are done; no CRM features have been built yet.
@@ -150,7 +150,8 @@ _Last updated: 2026-12-21_
   saved-view picker). The field, tag and list components get their first
   pages in M1. The user chose to go on building and do tests, browser checks
   and QA later: TASK-0043 and TASK-0045.
-- **Before M1:** fix REV-0007 findings 1, 2 and 5 and REV-0009 finding 7.
+- **Before M1:** the four code fixes are done (2026-12-22: REV-0007 findings 1, 2
+  and 5, REV-0009 finding 7).
 - **Ready to start (`todo`):** TASK-0040.
 - **User decisions pending:** overdue automation steps all or latest only.
 - **Open blockers:** none
@@ -161,7 +162,7 @@ _Last updated: 2026-12-21_
 - **Next step:** the other `todo` tasks; widen the audit secret-name list (REV-0004 finding 3) before the
   first integration; `project-manager` turns the review follow-ups into
   tasks; `software-architect` updates the designs (see the
-  [2026-12-21 log](progress/2026-12-21-m0-backend-batch.md)).
+  [2026-12-22 log](progress/2026-12-22-fixes-before-m1.md)).
 
 ## Sections
 

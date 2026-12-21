@@ -9,7 +9,7 @@ plan: PLAN-0001
 plan_rows: [36]
 depends_on: [TASK-0015, TASK-0017, TASK-0018, TASK-0019, TASK-0020, TASK-0025]
 created: 2026-12-10
-updated: 2026-12-21
+updated: 2026-12-22
 related: [REQ-0001, ADR-0005, ADR-0009]
 tags: [m0, tests, platform]
 ---
@@ -54,6 +54,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 - 2026-12-21 - main session - also postponed, TASK-0035: the manifest with and without brand settings, no session cookie and the 304 answer; by hand, over HTTPS: installing on Android Chrome and on an iPhone, the offline page, the install button, and the sidebar, settings, sign-in and admin pages at 360 px (the admin menu stands above every page there and has grown long).
 - 2026-12-21 - main session - also postponed, TASK-0032: the list in its activity log as real tests, plus a missing or unknown event id, a body over 1 MB, an unknown provider, the rate limit per sender, a job lost before the queue, a worker stopped halfway, pruning after 30 and 90 days, who gets each alert, and a provider without a health checker.
 - 2026-12-21 - main session - also postponed, TASK-0036: the list in its activity log as real tests (they need `OPENSSL_CONF` on Windows), plus the limit of ten devices, moving a browser to another user, and a deactivated user; by hand, over HTTPS: a real push to Chrome, Edge, Firefox, Android and an iPhone with the CRM on its home screen, opening the page from it, blocked notifications, and signing out.
+- 2026-12-22 - main session - also postponed, the fixes for REV-0007 findings 1, 2 and 5 and REV-0009 finding 7: with a module off, an undeclared ability of it, an ability with one of its records as second argument, and a guest check on its record are refused; `can:` listed before `module:` answers 404; the app refuses to start with a wrong record type alias and with a permission of an unregistered module.
 
 ## Outcome
 

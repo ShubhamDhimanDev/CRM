@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-21
+updated: 2026-12-22
 related:
     [
         TASK-0003,
@@ -22,7 +22,7 @@ related:
         REV-0006,
         REV-0008,
     ]
-amended_by: [TASK-0016, REV-0006, REV-0008, REV-0019, TASK-0024]
+amended_by: [TASK-0016, REV-0006, REV-0008, REV-0019, TASK-0024, REV-0007]
 superseded_by:
 tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 ---
@@ -90,6 +90,13 @@ tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 > role, and a non-Owner invites people into, adds people to and moves only
 > their own teams and the sub-teams of those (D9). Details:
 > [Amendment 2026-12-21: Who may be invited where](#amendment-2026-12-21-who-may-be-invited-where).
+
+> **Amended 2026-12-22 by [REV-0007](../reviews/REV-0007-task-0018-module-registry-navigation.md)
+> (findings 1, 2 and 5):** "Gate order" step 1 refuses a check when any module
+> it touches is off: the module its name starts with, declared or not, and the
+> modules of all its arguments. It also runs for guests, who then go straight
+> to the policies. The `module:<key>` middleware always runs before `can:`, so
+> a disabled module answers 404.
 
 ## Context & goals
 
@@ -361,10 +368,11 @@ resets spatie's cache and bumps the authorization version.
 ### Gate order (A1)
 
 ```
-Gate::before(user, ability, arguments):
-  1. module = PermissionRegistry::moduleOf(ability)          // "leads.lead.create" -> leads
-          ?? ModuleRegistry::moduleOfClass(arguments[0])      // policy ability on a model
-     if module and not ModuleRegistry::isEnabled(module): return false
+Gate::before(user or guest, ability, arguments):
+  1. modules = first part of the ability, if a registered module  // "leads.lead.create" -> leads
+             + ModuleRegistry::moduleOfClass(each argument)        // policy ability on a model
+     if any of them is not enabled: return false
+     if guest: return null
   2. if user is active Owner: return true
   3. if PermissionRegistry::has(ability): return user->hasPermissionTo(ability)
   4. return null  // policies decide

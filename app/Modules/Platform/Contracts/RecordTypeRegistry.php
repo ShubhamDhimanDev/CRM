@@ -6,7 +6,9 @@ use App\Modules\Platform\Contracts\Concerns\HasCustomFields;
 use App\Modules\Platform\Contracts\Concerns\HasTags;
 use App\Modules\Platform\Data\RecordType;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use InvalidArgumentException;
+use LogicException;
 
 /**
  * The record types of the install (DES-0005 C5): one place for a model's
@@ -94,6 +96,26 @@ final class RecordTypeRegistry
     public function supportsTags(string $alias): bool
     {
         return $this->get($alias)?->tags === true;
+    }
+
+    /**
+     * Checks that every alias is its model's morph alias. Values are stored
+     * under the morph alias and definitions under the registered one, so a
+     * difference would hide a record type's custom fields and tags. Platform
+     * calls it once all providers have booted: only then is the morph map
+     * complete.
+     *
+     * @throws LogicException when an alias differs from the model's morph alias
+     */
+    public function assertAliasesMatchModels(): void
+    {
+        foreach ($this->types as $type) {
+            $morphAlias = Relation::getMorphAlias($type->model);
+
+            if ($morphAlias !== $type->alias) {
+                throw new LogicException("Record type [{$type->alias}] must have the morph alias of its model [{$type->model}], which is [{$morphAlias}]. Register the same alias in the morph map (DES-0003 A9).");
+            }
+        }
     }
 
     /**

@@ -13,14 +13,14 @@ use App\Modules\Platform\Enums\DefaultRole;
  * Steps, in order:
  *
  * 1. Deny abilities of disabled modules, before the Owner rule, so not even
- *    the Owner reaches a disabled module (ADR-0009 section 5). The ability
- *    is mapped to its module by its permission name when it is a registered
- *    permission (`quotes.quote.send` -> `quotes`), else by the module that
- *    owns the first argument, a model or a class name, through its root
- *    namespace (`can('update', $quote)` with an
- *    `App\Modules\Quotes\Models\Quote` -> `quotes`). Abilities that map to
- *    no registered module (shared-kernel models, plain gate abilities) pass
- *    on to the next step.
+ *    the Owner reaches a disabled module (ADR-0009 section 5). A check is
+ *    refused when any module it touches is off: the one its name starts with
+ *    (`quotes.quote.send` -> `quotes`), and the ones that own its arguments,
+ *    models or class names, through their root namespace (`can('update',
+ *    $quote)` with an `App\Modules\Quotes\Models\Quote` -> `quotes`). A
+ *    check that touches no registered module (shared-kernel models, plain
+ *    gate abilities) passes on to the next step. This is the only step for
+ *    guests: public pages with `?User` policies need it too.
  * 2. Allow the active Owner every ability.
  * 3. Answer registered permission names from the user's roles (spatie's
  *    cached map; users hold no direct permissions).
@@ -37,14 +37,17 @@ class PermissionGate
     ) {}
 
     /**
+     * @param  User|null  $user  Null for a guest
      * @param  array<array-key, mixed>  $arguments  The arguments of the check, for example the model of a policy ability
      */
-    public function before(User $user, string $ability, array $arguments = []): ?bool
+    public function before(?User $user, string $ability, array $arguments = []): ?bool
     {
-        $module = $this->moduleOf($ability, $arguments);
-
-        if ($module !== null && ! $this->modules->isEnabled($module)) {
+        if ($this->touchesDisabledModule($ability, $arguments)) {
             return false;
+        }
+
+        if ($user === null) {
+            return null;
         }
 
         if (DefaultRole::isActiveOwner($user)) {
@@ -59,24 +62,31 @@ class PermissionGate
     }
 
     /**
-     * The registered module an ability belongs to (DES-0003 "Gate order"), or null.
+     * Whether the ability or one of its arguments belongs to a module that is
+     * switched off (DES-0003 "Gate order").
      *
      * @param  array<array-key, mixed>  $arguments
      */
-    private function moduleOf(string $ability, array $arguments): ?string
+    private function touchesDisabledModule(string $ability, array $arguments): bool
     {
-        $module = $this->registry->moduleOf($ability);
+        $module = strstr($ability, '.', before_needle: true);
 
-        if ($module !== null && $this->modules->has($module)) {
-            return $module;
+        if ($module !== false && $this->modules->has($module) && ! $this->modules->isEnabled($module)) {
+            return true;
         }
 
-        $subject = $arguments === [] ? null : $arguments[array_key_first($arguments)];
+        foreach ($arguments as $argument) {
+            if (! is_object($argument) && ! (is_string($argument) && class_exists($argument))) {
+                continue;
+            }
 
-        if (is_object($subject) || (is_string($subject) && class_exists($subject))) {
-            return $this->modules->moduleOfClass($subject);
+            $owner = $this->modules->moduleOfClass($argument);
+
+            if ($owner !== null && ! $this->modules->isEnabled($owner)) {
+                return true;
+            }
         }
 
-        return null;
+        return false;
     }
 }
