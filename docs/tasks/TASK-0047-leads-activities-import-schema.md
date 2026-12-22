@@ -2,7 +2,7 @@
 id: TASK-0047
 title: Create the Leads and Activities modules and the import and export tables
 type: task
-status: todo
+status: in-review
 owner: database-engineer
 priority: high
 plan: PLAN-0001
@@ -40,10 +40,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M1, plan row
 
 ## Checklist
 
-- [ ] Code implemented
+- [x] Code implemented
 - [ ] Tests added and passing (`php artisan test --compact <paths>`)
-- [ ] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
-- [ ] `npm run check` / `npm run types:check` clean (frontend)
+- [x] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
+- [x] `npm run check` / `npm run types:check` clean (frontend)
 - [ ] Reviewed (link REV)
 
 ## Activity log
@@ -52,5 +52,15 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M1, plan row
 
 - 2026-12-22 - main session - created for project-manager from PLAN-0001 when M1 started; status `backlog`.
 - 2026-12-22 - main session - unblocked: TASK-0046 built (`in-review`); moved to `todo`.
+- 2026-12-22 - main session - built the `leads` and `activities` core modules (definitions, providers, registered after Contacts and Pipelines) and the twelve DES-0007 tables: eight in Leads, `activities` and `tasks`, and Platform's `import_runs` and `export_runs`. `public_key`, `external_id` and `origin_ref` use `utf8mb4_bin` on MySQL only; `activities.occurred_at` is `datetime(3)` with the model's millisecond date format; `LeadSubmission` prunes rejected rows after 30 days and others after 365. Models, the four enums plus `ImportRunStatus` and `ExportRunStatus`, factories with states, and the nine morph aliases (DES-0007's eight plus `leads.submission`). `Task` uses `AppliesVisibility` with owner and creator columns. `LeadSource` keeps `public_key` out of audit diffs. The architecture test caught the first Activities factories using Pipelines' `Deal`; they now take any record (`on()`, `about()`). Checked with two throwaway tests (9 checks: modules and aliases, tables and a 12-step rollback, every factory state, milliseconds, pruning, task visibility for owner, creator and stranger, unique keys, audit redaction); both deleted. Gate: 1583 tests, Larastan, Pint, `vp check` and `tsc` pass. MySQL not tried. Tests and QA postponed by the user; missing tests listed on TASK-0043.
 
 ## Outcome
+
+Modules `app/Modules/Leads` and `app/Modules/Activities` (core); migrations `2026_12_22_110000` to `110700` (Leads), `111000` and `111100` (Activities), `112000` and `112100` (Platform); models `LeadSource`, `LeadSubmission`, `LeadAttribution`, `ChannelRule`, `ServiceArea`, `ServiceAreaLocation`, `AssignmentRule`, `Activity`, `Task`, `ImportRun`, `ExportRun`; menu icons `inbox` and `list-checks`.
+
+Notes for the next tasks:
+
+- Leads declares Platform and Pipelines, Activities declares Platform and Contacts; the other DES-0001 edges are added when the code that uses them lands.
+- Activities must not use Pipelines (Pipelines will depend on Activities), so its factories take any record: `Activity::factory()->on($deal)` and `Task::factory()->about($deal)`.
+- Tasks have no permissions yet; TASK-0053 declares `activities.task.*` and uses `Task::visibleTo()`.
+- `lead_attributions` and `service_area_locations` have no timestamps; the `manual` and `import` sources are made by the factory states `manual()` and `import()` until a pack or installer seeds them (TASK-0054, TASK-0065).

@@ -17,17 +17,18 @@ TASK-0084); M2-M4 tasks are created when each milestone starts.
 
 ## In review
 
-| ID                                                          | Title                                                         | Owner              | Priority | Plan                                                | Updated    |
-| ----------------------------------------------------------- | ------------------------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0023](TASK-0023-roles-permission-matrix-ui.md)        | Build the roles list and permission matrix UI                 | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0026](TASK-0026-audit-log-viewer-ui.md)               | Build the audit log viewer                                    | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0032](TASK-0032-webhook-pipeline-outbound-http.md)    | Build the inbound webhook pipeline and outbound HTTP handling | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0034](TASK-0034-notification-centre-ui.md)            | Build the notification centre and preferences page            | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0042](TASK-0042-shared-ui-kit-data-table.md)          | Build the shared UI kit: data table, filters and saved views  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0030](TASK-0030-custom-fields-tags-ui.md)             | Build the custom field admin, field components and tag input  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0035](TASK-0035-pwa-manifest-service-worker.md)       | Make the CRM an installable web app                           | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0036](TASK-0036-web-push-channel.md)                  | Add the web push notification channel                         | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0046](TASK-0046-contacts-pipelines-modules-schema.md) | Create the Contacts and Pipelines modules and their tables    | database-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| ID                                                          | Title                                                                    | Owner              | Priority | Plan                                                | Updated    |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------ | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0023](TASK-0023-roles-permission-matrix-ui.md)        | Build the roles list and permission matrix UI                            | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0026](TASK-0026-audit-log-viewer-ui.md)               | Build the audit log viewer                                               | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0032](TASK-0032-webhook-pipeline-outbound-http.md)    | Build the inbound webhook pipeline and outbound HTTP handling            | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0034](TASK-0034-notification-centre-ui.md)            | Build the notification centre and preferences page                       | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0042](TASK-0042-shared-ui-kit-data-table.md)          | Build the shared UI kit: data table, filters and saved views             | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0030](TASK-0030-custom-fields-tags-ui.md)             | Build the custom field admin, field components and tag input             | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0035](TASK-0035-pwa-manifest-service-worker.md)       | Make the CRM an installable web app                                      | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0036](TASK-0036-web-push-channel.md)                  | Add the web push notification channel                                    | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0046](TASK-0046-contacts-pipelines-modules-schema.md) | Create the Contacts and Pipelines modules and their tables               | database-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0047](TASK-0047-leads-activities-import-schema.md)    | Create the Leads and Activities modules and the import and export tables | database-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 
 ## Blocked
 
@@ -36,12 +37,11 @@ TASK-0084); M2-M4 tasks are created when each milestone starts.
 
 ## To do
 
-| ID                                                       | Title                                                                    | Owner             | Priority | Plan                                                | Updated    |
-| -------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------- | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0040](TASK-0040-staging-environment-setup.md)      | Set up the single shared staging environment                             | devops-engineer   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0048](TASK-0048-list-framework-saved-views.md)     | Build the list framework: list registry, list query and saved views      | backend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
-| [TASK-0047](TASK-0047-leads-activities-import-schema.md) | Create the Leads and Activities modules and the import and export tables | database-engineer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
-| [TASK-0050](TASK-0050-pipelines-stages-backend.md)       | Build the pipelines and stages backend                                   | backend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| ID                                                   | Title                                                               | Owner             | Priority | Plan                                                | Updated    |
+| ---------------------------------------------------- | ------------------------------------------------------------------- | ----------------- | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0040](TASK-0040-staging-environment-setup.md)  | Set up the single shared staging environment                        | devops-engineer   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0048](TASK-0048-list-framework-saved-views.md) | Build the list framework: list registry, list query and saved views | backend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0050](TASK-0050-pipelines-stages-backend.md)   | Build the pipelines and stages backend                              | backend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 
 ## Backlog
 

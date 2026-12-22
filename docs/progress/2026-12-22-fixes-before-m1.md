@@ -15,6 +15,7 @@ related:
         REV-0007,
         REV-0009,
         TASK-0046,
+        TASK-0047,
         TASK-0084,
     ]
 tags: [m0]
@@ -86,4 +87,20 @@ fixed.
   TASK-0043. Three existing tests were updated because real record types and
   a money store now exist. The local database was not migrated (the fresh
   migration was blocked); run `php artisan migrate` to add the new tables.
+- Not committed.
+
+## Later the same day: TASK-0047 built
+
+- After the user committed TASK-0046 (`9f07714`) and asked to start the
+  next task, TASK-0047 was built: the Leads and Activities core modules,
+  their ten tables, Platform's import and export run tables, models, enums,
+  factories and morph aliases. It is `in-review`; no task was unblocked by
+  it alone (the next ones also need TASK-0051).
+- The module architecture test caught Activities' factories using
+  Pipelines' `Deal`; they were changed to take any record.
+- Gate: 1583 tests, Larastan, Pint, `vp check` and `tsc` pass. Two
+  throwaway tests (9 checks) were deleted; missing tests are on TASK-0043.
+  A tinker check touched the local database by mistake and failed because
+  its tables are not migrated; nothing was written. Run `php artisan
+  migrate` to add the M1 tables.
 - Not committed.

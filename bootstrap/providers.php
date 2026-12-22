@@ -1,8 +1,10 @@
 <?php
 
+use App\Modules\Activities\Providers\ActivitiesServiceProvider;
 use App\Modules\Automation\Providers\AutomationServiceProvider;
 use App\Modules\Contacts\Providers\ContactsServiceProvider;
 use App\Modules\Integrations\Providers\IntegrationsServiceProvider;
+use App\Modules\Leads\Providers\LeadsServiceProvider;
 use App\Modules\Notifications\Providers\NotificationsServiceProvider;
 use App\Modules\Pipelines\Providers\PipelinesServiceProvider;
 use App\Modules\Platform\Providers\PlatformServiceProvider;
@@ -22,5 +24,7 @@ return [
     AutomationServiceProvider::class,
     IntegrationsServiceProvider::class,
     ContactsServiceProvider::class,
+    ActivitiesServiceProvider::class,
     PipelinesServiceProvider::class,
+    LeadsServiceProvider::class,
 ];

@@ -55,6 +55,8 @@ use App\Modules\Platform\Http\Middleware\ShareAdminNavigation;
 use App\Modules\Platform\Models\CustomField;
 use App\Modules\Platform\Models\CustomFieldMultiValue;
 use App\Modules\Platform\Models\CustomFieldValue;
+use App\Modules\Platform\Models\ExportRun;
+use App\Modules\Platform\Models\ImportRun;
 use App\Modules\Platform\Models\Invitation;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
@@ -128,6 +130,7 @@ class PlatformServiceProvider extends ServiceProvider
         $this->bootAuthorization();
         $this->bootModules();
         $this->bootCustomFields();
+        $this->bootImportsAndExports();
         $this->bootInstall();
 
         $this->app->booted($this->assertRegistrationsFit(...));
@@ -223,6 +226,18 @@ class PlatformServiceProvider extends ServiceProvider
         $this->app->singleton(RecordTypeRegistry::class);
         $this->app->singleton(CustomFieldTypeRegistry::class);
         $this->app->scoped(CustomFields::class, CustomFieldDefinitions::class);
+    }
+
+    /**
+     * The CSV import and export run models' morph aliases (DES-0007 "Import
+     * and export runs"); the importers and exporters come with plan row 64.
+     */
+    private function bootImportsAndExports(): void
+    {
+        Relation::enforceMorphMap([
+            ImportRun::ALIAS => ImportRun::class,
+            ExportRun::ALIAS => ExportRun::class,
+        ]);
     }
 
     /**

@@ -155,9 +155,10 @@ _Last updated: 2026-12-22_
 - **M1 planned (2026-12-22):** 39 task files, TASK-0046 to TASK-0084, from the
   31 plan rows (big rows split in two).
 - **Built, not tested (`in-review`, 2026-12-22):** TASK-0046 (Contacts and
-  Pipelines modules, their tables, models and the money type).
-- **Ready to start (`todo`):** TASK-0040, TASK-0047 (Leads and Activities
-  tables), TASK-0048 (list framework) and TASK-0050 (pipelines and stages).
+  Pipelines modules, their tables, models and the money type) and TASK-0047
+  (Leads and Activities modules and the import and export tables).
+- **Ready to start (`todo`):** TASK-0040, TASK-0048 (list framework) and
+  TASK-0050 (pipelines and stages).
 - **User decisions pending:** overdue automation steps all or latest only.
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in
