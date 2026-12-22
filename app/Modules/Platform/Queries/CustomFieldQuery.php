@@ -16,6 +16,7 @@ use App\Modules\Platform\Models\CustomFieldValue;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use InvalidArgumentException;
@@ -199,6 +200,42 @@ class CustomFieldQuery
             ->orderBy('cf_sort_empty')
             ->orderBy('cf_sort_value', $direction)
             ->orderBy($model->getQualifiedKeyName(), $direction);
+    }
+
+    /**
+     * The field's PHP value from the record's already loaded
+     * `customFieldValues` / `customFieldMultiValues`, as the list page
+     * eager-loads them (DES-0005 "Query pipeline" step 6); null, or an
+     * empty list for multi-select, when the record has none loaded.
+     */
+    public function loadedValue(Model $record, CustomField $field): mixed
+    {
+        $type = $field->fieldType();
+        $storage = $type->storage();
+
+        if ($storage === CustomFieldStorage::Multi) {
+            $rows = $record->getRelationValue('customFieldMultiValues');
+            $stored = [];
+
+            foreach ($rows instanceof Collection ? $rows : [] as $row) {
+                if ($row instanceof CustomFieldMultiValue && $row->field_id === $field->id) {
+                    $stored[] = $row->value;
+                }
+            }
+
+            return $type->fromStorage($stored, $field);
+        }
+
+        $rows = $record->getRelationValue('customFieldValues');
+        $stored = null;
+
+        foreach ($rows instanceof Collection ? $rows : [] as $row) {
+            if ($row instanceof CustomFieldValue && $row->field_id === $field->id) {
+                $stored = $row->storedValue($storage);
+            }
+        }
+
+        return $type->fromStorage($stored, $field);
     }
 
     /**

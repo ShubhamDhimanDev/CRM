@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Modules\Platform\Data\Lists;
+
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A list a module owns (DES-0005 "List registry"): its key (`<module>.<name>`,
+ * such as `pipelines.deals`), the model it lists, the view permission, its
+ * own columns and filters, and what it shows before the user changes
+ * anything.
+ *
+ * For a model with `HasVisibility` the permission is the scoped ability
+ * without a scope (`pipelines.deal.view`) and `visibleTo` limits the rows;
+ * otherwise it is a plain permission. `scope`, when set, adds a fixed
+ * condition to every query of the list. Custom field and tag columns and
+ * filters are added by the registry when the model's record type takes
+ * them; other modules add theirs with `ListRegistry::contribute()`.
+ */
+final readonly class ListDefinition
+{
+    /**
+     * @param  class-string<Model>  $model
+     * @param  list<ListColumn>  $columns
+     * @param  list<ListFilter>  $filters
+     * @param  list<string>  $defaultColumns
+     * @param  Closure(Builder<Model>): mixed|null  $scope
+     */
+    public function __construct(
+        public string $key,
+        public string $model,
+        public string $viewPermission,
+        public array $columns,
+        public array $filters,
+        public array $defaultColumns,
+        public ?ListSort $defaultSort = null,
+        public ?Closure $scope = null,
+    ) {}
+
+    /**
+     * The key of the module that owns the list.
+     */
+    public function module(): string
+    {
+        return explode('.', $this->key, 2)[0];
+    }
+}

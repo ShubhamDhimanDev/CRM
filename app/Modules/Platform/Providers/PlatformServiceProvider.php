@@ -14,6 +14,7 @@ use App\Modules\Platform\Contracts\CustomFieldTypes\MultiSelectType;
 use App\Modules\Platform\Contracts\CustomFieldTypes\NumberType;
 use App\Modules\Platform\Contracts\CustomFieldTypes\SelectType;
 use App\Modules\Platform\Contracts\CustomFieldTypes\TextType;
+use App\Modules\Platform\Contracts\ListRegistry;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\MoneyValueRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
@@ -60,6 +61,7 @@ use App\Modules\Platform\Models\ImportRun;
 use App\Modules\Platform\Models\Invitation;
 use App\Modules\Platform\Models\Permission;
 use App\Modules\Platform\Models\Role;
+use App\Modules\Platform\Models\SavedView;
 use App\Modules\Platform\Models\Setting;
 use App\Modules\Platform\Models\Tag;
 use App\Modules\Platform\Models\Team;
@@ -224,17 +226,21 @@ class PlatformServiceProvider extends ServiceProvider
     private function registerCustomFields(): void
     {
         $this->app->singleton(RecordTypeRegistry::class);
+        $this->app->singleton(ListRegistry::class);
         $this->app->singleton(CustomFieldTypeRegistry::class);
         $this->app->scoped(CustomFields::class, CustomFieldDefinitions::class);
     }
 
     /**
-     * The CSV import and export run models' morph aliases (DES-0007 "Import
-     * and export runs"); the importers and exporters come with plan row 64.
+     * The morph aliases of saved views (DES-0005 "Saved views") and of the
+     * CSV import and export runs (DES-0007 "Import and export runs"); the
+     * list registry is bound with the other registries, and the importers
+     * and exporters come with plan row 64.
      */
     private function bootImportsAndExports(): void
     {
         Relation::enforceMorphMap([
+            SavedView::ALIAS => SavedView::class,
             ImportRun::ALIAS => ImportRun::class,
             ExportRun::ALIAS => ExportRun::class,
         ]);
@@ -455,6 +461,13 @@ class PlatformServiceProvider extends ServiceProvider
             $permission('platform.audit.view', 'View the audit log', 'Read the audit log of every change.', 'Audit log'),
             $permission('platform.custom_field.update', 'Manage custom fields', 'Create, change and archive custom fields.', 'Custom fields'),
             $permission('platform.tag.update', 'Manage tags', 'Rename, recolour and merge tags.', 'Tags'),
+            new PermissionDefinition(
+                name: 'platform.saved_view.share',
+                label: 'Share list views',
+                description: 'Create, change and delete the saved views everyone sees on a list.',
+                group: 'Lists',
+                defaultRoles: [DefaultRole::Admin->value, DefaultRole::Manager->value],
+            ),
         ];
     }
 

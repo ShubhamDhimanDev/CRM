@@ -16,6 +16,7 @@ related:
         REV-0009,
         TASK-0046,
         TASK-0047,
+        TASK-0048,
         TASK-0084,
     ]
 tags: [m0]
@@ -103,4 +104,21 @@ fixed.
   A tinker check touched the local database by mistake and failed because
   its tables are not migrated; nothing was written. Run `php artisan
   migrate` to add the M1 tables.
+- Not committed.
+
+## Later the same day: TASK-0048 built
+
+- After the user committed TASK-0047 (`bfcaacf`) and asked to start the
+  next task, TASK-0048 was built: the list registry, the list query (filters,
+  NULL-safe and custom field sorts, cursor pages, one query per shown
+  relation), saved views with their endpoints, and the
+  `platform.saved_view.share` permission. It is `in-review`; TASK-0049
+  moved to `todo`.
+- The task asks for unknown address keys to be refused, while DES-0005 said
+  they were ignored; the task's rule was built and recorded as a dated
+  amendment to DES-0005 (saved views still skip and report stale keys).
+- An architecture rule caught the registry reading custom field value rows
+  directly; that reading moved to `CustomFieldQuery::loadedValue()`.
+- Gate: 1583 tests, Larastan, Pint and `vp check` pass. Four throwaway
+  tests (10 checks) were deleted; missing tests are on TASK-0043.
 - Not committed.

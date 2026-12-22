@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-17
+updated: 2026-12-22
 related:
     [
         TASK-0006,
@@ -20,8 +20,9 @@ related:
         ADR-0007,
         ADR-0009,
         REV-0009,
+        TASK-0048,
     ]
-amended_by: [REV-0009]
+amended_by: [REV-0009, TASK-0048]
 superseded_by:
 tags: [platform, custom-fields, tags, saved-views, lists, filters]
 ---
@@ -465,3 +466,27 @@ another model, so those stay a `qa-lead` review item, like other
 cross-module writes (DES-0001). The project manager schedules the test no
 later than [TASK-0027](../tasks/TASK-0027-crm-install-upgrade-pack-loader.md),
 which adds the next code that creates fields (the pack loader).
+
+## Amendment 2026-12-22: Refusing unknown list address keys
+
+**Status:** decided by the main session on 2026-12-22 while building
+[TASK-0048](../tasks/TASK-0048-list-framework-saved-views.md), whose
+acceptance criteria (from PLAN-0001 row 54) ask for it. This replaces "unknown
+keys are ignored and reported in a `staleFilters` prop" under "URL and
+request format". The text above is unchanged.
+
+**Rule.**
+
+| Where the key comes from           | Unknown filter, operator, column or sort key, or a value of the wrong shape                                             |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| The page address or a save request | A validation error keyed by the part (`filters.0.filter`, `filters.0.operator`, `filters.0.value`, `columns`, `sort`)   |
+| A saved view                       | Left out and listed in `staleFilters` (the "Stale content" rule); the stored JSON is kept until the view is saved again |
+
+A typed or old link is corrected by the user; a view whose field was archived
+or whose module was switched off still opens. With `?view=<id>`, an address
+part that is missing means "as saved" and a part that is present but empty
+means "none" (no filters, no sort, the default columns).
+
+Built with it in TASK-0048: a saved view's visibility does not change after
+it is created (a personal state is shared by saving it as a new shared view),
+and reordering shared views is not built yet.

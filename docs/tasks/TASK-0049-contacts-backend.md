@@ -2,7 +2,7 @@
 id: TASK-0049
 title: Build the contacts backend
 type: task
-status: backlog
+status: todo
 owner: backend-developer
 priority: high
 plan: PLAN-0001
@@ -52,5 +52,6 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M1, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-22 - main session - created for project-manager from PLAN-0001 when M1 started; status `backlog`.
+- 2026-12-22 - main session - unblocked: TASK-0046 and TASK-0048 built (`in-review`); moved to `todo`.
 
 ## Outcome

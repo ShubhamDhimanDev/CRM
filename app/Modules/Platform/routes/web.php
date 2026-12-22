@@ -22,6 +22,7 @@ use App\Modules\Platform\Http\Controllers\Admin\SettingsSectionController;
 use App\Modules\Platform\Http\Controllers\Admin\TeamController;
 use App\Modules\Platform\Http\Controllers\Admin\UserController;
 use App\Modules\Platform\Http\Controllers\BrandImageController;
+use App\Modules\Platform\Http\Controllers\SavedViewController;
 use App\Modules\Platform\Http\Controllers\TagSuggestionController;
 use App\Modules\Platform\Http\Controllers\WebManifestController;
 use App\Modules\Platform\Http\Middleware\ResolveSettingsSection;
@@ -119,6 +120,16 @@ Route::get('manifest.webmanifest', WebManifestController::class)->withoutMiddlew
 | Tag suggestions for the tag input and the tag filter (DES-0005 "Tags").
 */
 Route::get('platform/tags/suggestions', TagSuggestionController::class)->middleware(['auth', 'verified'])->name('platform.tags.suggestions');
+
+/*
+| Saved views of any list (DES-0005 "Saved views", TASK-0048); the
+| controller authorises the list, the owner and sharing.
+*/
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::post('platform/lists/{list}/views', [SavedViewController::class, 'store'])->where('list', '[a-z0-9_.-]+')->name('platform.saved_views.store');
+    Route::put('platform/saved-views/{savedView}', [SavedViewController::class, 'update'])->name('platform.saved_views.update');
+    Route::delete('platform/saved-views/{savedView}', [SavedViewController::class, 'destroy'])->name('platform.saved_views.destroy');
+});
 
 /*
 | Invitation acceptance (DES-0003 "Users and invitations", TASK-0020): a

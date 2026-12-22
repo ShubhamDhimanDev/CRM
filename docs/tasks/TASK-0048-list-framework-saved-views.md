@@ -2,7 +2,7 @@
 id: TASK-0048
 title: Build the list framework: list registry, list query and saved views
 type: task
-status: todo
+status: in-review
 owner: backend-developer
 priority: high
 plan: PLAN-0001
@@ -38,10 +38,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M1, plan row
 
 ## Checklist
 
-- [ ] Code implemented
+- [x] Code implemented
 - [ ] Tests added and passing (`php artisan test --compact <paths>`)
-- [ ] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
-- [ ] `npm run check` / `npm run types:check` clean (frontend)
+- [x] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
+- [x] `npm run check` / `npm run types:check` clean (frontend)
 - [ ] Reviewed (link REV)
 
 ## Activity log
@@ -49,5 +49,16 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M1, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-22 - main session - created for project-manager from PLAN-0001 when M1 started; status `todo`.
+- 2026-12-22 - main session - built the list framework in Platform: `Contracts\ListRegistry` (`define`, `contribute`, `has`, `definition`, `canView`, `schemaFor`; `cf.<key>` and `tags` columns and filters added for record types that take them; contributions of switched-off modules and items the user lacks the permission for are hidden), the `Data\Lists` objects (`ListDefinition`, `ListContribution`, `ListColumn` with `attribute()` and the NULL-safe `nullSafeSort()`, `ListFilter`, `ListSchema`, `ListState`, `ListSort`, `ActiveFilter`, `ResolvedListState`, `SortExpression`) and `Queries\ListQuery` (`page()` returns the `ListPageProps`; `resolve()`, `query()`, `paginate()`, `rows()`). Saved views: `SavedView` model and factory, `CreateSavedView`, `UpdateSavedView`, `DeleteSavedView` (shared views audited), `SavedViewController` with three routes, and the `platform.saved_view.share` permission (admin, manager). Custom field cells are read by the new `CustomFieldQuery::loadedValue()`, because an architecture rule allows only four classes to touch the value rows. Unknown address keys are refused, as this task asks; recorded as a dated amendment to DES-0005. Checked with four throwaway tests (10 checks: visibility, NULL-safe and custom field sort across cursor pages, standard, custom field and tag filters, three queries per page, every refusal, saved view parts and stale keys, disabled-module contributions, refused users, saved view create, rename, clear, delete and audit, custom field cells of all five storages); all deleted. Gate: 1583 tests, Larastan, Pint and `vp check` pass. MySQL not tried. Tests and QA postponed by the user; missing tests listed on TASK-0043.
 
 ## Outcome
+
+Files: `app/Modules/Platform/Contracts/ListRegistry.php`, `Data/Lists/`, `Queries/ListQuery.php`, `Models/SavedView.php`, `Actions/{Create,Update,Delete}SavedView.php`, `Http/Controllers/SavedViewController.php`, `Http/Requests/{Store,Update}SavedViewRequest.php`, enums `ListFieldType` and `SavedViewVisibility`; routes `platform.saved_views.store|update|destroy`.
+
+Notes for the next tasks:
+
+- A list page calls `app(ListQuery::class)->page($request, '<list key>')` and renders `ListView` with the result; the list is declared from the owning module's provider with `ListRegistry::define()` inside `callAfterResolving`.
+- Scoped models pass the scoped ability without a scope (`contacts.contact.view`); `canView()` needs any scope of it and the module enabled.
+- Use `ListColumn::attribute(..., nullable: true)` for nullable sortable columns; custom field and tag columns come for free.
+- Exports (TASK-0066) reuse `resolve()` and `query()`.
+- Not built: reordering shared views, pack seeding of shared views (the pack section), and the frontend calls to save, rename and delete (the save endpoints flash `savedView` with the id).
