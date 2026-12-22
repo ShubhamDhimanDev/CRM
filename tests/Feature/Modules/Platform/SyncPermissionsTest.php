@@ -72,12 +72,13 @@ it('creates every registered permission and grants the declared defaults', funct
     expect(Permission::query()->pluck('name')->sort()->values()->all())->toBe(collect(app(PermissionRegistry::class)->names())->sort()->values()->all())
         ->and(Permission::query()->where('name', 'testing.deal.view.team')->exists())->toBeTrue()
         ->and(testingPermissionsOf(permissionsOfRole('manager')))->toBe(['testing.deal.create', 'testing.deal.view.team'])
-        ->and(permissionsOfRole('agent'))->toBe(['testing.deal.create', 'testing.deal.view.own'])
+        ->and(testingPermissionsOf(permissionsOfRole('agent')))->toBe(['testing.deal.create', 'testing.deal.view.own'])
         ->and(permissionsOfRole('admin'))->toContain('testing.deal.view.all', 'platform.role.update', 'platform.audit.view', 'platform.commerce_settings.update')
-        ->and(permissionsOfRole('accounts'))->toBe(['platform.commerce_settings.update'])
+        ->and(permissionsOfRole('accounts'))->toContain('platform.commerce_settings.update')
+        ->and(testingPermissionsOf(permissionsOfRole('accounts')))->toBe([])
         ->and(permissionsOfRole('owner'))->toBe([])
         ->and($result->createdRoles)->toHaveCount(6)
-        ->and($result->grants['agent'])->toBe(['testing.deal.view.own', 'testing.deal.create']);
+        ->and(testingPermissionsOf($result->grants['agent']))->toBe(['testing.deal.view.own', 'testing.deal.create']);
 });
 
 it('records one audit entry for a run that changes something', function () {
@@ -126,7 +127,7 @@ it('does not grant again a default an admin revoked', function () {
 
     app(SyncPermissions::class)->handle();
 
-    expect(permissionsOfRole('agent'))->toBe(['testing.deal.view.own']);
+    expect(testingPermissionsOf(permissionsOfRole('agent')))->toBe(['testing.deal.view.own']);
 });
 
 it('grants a permission added in an upgrade to its default roles only', function () {
@@ -135,8 +136,9 @@ it('grants a permission added in an upgrade to its default roles only', function
 
     app(SyncPermissions::class)->handle();
 
-    expect(permissionsOfRole('agent'))->toBe(['testing.deal.create', 'testing.deal.view.own'])
-        ->and(permissionsOfRole('accounts'))->toBe(['platform.commerce_settings.update']);
+    expect(testingPermissionsOf(permissionsOfRole('agent')))->toBe(['testing.deal.create', 'testing.deal.view.own'])
+        ->and(permissionsOfRole('accounts'))->toContain('platform.commerce_settings.update')
+        ->and(testingPermissionsOf(permissionsOfRole('accounts')))->toBe([]);
 });
 
 it('recreates a missing role template with its default grants', function () {
@@ -148,7 +150,7 @@ it('recreates a missing role template with its default grants', function () {
 
     expect($result->createdRoles)->toBe(['agent'])
         ->and($result->createdPermissions)->toBe([])
-        ->and(permissionsOfRole('agent'))->toBe(['testing.deal.create', 'testing.deal.view.own']);
+        ->and(testingPermissionsOf(permissionsOfRole('agent')))->toBe(['testing.deal.create', 'testing.deal.view.own']);
 });
 
 it('keeps the label and description of an existing template', function () {

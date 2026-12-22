@@ -3,16 +3,20 @@
 namespace App\Modules\Contacts\Models;
 
 use App\Models\User;
+use App\Modules\Contacts\Contracts\ContactAccessContributors;
 use App\Modules\Contacts\Database\Factories\ContactFactory;
 use App\Modules\Platform\Contracts\Concerns\AppliesVisibility;
 use App\Modules\Platform\Contracts\Concerns\HasCustomFields;
 use App\Modules\Platform\Contracts\Concerns\HasTags;
 use App\Modules\Platform\Contracts\Concerns\RecordsAudit;
 use App\Modules\Platform\Contracts\HasVisibility;
+use App\Modules\Platform\Contracts\RecordVisibility;
+use App\Modules\Platform\Enums\VisibilityScope;
 use App\Modules\Platform\Models\Team;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,7 +27,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * alias `contacts.contact`; custom fields and tags.
  *
  * A scoped record: reached through its owner and team (`visibleTo`), and,
- * once Pipelines contributes it, through a deal the user can see (K5).
+ * for viewing only, through any registered `ContactAccessContributor`, such
+ * as a deal the user can see (K5).
  * `display_name`, `email_normalized` and `phone_e164` are set by Contacts'
  * Actions, never by forms. A merged-away contact keeps `merged_into_id` and
  * is soft-deleted.
@@ -58,10 +63,67 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[UseFactory(ContactFactory::class)]
 class Contact extends Model implements HasVisibility
 {
+    use AppliesVisibility {
+        scopeVisibleTo as private applyOwnershipVisibility;
+    }
+    use HasCustomFields;
+
     /** @use HasFactory<ContactFactory> */
-    use AppliesVisibility, HasCustomFields, HasFactory, HasTags, RecordsAudit, SoftDeletes;
+    use HasFactory;
+
+    use HasTags, RecordsAudit, SoftDeletes;
 
     public const string ALIAS = 'contacts.contact';
+
+    /**
+     * The scoped view ability; the only one access contributors widen.
+     */
+    public const string VIEW_PERMISSION = 'contacts.contact.view';
+
+    /**
+     * Only the contacts the user reaches for the scoped ability: the
+     * own/team/all rule of `AppliesVisibility`, and, for viewing, OR any
+     * registered access contributor's condition (K5).
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user, string $permission): void
+    {
+        $contributors = $permission === self::VIEW_PERMISSION ? app(ContactAccessContributors::class)->all() : [];
+
+        if ($contributors === [] || app(RecordVisibility::class)->scopeFor($user, $permission) === VisibilityScope::All) {
+            $this->applyOwnershipVisibility($query, $user, $permission);
+
+            return;
+        }
+
+        $query->where(function (Builder $visible) use ($user, $permission, $contributors): void {
+            $visible->where(fn (Builder $owned) => $this->applyOwnershipVisibility($owned, $user, $permission));
+
+            foreach ($contributors as $contributor) {
+                $visible->orWhere(fn (Builder $related) => $contributor->constrain($related, $user));
+            }
+        });
+    }
+
+    /**
+     * Whether the user may see this contact: the own/team/all rule, or any
+     * access contributor (K5).
+     */
+    public function isViewableBy(User $user): bool
+    {
+        if (app(RecordVisibility::class)->allows($user, self::VIEW_PERMISSION, $this)) {
+            return true;
+        }
+
+        foreach (app(ContactAccessContributors::class)->all() as $contributor) {
+            if ($contributor->allows($user, $this)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /**
      * @return BelongsTo<User, $this>

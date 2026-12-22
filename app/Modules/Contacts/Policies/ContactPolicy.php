@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Modules\Contacts\Policies;
+
+use App\Models\User;
+use App\Modules\Contacts\Models\Contact;
+use App\Modules\Platform\Contracts\RecordVisibility;
+
+/**
+ * Record checks for contacts (ADR-0009, DES-0007 "Authorization &
+ * tenancy"): the scoped permission at the user's scope through
+ * `RecordVisibility`. Viewing is also allowed through an access contributor
+ * (K5); updating and deleting are not. Platform's gate answers the active
+ * Owner and switched-off modules first.
+ */
+class ContactPolicy
+{
+    public function __construct(private readonly RecordVisibility $visibility) {}
+
+    public function view(User $user, Contact $contact): bool
+    {
+        return $contact->isViewableBy($user);
+    }
+
+    public function update(User $user, Contact $contact): bool
+    {
+        return $this->visibility->allows($user, 'contacts.contact.update', $contact);
+    }
+
+    public function delete(User $user, Contact $contact): bool
+    {
+        return $this->visibility->allows($user, 'contacts.contact.delete', $contact);
+    }
+}

@@ -30,6 +30,7 @@ TASK-0084); M2-M4 tasks are created when each milestone starts.
 | [TASK-0046](TASK-0046-contacts-pipelines-modules-schema.md) | Create the Contacts and Pipelines modules and their tables               | database-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 | [TASK-0047](TASK-0047-leads-activities-import-schema.md)    | Create the Leads and Activities modules and the import and export tables | database-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 | [TASK-0048](TASK-0048-list-framework-saved-views.md)        | Build the list framework: list registry, list query and saved views      | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0049](TASK-0049-contacts-backend.md)                  | Build the contacts backend                                               | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 
 ## Blocked
 
@@ -38,11 +39,11 @@ TASK-0084); M2-M4 tasks are created when each milestone starts.
 
 ## To do
 
-| ID                                                  | Title                                        | Owner             | Priority | Plan                                                | Updated    |
-| --------------------------------------------------- | -------------------------------------------- | ----------------- | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0040](TASK-0040-staging-environment-setup.md) | Set up the single shared staging environment | devops-engineer   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0050](TASK-0050-pipelines-stages-backend.md)  | Build the pipelines and stages backend       | backend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
-| [TASK-0049](TASK-0049-contacts-backend.md)          | Build the contacts backend                   | backend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| ID                                                  | Title                                           | Owner              | Priority | Plan                                                | Updated    |
+| --------------------------------------------------- | ----------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0040](TASK-0040-staging-environment-setup.md) | Set up the single shared staging environment    | devops-engineer    | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0050](TASK-0050-pipelines-stages-backend.md)  | Build the pipelines and stages backend          | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0068](TASK-0068-contacts-ui.md)               | Build the contacts list, contact page and forms | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 
 ## Backlog
 
@@ -69,7 +70,6 @@ TASK-0084); M2-M4 tasks are created when each milestone starts.
 | [TASK-0065](TASK-0065-csv-import.md)                         | Build CSV import of leads and contacts                                   | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 | [TASK-0066](TASK-0066-csv-export.md)                         | Build CSV export of the visible deals and contacts                       | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 | [TASK-0067](TASK-0067-new-lead-alert.md)                     | Alert staff to new leads                                                 | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
-| [TASK-0068](TASK-0068-contacts-ui.md)                        | Build the contacts list, contact page and forms                          | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 | [TASK-0069](TASK-0069-pipelines-admin-ui.md)                 | Build the pipelines and stages admin pages                               | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 | [TASK-0070](TASK-0070-deals-list-ui.md)                      | Build the deals list page and the top-bar search                         | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 | [TASK-0071](TASK-0071-deal-page-forms-ui.md)                 | Build the deal page and the create and edit forms                        | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |

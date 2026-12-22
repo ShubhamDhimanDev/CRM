@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-10
-updated: 2026-12-11
+updated: 2026-12-22
 related:
     [
         TASK-0007,
@@ -22,8 +22,9 @@ related:
         ADR-0005,
         ADR-0007,
         ADR-0009,
+        TASK-0049,
     ]
-amended_by: [DES-0009, DES-0010, DES-0011]
+amended_by: [DES-0009, DES-0010, DES-0011, TASK-0049]
 superseded_by:
 tags:
     [
@@ -58,6 +59,17 @@ tags:
 > registered guard before soft-deleting and refuses with the guard's
 > message. Billing implements it, so a deal with any issued invoice cannot
 > be deleted.
+>
+> **Amended 2026-12-22 by [TASK-0049](../tasks/TASK-0049-contacts-backend.md):**
+> Contacts gains the `ContactDeletionGuard` contract (registered with
+> `ContactDeletionGuards`), because Contacts cannot read `deals`:
+> `DeleteContact` asks every guard before soft-deleting and refuses with the
+> guard's message. Pipelines implements it in TASK-0051, refusing while the
+> contact has non-deleted deals. `ContactAccessContributor` (K5) widens
+> viewing only: `contacts.contact.update` and `.delete` follow the
+> own/team/all rule alone, and a user with `.all` skips the contributor
+> condition. Contact text filters use `LIKE` with escaped wildcards, as
+> custom field text filters do (case-insensitive on MySQL).
 
 ## Context & goals
 

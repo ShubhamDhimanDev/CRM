@@ -17,6 +17,7 @@ related:
         TASK-0046,
         TASK-0047,
         TASK-0048,
+        TASK-0049,
         TASK-0084,
     ]
 tags: [m0]
@@ -121,4 +122,27 @@ fixed.
   directly; that reading moved to `CustomFieldQuery::loadedValue()`.
 - Gate: 1583 tests, Larastan, Pint and `vp check` pass. Four throwaway
   tests (10 checks) were deleted; missing tests are on TASK-0043.
+- Not committed.
+
+## Later the same day: TASK-0049 built
+
+- After the user committed TASK-0048 (`18b3161`) and asked to start the
+  next task, the approved `giggsey/libphonenumber-for-php` was installed
+  (9.0.46) and the contacts backend was built: phone and email
+  normalisation, create, update, delete and find-or-create Actions with
+  events and audit, the contact policy and six permissions, the
+  `contacts.contacts` list and the `/contacts` routes. It is `in-review`;
+  TASK-0068 (contacts pages) moved to `todo`.
+- Contacts cannot read deals, so deleting a contact asks a new
+  `ContactDeletionGuard` contract that Pipelines will implement; recorded
+  with the view-only rule of the K5 contributor as a dated amendment to
+  DES-0007.
+- Agents got delete at `own` scope, following DES-0003's role table.
+- Four `SyncPermissionsTest` checks assumed agents and accounts had no real
+  default permissions; they now compare only the test permissions.
+- Gate: full suite (1579 of 1583 before that test update, which then
+  passed), Larastan and Pint pass. One throwaway test file (5 tests, 87
+  checks) was deleted; missing tests are on TASK-0043.
+- `/contacts` errors in the browser until TASK-0068 adds its pages; there
+  is no navigation link yet.
 - Not committed.
