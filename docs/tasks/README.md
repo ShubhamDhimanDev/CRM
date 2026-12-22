@@ -7,8 +7,8 @@ changes (see [RULES.md §4-5](../RULES.md#4-status-lifecycles)). Template:
 Columns: **ID** (linked) · **Title** · **Owner** · **Priority** · **Plan** · **Updated**
 
 Current plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md). TASK files
-exist for milestone M0 (TASK-0001 to TASK-0045); M1-M4 tasks are created when
-each milestone starts.
+exist for milestones M0 (TASK-0001 to TASK-0045) and M1 (TASK-0046 to
+TASK-0084); M2-M4 tasks are created when each milestone starts.
 
 ## In progress
 
@@ -17,16 +17,17 @@ each milestone starts.
 
 ## In review
 
-| ID                                                       | Title                                                         | Owner              | Priority | Plan                                                | Updated    |
-| -------------------------------------------------------- | ------------------------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0023](TASK-0023-roles-permission-matrix-ui.md)     | Build the roles list and permission matrix UI                 | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0026](TASK-0026-audit-log-viewer-ui.md)            | Build the audit log viewer                                    | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0032](TASK-0032-webhook-pipeline-outbound-http.md) | Build the inbound webhook pipeline and outbound HTTP handling | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0034](TASK-0034-notification-centre-ui.md)         | Build the notification centre and preferences page            | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0042](TASK-0042-shared-ui-kit-data-table.md)       | Build the shared UI kit: data table, filters and saved views  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0030](TASK-0030-custom-fields-tags-ui.md)          | Build the custom field admin, field components and tag input  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0035](TASK-0035-pwa-manifest-service-worker.md)    | Make the CRM an installable web app                           | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0036](TASK-0036-web-push-channel.md)               | Add the web push notification channel                         | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| ID                                                          | Title                                                         | Owner              | Priority | Plan                                                | Updated    |
+| ----------------------------------------------------------- | ------------------------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0023](TASK-0023-roles-permission-matrix-ui.md)        | Build the roles list and permission matrix UI                 | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0026](TASK-0026-audit-log-viewer-ui.md)               | Build the audit log viewer                                    | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0032](TASK-0032-webhook-pipeline-outbound-http.md)    | Build the inbound webhook pipeline and outbound HTTP handling | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0034](TASK-0034-notification-centre-ui.md)            | Build the notification centre and preferences page            | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0042](TASK-0042-shared-ui-kit-data-table.md)          | Build the shared UI kit: data table, filters and saved views  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0030](TASK-0030-custom-fields-tags-ui.md)             | Build the custom field admin, field components and tag input  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0035](TASK-0035-pwa-manifest-service-worker.md)       | Make the CRM an installable web app                           | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0036](TASK-0036-web-push-channel.md)                  | Add the web push notification channel                         | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0046](TASK-0046-contacts-pipelines-modules-schema.md) | Create the Contacts and Pipelines modules and their tables    | database-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 
 ## Blocked
 
@@ -35,18 +36,56 @@ each milestone starts.
 
 ## To do
 
-| ID                                                  | Title                                        | Owner           | Priority | Plan                                                | Updated    |
-| --------------------------------------------------- | -------------------------------------------- | --------------- | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0040](TASK-0040-staging-environment-setup.md) | Set up the single shared staging environment | devops-engineer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| ID                                                       | Title                                                                    | Owner             | Priority | Plan                                                | Updated    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------- | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0040](TASK-0040-staging-environment-setup.md)      | Set up the single shared staging environment                             | devops-engineer   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0048](TASK-0048-list-framework-saved-views.md)     | Build the list framework: list registry, list query and saved views      | backend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0047](TASK-0047-leads-activities-import-schema.md) | Create the Leads and Activities modules and the import and export tables | database-engineer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0050](TASK-0050-pipelines-stages-backend.md)       | Build the pipelines and stages backend                                   | backend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 
 ## Backlog
 
-| ID                                              | Title                                                        | Owner            | Priority | Plan                                                | Updated    |
-| ----------------------------------------------- | ------------------------------------------------------------ | ---------------- | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0041](TASK-0041-release-flow-guide.md)    | Write the release-flow guide from staging to client installs | devops-engineer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0043](TASK-0043-foundation-test-audit.md) | Audit and complete the M0 foundation tests                   | tester           | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
-| [TASK-0044](TASK-0044-security-review-m0.md)    | Security review of the M0 foundations                        | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
-| [TASK-0045](TASK-0045-qa-review-m0.md)          | QA review and go/no-go for milestone M0                      | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
+| ID                                                           | Title                                                                    | Owner              | Priority | Plan                                                | Updated    |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------ | ------------------ | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0041](TASK-0041-release-flow-guide.md)                 | Write the release-flow guide from staging to client installs             | devops-engineer    | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| [TASK-0043](TASK-0043-foundation-test-audit.md)              | Audit and complete the M0 foundation tests                               | tester             | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0044](TASK-0044-security-review-m0.md)                 | Security review of the M0 foundations                                    | security-analyst   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
+| [TASK-0045](TASK-0045-qa-review-m0.md)                       | QA review and go/no-go for milestone M0                                  | qa-lead            | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
+| [TASK-0049](TASK-0049-contacts-backend.md)                   | Build the contacts backend                                               | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0051](TASK-0051-deals-backend.md)                      | Build the deals backend: records, owner and team, custom fields and tags | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0052](TASK-0052-timeline-backend.md)                   | Build the timeline backend: notes, call logs and system entries          | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0053](TASK-0053-tasks-backend.md)                      | Build the tasks backend                                                  | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0054](TASK-0054-lead-capture-manual-entry.md)          | Build lead capture: CaptureLead, manual entry and the LeadCaptured event | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0055](TASK-0055-board-backend-move-stage.md)           | Build the board backend and moving deals between stages                  | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0056](TASK-0056-won-lost-reopen-lost-reasons.md)       | Build won, lost and reopen, and the lost-reason list                     | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0057](TASK-0057-search-providers-quick-search.md)      | Build quick search and the contact and deal search providers             | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0058](TASK-0058-attribution-channels-service-areas.md) | Build attribution, channel rules and service areas                       | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0059](TASK-0059-form-capture-endpoint-spam.md)         | Build the public form capture endpoint with spam protection              | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0060](TASK-0060-embed-script-form-sources.md)          | Build the embed script and form source management                        | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0061](TASK-0061-duplicates-merge.md)                   | Build duplicate detection and contact merge                              | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0062](TASK-0062-auto-assignment-engine.md)             | Build the auto-assignment engine                                         | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0063](TASK-0063-meta-connection-webhook.md)            | Connect the client's own Meta app and receive lead webhooks              | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0064](TASK-0064-meta-lead-fetch-mapping.md)            | Fetch Meta leads and map them into the CRM                               | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0065](TASK-0065-csv-import.md)                         | Build CSV import of leads and contacts                                   | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0066](TASK-0066-csv-export.md)                         | Build CSV export of the visible deals and contacts                       | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0067](TASK-0067-new-lead-alert.md)                     | Alert staff to new leads                                                 | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0068](TASK-0068-contacts-ui.md)                        | Build the contacts list, contact page and forms                          | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0069](TASK-0069-pipelines-admin-ui.md)                 | Build the pipelines and stages admin pages                               | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0070](TASK-0070-deals-list-ui.md)                      | Build the deals list page and the top-bar search                         | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0071](TASK-0071-deal-page-forms-ui.md)                 | Build the deal page and the create and edit forms                        | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0072](TASK-0072-board-page-ui.md)                      | Build the board page: columns, cards and pipeline switcher               | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0073](TASK-0073-board-drag-drop-ui.md)                 | Add drag and drop to the board                                           | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0074](TASK-0074-won-lost-dialogs-lost-reasons-ui.md)   | Build the won, lost and reopen dialogs and the lost-reason admin page    | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0075](TASK-0075-timeline-ui.md)                        | Build the timeline and the note and call-log forms                       | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0076](TASK-0076-tasks-ui.md)                           | Build the tasks pages and the task panel                                 | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0077](TASK-0077-lead-sources-admin-ui.md)              | Build the form sources, channel rules and service areas admin pages      | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0078](TASK-0078-merge-ui.md)                           | Build the contact merge page                                             | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0079](TASK-0079-assignment-rules-ui.md)                | Build the assignment rules admin page                                    | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0080](TASK-0080-ad-platform-connection-ui.md)          | Build the ad-platform connection and form-mapping pages                  | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0081](TASK-0081-import-export-ui.md)                   | Build the import wizard and the export buttons                           | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0082](TASK-0082-m1-tests.md)                           | Write the M1 tests: visibility, dedupe and assignment edge cases         | tester             | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0083](TASK-0083-security-review-m1.md)                 | Security review of M1                                                    | security-analyst   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0084](TASK-0084-qa-review-m1.md)                       | QA review and go/no-go for milestone M1                                  | qa-lead            | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
 
 ## Done
 

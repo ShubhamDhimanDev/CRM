@@ -6,7 +6,17 @@ status: final
 owner: main-session
 created: 2026-12-22
 updated: 2026-12-22
-related: [PLAN-0001, TASK-0018, TASK-0028, TASK-0036, REV-0007, REV-0009]
+related:
+    [
+        PLAN-0001,
+        TASK-0018,
+        TASK-0028,
+        TASK-0036,
+        REV-0007,
+        REV-0009,
+        TASK-0046,
+        TASK-0084,
+    ]
 tags: [m0]
 ---
 
@@ -51,3 +61,29 @@ fixed.
   tasks exist and what must be `todo`.
 - The other next steps of the [2026-12-21 log](2026-12-21-m0-backend-batch.md),
   except REV-0009 finding 7, which is done.
+
+## Later the same day: M1 tasks written
+
+- The fixes were committed on `dev` (`f9fe535`) on the user's request.
+- On the user's request ("Write the tasks"), the main session wrote the M1 task
+  files for `project-manager`: TASK-0046 to TASK-0084, 39 tasks from plan rows
+  39-69. Rows 39, 42, 43, 47, 56, 62, 64 (size L) and 54 are split in two.
+  Order changes are noted in the PLAN-0001 M1 section. TASK-0046 and TASK-0048
+  are `todo`; the rest wait in `backlog` for their dependencies.
+- Two points are left for their tasks to decide and record in DES-0007: how
+  Contacts refuses to delete a contact that has deals (TASK-0049), and what a
+  form with captcha on does while Integrations is switched off (TASK-0059).
+- Next: TASK-0046, then TASK-0047 and TASK-0048.
+
+## Later the same day: TASK-0046 built
+
+- On the user's request ("Start it"), TASK-0046 was built: the Contacts and
+  Pipelines core modules, their six tables, models, factories, both record
+  types and Platform's `Money` type with the `AsMoney` cast. It is
+  `in-review`; TASK-0047 and TASK-0050 moved to `todo`.
+- Gate: 1573 tests, Larastan, Pint, `vp check` and `tsc` pass. A throwaway
+  test (12 checks) covered the new code and was deleted; missing tests are on
+  TASK-0043. Three existing tests were updated because real record types and
+  a money store now exist. The local database was not migrated (the fresh
+  migration was blocked); run `php artisan migrate` to add the new tables.
+- Not committed.

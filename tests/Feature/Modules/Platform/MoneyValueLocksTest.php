@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Pipelines\Queries\DealMoneyValues;
 use App\Modules\Platform\Actions\UpdateSettings;
 use App\Modules\Platform\Contracts\MoneyValueRegistry;
 use App\Modules\Platform\Contracts\StoresMoneyValues;
@@ -61,7 +62,7 @@ it('answers whether any registered module stores money, stopping at the first th
 
     expect($withoutMoney)->toBeFalse()
         ->and($registry->anyStored())->toBeTrue()
-        ->and($registry->stores())->toBe([EmptyMoneyStore::class, FakeMoneyStore::class])
+        ->and($registry->stores())->toBe([DealMoneyValues::class, EmptyMoneyStore::class, FakeMoneyStore::class])
         ->and(FakeMoneyStore::$asked)->toBe(1);
 });
 

@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Contacts\Models\Contact;
+use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Platform\Contracts\RecordTypeRegistry;
 use App\Modules\Platform\Data\RecordType;
 use App\Modules\Platform\Models\Role;
@@ -14,7 +16,7 @@ afterEach(fn () => CustomFieldFixtures::tearDown());
 it('lists the record types that take custom fields', function () {
     $registry = app(RecordTypeRegistry::class);
 
-    expect(array_keys($registry->withCustomFields()))->toBe([ServiceJob::ALIAS, Site::ALIAS])
+    expect(array_keys($registry->withCustomFields()))->toBe([Contact::ALIAS, Deal::ALIAS, ServiceJob::ALIAS, Site::ALIAS])
         ->and($registry->supportsCustomFields(CustomFieldFixtures::NOTE_ALIAS))->toBeFalse()
         ->and($registry->supportsCustomFields('testing.unknown'))->toBeFalse()
         ->and($registry->get(ServiceJob::ALIAS)?->tags)->toBeTrue()

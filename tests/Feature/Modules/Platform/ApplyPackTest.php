@@ -237,7 +237,6 @@ it('refuses a second industry pack on the same install', function () {
 
 it('creates every custom field of the first pack once deals and catalogue items exist', function () {
     app(RecordTypeRegistry::class)->register(
-        new RecordType('pipelines.deal', 'Deal', 'Deals', Site::class, customFields: true),
         new RecordType('catalogue.item', 'Item', 'Items', Site::class, customFields: true),
     );
 

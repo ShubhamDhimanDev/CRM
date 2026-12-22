@@ -1,8 +1,10 @@
 <?php
 
 use App\Modules\Automation\Providers\AutomationServiceProvider;
+use App\Modules\Contacts\Providers\ContactsServiceProvider;
 use App\Modules\Integrations\Providers\IntegrationsServiceProvider;
 use App\Modules\Notifications\Providers\NotificationsServiceProvider;
+use App\Modules\Pipelines\Providers\PipelinesServiceProvider;
 use App\Modules\Platform\Providers\PlatformServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
@@ -19,4 +21,6 @@ return [
     NotificationsServiceProvider::class,
     AutomationServiceProvider::class,
     IntegrationsServiceProvider::class,
+    ContactsServiceProvider::class,
+    PipelinesServiceProvider::class,
 ];
