@@ -21,8 +21,9 @@ related:
         ADR-0009,
         REV-0009,
         TASK-0048,
+        TASK-0051,
     ]
-amended_by: [REV-0009, TASK-0048]
+amended_by: [REV-0009, TASK-0048, TASK-0051]
 superseded_by:
 tags: [platform, custom-fields, tags, saved-views, lists, filters]
 ---
@@ -490,3 +491,25 @@ means "none" (no filters, no sort, the default columns).
 Built with it in TASK-0048: a saved view's visibility does not change after
 it is created (a personal state is shared by saving it as a new shared view),
 and reordering shared views is not built yet.
+
+## Amendment 2026-12-22: Default filters and shared filter helpers
+
+**Status:** decided by the main session on 2026-12-22 while building
+[TASK-0051](../tasks/TASK-0051-deals-backend.md), whose acceptance criteria
+ask for a deals list that opens on open deals. The text above is unchanged.
+
+**Default filters.** A list definition may name default filters
+(`ListDefinition::$defaultFilters`, a list of `ActiveFilter`). They apply when
+the address names no filters and no saved view is open, and they are sent to
+the page as `listSchema.defaultFilters`. `ListRegistry::define()` refuses a
+default filter that is not one of the list's own filters with that operator;
+a default whose filter the user cannot use is left out. Without a saved view,
+the page address leaves out filters equal to the defaults and sends an empty
+`filters` part for "no filters". Saved views are not affected: a view keeps
+the filters it was saved with.
+
+**Shared helpers.** `ListFilters` builds the common filters on a list
+model's own columns (text with escaped `LIKE`, a fixed set of options, ids,
+owner, team and dates in the install timezone), and `ListColumn::relation()`
+shows one attribute of a related record. Module lists use them instead of
+writing their own.

@@ -74,6 +74,8 @@ export type ListSchema = {
     filters: ListFilterDefinition[];
     defaultColumns: string[];
     defaultSort: ListSort | null;
+    /** Applied when the address names no filters and no saved view is open. */
+    defaultFilters: ActiveListFilter[];
 };
 
 /** One value, or a list for a range (`[from, to]`) and for several options. */

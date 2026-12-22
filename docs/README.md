@@ -157,10 +157,11 @@ _Last updated: 2026-12-22_
 - **Built, not tested (`in-review`, 2026-12-22):** TASK-0046 (Contacts and
   Pipelines modules, their tables, models and the money type), TASK-0047
   (Leads and Activities modules and the import and export tables),
-  TASK-0048 (list framework and saved views) and TASK-0049 (contacts
-  backend).
-- **Ready to start (`todo`):** TASK-0040, TASK-0050 (pipelines and stages)
-  and TASK-0068 (contacts pages).
+  TASK-0048 (list framework and saved views), TASK-0049 (contacts
+  backend), TASK-0050 (pipelines and stages) and TASK-0051 (deals backend).
+- **Ready to start (`todo`):** TASK-0040, TASK-0052 (timeline backend),
+  TASK-0053 (tasks backend), TASK-0057 (quick search), TASK-0066 (CSV
+  export), TASK-0068 (contacts pages) and TASK-0069 (pipelines admin pages).
 - **User decisions pending:** overdue automation steps all or latest only.
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in

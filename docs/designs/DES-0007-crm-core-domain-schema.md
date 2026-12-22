@@ -23,8 +23,10 @@ related:
         ADR-0007,
         ADR-0009,
         TASK-0049,
+        TASK-0050,
+        TASK-0051,
     ]
-amended_by: [DES-0009, DES-0010, DES-0011, TASK-0049]
+amended_by: [DES-0009, DES-0010, DES-0011, TASK-0049, TASK-0050, TASK-0051]
 superseded_by:
 tags:
     [
@@ -70,6 +72,31 @@ tags:
 > own/team/all rule alone, and a user with `.all` skips the contributor
 > condition. Contact text filters use `LIKE` with escaped wildcards, as
 > custom field text filters do (case-insensitive on MySQL).
+>
+> **Amended 2026-12-22 by [TASK-0050](../tasks/TASK-0050-pipelines-stages-backend.md):**
+> The default pipeline cannot be archived (make another the default
+> first), and archived pipelines and stages can be brought back
+> (`UnarchivePipeline`, `UnarchiveStage`; refused when the stage's purpose
+> was taken meanwhile). Stage purposes are keyed `<module>.<name>`, only
+> open stages take one, and purposes of switched-off modules are not
+> offered for new mappings. A pipeline without given stages starts with
+> New, Won and Lost. Reordering pipelines or stages is one audit entry
+> (`pipelines.pipeline.reordered`, `pipelines.stage.reordered`). A pack
+> pipeline naming a purpose that is not registered yet stays pending (the
+> DES-0006 rule), so the mobile-service pipelines are seeded once Quotes
+> and Scheduling exist.
+>
+> **Amended 2026-12-22 by [TASK-0051](../tasks/TASK-0051-deals-backend.md):**
+> The deal Actions take the actor first (null for the system), and
+> `CreateDeal` also takes an optional owner and team: the owner defaults to
+> the actor (none for lead capture's system actor), the team to the owner's
+> primary team, the pipeline to the default pipeline and a blank title to the
+> contact's name. Deal values are never negative and need the install
+> currency set. A user sees a contact when they can see one of its deals
+> (`ContactsThroughDeals`); a contact with non-deleted deals cannot be
+> deleted (`ContactsWithDeals`). Other modules add deal page panels through
+> `DealPanelRegistry`. The `pipelines.deals` list opens on open deals by
+> default, using list default filters (DES-0005 amendment of the same day).
 
 ## Context & goals
 

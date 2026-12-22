@@ -108,7 +108,7 @@ class ListQuery
         } elseif ($view !== null) {
             $filters = $this->savedFilters($schema, $view->filters, $stale);
         } else {
-            $filters = [];
+            $filters = $schema->defaultFilters;
         }
 
         if (array_key_exists('sort', $input)) {

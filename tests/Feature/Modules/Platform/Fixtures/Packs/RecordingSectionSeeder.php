@@ -9,8 +9,8 @@ use App\Modules\Platform\PlatformModule;
 use Throwable;
 
 /**
- * A seeder for the test pack's `pipelines` section, which no module seeds
- * yet. It keeps the install answers it was given, or fails on request.
+ * A seeder for the test pack's `testing_records` section, which no module
+ * seeds. It keeps the install answers it was given, or fails on request.
  */
 final class RecordingSectionSeeder implements PackSectionSeeder
 {
@@ -29,7 +29,7 @@ final class RecordingSectionSeeder implements PackSectionSeeder
 
     public static function section(): string
     {
-        return 'pipelines';
+        return 'testing_records';
     }
 
     public static function module(): string

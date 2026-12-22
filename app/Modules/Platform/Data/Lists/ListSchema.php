@@ -14,6 +14,7 @@ final readonly class ListSchema
      * @param  array<string, ListColumn>  $columns  Keyed by column key
      * @param  array<string, ListFilter>  $filters  Keyed by filter key
      * @param  list<string>  $defaultColumns  Only columns the user has
+     * @param  list<ActiveFilter>  $defaultFilters  Only filters the user has
      */
     public function __construct(
         public ListDefinition $definition,
@@ -21,6 +22,7 @@ final readonly class ListSchema
         public array $filters,
         public array $defaultColumns,
         public ?ListSort $defaultSort,
+        public array $defaultFilters = [],
     ) {}
 
     public function key(): string
@@ -29,18 +31,18 @@ final readonly class ListSchema
     }
 
     /**
-     * The defaults: no filters, the default sort and columns.
+     * The defaults: the default filters (usually none), sort and columns.
      */
     public function defaultState(): ListState
     {
-        return new ListState([], $this->defaultSort, $this->defaultColumns);
+        return new ListState($this->defaultFilters, $this->defaultSort, $this->defaultColumns);
     }
 
     /**
      * Filter options include the labels of the values the state's filters
      * name, for filters whose options are searched for (tags, users).
      *
-     * @return array{key: string, columns: list<array{key: string, label: string, type: string, sortable: bool}>, filters: list<array{key: string, label: string, type: string, operators: list<string>, options: list<array{value: string, label: string}>|null}>, defaultColumns: list<string>, defaultSort: array{column: string, direction: 'asc'|'desc'}|null}
+     * @return array{key: string, columns: list<array{key: string, label: string, type: string, sortable: bool}>, filters: list<array{key: string, label: string, type: string, operators: list<string>, options: list<array{value: string, label: string}>|null}>, defaultColumns: list<string>, defaultSort: array{column: string, direction: 'asc'|'desc'}|null, defaultFilters: list<array{filter: string, operator: string, value?: string|list<string>}>}
      */
     public function toArray(?ListState $state = null): array
     {
@@ -58,6 +60,7 @@ final readonly class ListSchema
             'filters' => array_values(array_map(fn (ListFilter $filter): array => $filter->toArray($activeValues[$filter->key] ?? []), $this->filters)),
             'defaultColumns' => $this->defaultColumns,
             'defaultSort' => $this->defaultSort?->toArray(),
+            'defaultFilters' => array_map(fn (ActiveFilter $filter): array => $filter->toArray(), $this->defaultFilters),
         ];
     }
 }

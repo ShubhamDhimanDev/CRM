@@ -97,7 +97,7 @@ it('seeds every section that has a seeder through the owning Actions', function 
         ->pack_version->toBe('1.0.0');
 
     expect(InstalledPack::query()->sole())->key->toBe(PackFixtures::PACK)->version->toBe('1.0.0')
-        ->and($result->pendingSections())->toBe(['pipelines']);
+        ->and($result->pendingSections())->toBe(['testing_records']);
 });
 
 it('reports items whose module or record type does not exist yet as pending, without a pack record', function () {

@@ -18,6 +18,7 @@ related:
         TASK-0047,
         TASK-0048,
         TASK-0049,
+        TASK-0050,
         TASK-0084,
     ]
 tags: [m0]
@@ -146,3 +147,47 @@ fixed.
 - `/contacts` errors in the browser until TASK-0068 adds its pages; there
   is no navigation link yet.
 - Not committed.
+
+## Later the same day: TASK-0050 built
+
+- After the user committed TASK-0049 (`d893ec4`) and asked to start the
+  next task, the pipelines admin backend was built: create, rename,
+  default, reorder, archive and unarchive for pipelines and stages, the
+  stage purpose registry, the `pipelines.labels` and `pipelines.board`
+  settings groups, the `pipelines` pack section with the generic and
+  mobile-service pipelines, two permissions and the `/admin/pipelines`
+  routes. It is `in-review`; TASK-0051 (deals backend) and TASK-0069
+  (pipelines admin pages) moved to `todo`.
+- Choices recorded as a dated amendment to DES-0007: the default pipeline
+  cannot be archived, archived pipelines and stages can be restored,
+  reorders are one audit entry, and pack pipelines naming an unregistered
+  purpose stay pending, so the mobile-service pipelines arrive with
+  Quotes and Scheduling (M2). A mobile-service install made before then
+  has no pipeline.
+- The pack tests used `pipelines` as a section with no seeder; it was
+  renamed `testing_records` in their fixtures.
+- The admin navigation item and the settings forms for the two groups
+  wait for TASK-0069, so the menu never links to a missing page.
+- Gate: 1583 tests, Larastan (run once with a scratch cache folder,
+  because the shared result cache file was locked) and Pint pass. One
+  throwaway test file (6 tests, 68 checks) was deleted; missing tests are
+  on TASK-0043.
+- Not committed.
+
+## Later the same day: TASK-0051 built
+
+- **Done:** the deals backend (TASK-0051, now `in-review`):
+    - deal Actions for create, edit, owner change and delete, with their events
+    - deletion guards
+    - the seven `pipelines.deal.*` permissions
+    - contacts seen through deals, and contact deletion refused while the contact has deals
+    - the `pipelines.deals` list (open deals by default)
+    - a deal page panel registry, the policy, the controller and the `deals.*` routes
+- **List framework change:** lists can declare default filters, and there are
+  shared filter and column helpers; the contacts list uses them. Recorded as
+  a DES-0005 amendment; the deal rules decided here are a DES-0007 amendment.
+- **Checks run:** a throwaway test of the deal paths passed and was deleted.
+  Full suite: 1583 passed. PHPStan, Pint, `tsc` and `vp check` clean. No kept
+  tests, QA or browser check (postponed by the user; list on TASK-0043).
+- **Unblocked:** TASK-0052, TASK-0053, TASK-0057 and TASK-0066 moved to `todo`.
+- **Not committed:** TASK-0050 and TASK-0051 are both in the working tree.

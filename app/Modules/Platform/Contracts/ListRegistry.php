@@ -3,6 +3,7 @@
 namespace App\Modules\Platform\Contracts;
 
 use App\Models\User;
+use App\Modules\Platform\Data\Lists\ActiveFilter;
 use App\Modules\Platform\Data\Lists\ListColumn;
 use App\Modules\Platform\Data\Lists\ListContribution;
 use App\Modules\Platform\Data\Lists\ListDefinition;
@@ -68,7 +69,7 @@ final class ListRegistry
     /**
      * Declares a list.
      *
-     * @throws InvalidArgumentException when the key is malformed or taken, a key repeats, or a default column or the default sort does not exist
+     * @throws InvalidArgumentException when the key is malformed or taken, a key repeats, or a default column, the default sort or a default filter does not exist
      */
     public function define(ListDefinition $definition): void
     {
@@ -81,7 +82,13 @@ final class ListRegistry
         }
 
         $columns = $this->keyed($definition->key, $definition->columns);
-        $this->keyed($definition->key, $definition->filters);
+        $filters = $this->keyed($definition->key, $definition->filters);
+
+        foreach ($definition->defaultFilters as $default) {
+            if (! ($filters[$default->filter] ?? null)?->supports($default->operator)) {
+                throw new InvalidArgumentException("Default filter [{$default->filter}] of list [{$definition->key}] is not one of its filters with the [{$default->operator->value}] operator.");
+            }
+        }
 
         foreach ($definition->defaultColumns as $key) {
             if (! isset($columns[$key])) {
@@ -183,6 +190,7 @@ final class ListRegistry
             filters: $filters,
             defaultColumns: array_values(array_filter($definition->defaultColumns, fn (string $column): bool => isset($columns[$column]))),
             defaultSort: $sort !== null && isset($columns[$sort->column]) ? $sort : null,
+            defaultFilters: array_values(array_filter($definition->defaultFilters, fn (ActiveFilter $filter): bool => isset($filters[$filter->filter]))),
         );
     }
 

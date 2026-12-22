@@ -44,8 +44,9 @@ function filterQuery({
 
 /**
  * The page address of a list (DES-0005 "URL and request format"). Without a
- * saved view only what differs from the defaults is named. With one, every
- * part is: a part that is missing means "as saved", an empty one "none".
+ * saved view only what differs from the defaults is named (no filters when
+ * the list has default filters is an empty part). With one, every part is: a
+ * part that is missing means "as saved", an empty one "none".
  */
 export function listQuery(
     state: ListState,
@@ -65,8 +66,14 @@ export function listQuery(
         };
     }
 
+    const defaultFilters = schema.defaultFilters.map(filterQuery);
+    const filtersChanged =
+        JSON.stringify(filters) !== JSON.stringify(defaultFilters);
+
     return {
-        ...(filters.length > 0 ? { filters } : {}),
+        ...(filtersChanged
+            ? { filters: filters.length > 0 ? filters : '' }
+            : {}),
         ...(sort !== sortQuery(schema.defaultSort) ? { sort } : {}),
         ...(columns !== schema.defaultColumns.join(',') ? { columns } : {}),
     };
@@ -75,7 +82,7 @@ export function listQuery(
 /** The list without a saved view or any change. */
 export function defaultListState(schema: ListSchema): ListState {
     return {
-        filters: [],
+        filters: schema.defaultFilters,
         sort: schema.defaultSort,
         columns: schema.defaultColumns,
     };

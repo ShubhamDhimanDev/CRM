@@ -71,6 +71,33 @@ final readonly class ListColumn
     }
 
     /**
+     * A column showing one attribute of a related record, such as the
+     * owner's or the stage's name; not sortable. Text columns show the
+     * plain text, other types a label (a badge). The relation is eager
+     * loaded only while the column is shown.
+     */
+    public static function relation(string $key, string $label, ListFieldType $type, string $relation, string $attribute = 'name', ?string $permission = null): self
+    {
+        return new self(
+            key: $key,
+            label: $label,
+            type: $type,
+            value: function (Model $record) use ($relation, $attribute, $type): string|array|null {
+                $related = $record->getRelationValue($relation);
+                $text = $related instanceof Model ? $related->getAttribute($attribute) : null;
+
+                if (! is_string($text)) {
+                    return null;
+                }
+
+                return $type === ListFieldType::Text ? $text : [['label' => $text]];
+            },
+            with: [$relation],
+            permission: $permission,
+        );
+    }
+
+    /**
      * Sorts by a nullable column the way custom fields sort (DES-0005
      * "Value storage and query notes"): rows without a value last in both
      * directions, then the value. Two aliased expressions are selected so

@@ -297,7 +297,7 @@ it('names the pack, section and item when a seeder fails', function () {
     $this->artisan('crm:upgrade')->assertFailed();
 
     expect(CrmRelease::query()->where('kind', ReleaseKind::Upgrade)->sole()->error)
-        ->toBe('RuntimeException: Pack [testing-shop], item [pipelines: sales]: QueryException: NOT NULL constraint failed');
+        ->toBe('RuntimeException: Pack [testing-shop], item [testing_records: sales]: QueryException: NOT NULL constraint failed');
 });
 
 it('gives pack seeders the answers stored at install', function () {

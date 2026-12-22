@@ -76,6 +76,11 @@ class Deal extends Model implements HasVisibility
     public const string ALIAS = 'pipelines.deal';
 
     /**
+     * The scoped view ability.
+     */
+    public const string VIEW_PERMISSION = 'pipelines.deal.view';
+
+    /**
      * The contact, also after it was soft-deleted (merged away).
      *
      * @return BelongsTo<Contact, $this>

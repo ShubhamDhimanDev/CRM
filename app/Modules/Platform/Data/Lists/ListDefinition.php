@@ -27,6 +27,7 @@ final readonly class ListDefinition
      * @param  list<ListFilter>  $filters
      * @param  list<string>  $defaultColumns
      * @param  Closure(Builder<Model>): mixed|null  $scope
+     * @param  list<ActiveFilter>  $defaultFilters  Applied when the address names no filters and no saved view is open, for example open deals only
      */
     public function __construct(
         public string $key,
@@ -37,6 +38,7 @@ final readonly class ListDefinition
         public array $defaultColumns,
         public ?ListSort $defaultSort = null,
         public ?Closure $scope = null,
+        public array $defaultFilters = [],
     ) {}
 
     /**
