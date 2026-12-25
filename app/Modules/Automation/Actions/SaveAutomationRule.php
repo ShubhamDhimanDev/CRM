@@ -16,6 +16,7 @@ use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -30,7 +31,8 @@ use Illuminate\Validation\ValidationException;
  * has an `offset` (`Data\StepOffset`): a whole number up to its unit's
  * limit or a reference to a whole-number setting, a unit, a direction, an anchor the trigger declares
  * (or `trigger`), and for days and weeks an optional local time `at`; for
- * days optionally `business_days`.
+ * days optionally `business_days`. A timed step can be `latest_only`: after
+ * an outage only the latest of the steps with its action still runs.
  *
  * The change is audited by the model (`automation.rule.created`,
  * `automation.rule.updated`, actor resolved by `RecordAudit`) and refreshes
@@ -62,7 +64,7 @@ class SaveAutomationRule
 
         $validated = Validator::make($input, $this->rules($input), [
             'steps.*.offset.direction.in' => __('A step can only run before a time the trigger declares, such as the start of a booking, not before the trigger itself.'),
-        ])->validate();
+        ], $this->paramLabels($data->steps))->validate();
 
         return DB::transaction(function () use ($actor, $validated): AutomationRule {
             $rule = AutomationRule::query()->where('key', $validated['key'])->lockForUpdate()->first()
@@ -113,6 +115,7 @@ class SaveAutomationRule
             'steps.*.action' => ['required', 'string', Rule::in(array_keys($this->registry->actions()))],
             'steps.*.params' => ['sometimes', 'array'],
             'steps.*.offset' => ['sometimes', 'array'],
+            'steps.*.latest_only' => ['sometimes', 'boolean:strict'],
             'is_active' => ['required', 'boolean'],
         ];
 
@@ -133,10 +136,31 @@ class SaveAutomationRule
 
             if (is_array($step['offset'] ?? null)) {
                 $rules = [...$rules, ...$this->offsetRules($index, $step['offset'], $input['trigger'] ?? null)];
+            } else {
+                $rules["steps.{$index}.latest_only"] = ['sometimes', 'boolean:strict', 'declined'];
             }
         }
 
         return $rules;
+    }
+
+    /**
+     * The names of the step parameters, for the error messages.
+     *
+     * @param  list<array{key: string, action: string, params?: array<string, mixed>, offset?: array<string, mixed>, latest_only?: bool}>  $steps
+     * @return array<string, string>
+     */
+    private function paramLabels(array $steps): array
+    {
+        $labels = [];
+
+        foreach ($steps as $index => $step) {
+            foreach ($this->registry->action($step['action'])?->paramFields($step['params'] ?? []) ?? [] as $field) {
+                $labels["steps.{$index}.params.{$field->name}"] = Str::lower($field->label);
+            }
+        }
+
+        return $labels;
     }
 
     /**
@@ -182,7 +206,7 @@ class SaveAutomationRule
                 $max = ($unit ?? OffsetUnit::Minutes)->maxValue();
 
                 if ($value < 0 || $value > $max) {
-                    $fail(__('The offset must be between 0 and :max.', ['max' => (string) $max]));
+                    $fail(__('The waiting time must be between 0 and :max.', ['max' => (string) $max]));
                 }
 
                 return;
@@ -230,8 +254,8 @@ class SaveAutomationRule
     /**
      * Steps with their declared parameters, and the normalised offset of timed steps.
      *
-     * @param  list<array{key: string, action: string, params?: array<string, mixed>, offset?: array<string, mixed>}>  $steps
-     * @return list<array{key: string, action: string, params: array<string, mixed>, offset?: array<string, mixed>}>
+     * @param  list<array{key: string, action: string, params?: array<string, mixed>, offset?: array<string, mixed>, latest_only?: bool}>  $steps
+     * @return list<array{key: string, action: string, params: array<string, mixed>, offset?: array<string, mixed>, latest_only?: bool}>
      */
     private function stepsOf(array $steps): array
     {
@@ -244,6 +268,10 @@ class SaveAutomationRule
 
             if (isset($step['offset'])) {
                 $stored['offset'] = StepOffset::fromArray($step['offset'])->toArray();
+            }
+
+            if (($step['latest_only'] ?? false) === true) {
+                $stored['latest_only'] = true;
             }
 
             return $stored;

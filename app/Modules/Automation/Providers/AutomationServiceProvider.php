@@ -6,22 +6,30 @@ use App\Modules\Automation\AutomationModule;
 use App\Modules\Automation\Console\Commands\SweepAutomationCommand;
 use App\Modules\Automation\Contracts\AutomationRegistry;
 use App\Modules\Automation\Contracts\Clock;
+use App\Modules\Automation\Database\PackSeeders\AutomationSeeder;
 use App\Modules\Automation\Listeners\NotifyRuleFailed;
 use App\Modules\Automation\Models\AutomationRule;
 use App\Modules\Automation\Models\AutomationRun;
 use App\Modules\Automation\Models\AutomationSchedule;
 use App\Modules\Automation\Models\ScheduledAction;
+use App\Modules\Automation\Queries\AutomationLog;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
 use App\Modules\Platform\Contracts\ModuleRegistry;
+use App\Modules\Platform\Contracts\NavigationRegistry;
+use App\Modules\Platform\Contracts\PackSectionRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
 use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
+use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DefaultRole;
+use App\Modules\Platform\Enums\NavigationArea;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AutomationServiceProvider extends ServiceProvider
@@ -47,6 +55,37 @@ class AutomationServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
 
+        Route::middleware('web')->group(function (): void {
+            $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+        });
+
+        $this->callAfterResolving(NavigationRegistry::class, function (NavigationRegistry $navigation): void {
+            $navigation->add(
+                new NavigationItem(
+                    key: 'automation.rules',
+                    label: __('Automation rules'),
+                    route: 'automation.rules.index',
+                    icon: 'workflow',
+                    module: AutomationModule::key(),
+                    permission: NotifyRuleFailed::PERMISSION,
+                    area: NavigationArea::Admin,
+                    group: AdminGroup::System->value,
+                    order: 30,
+                ),
+                new NavigationItem(
+                    key: 'automation.log',
+                    label: __('Automation log'),
+                    route: 'automation.log.index',
+                    icon: 'history',
+                    module: AutomationModule::key(),
+                    permission: AutomationLog::VIEW_PERMISSION,
+                    area: NavigationArea::Admin,
+                    group: AdminGroup::System->value,
+                    order: 35,
+                ),
+            );
+        });
+
         Relation::enforceMorphMap([
             'automation.rule' => AutomationRule::class,
             'automation.scheduled_action' => ScheduledAction::class,
@@ -56,6 +95,10 @@ class AutomationServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
             $modules->register(AutomationModule::class);
+        });
+
+        $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
+            $sections->register(AutomationSeeder::class);
         });
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {

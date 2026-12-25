@@ -35,6 +35,11 @@ final class TestCondition implements Condition
         return $this->key;
     }
 
+    public function label(): string
+    {
+        return 'The name starts with the prefix';
+    }
+
     public function module(): string
     {
         return $this->module;

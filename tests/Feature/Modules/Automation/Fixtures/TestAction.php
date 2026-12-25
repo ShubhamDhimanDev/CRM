@@ -4,6 +4,7 @@ namespace Tests\Feature\Modules\Automation\Fixtures;
 
 use App\Modules\Automation\Contracts\Action;
 use App\Modules\Automation\Data\ActionContext;
+use App\Modules\Automation\Data\ParamField;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 
@@ -55,6 +56,11 @@ final class TestAction implements Action
         return $this->key;
     }
 
+    public function label(): string
+    {
+        return 'Record an entry';
+    }
+
     public function module(): string
     {
         return $this->module;
@@ -68,6 +74,11 @@ final class TestAction implements Action
     public function paramRules(): array
     {
         return ['label' => ['sometimes', 'string', 'max:50']];
+    }
+
+    public function paramFields(array $params): array
+    {
+        return [new ParamField('label', 'Label')];
     }
 
     public function guard(Model $subject, array $params, array $context): bool

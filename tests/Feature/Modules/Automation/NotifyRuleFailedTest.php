@@ -69,7 +69,7 @@ test('the alert goes to active holders of the rule permission and Owners, withou
         && $notification->data['title'] === 'Automation rule failed: Follow up quotes'
         && $notification->data['body'] === 'Step "day_1" (activities.create_task) failed for platform.user #42 after its last try. The run log has the details.'
         && $notification->data['subject_type'] === null
-        && $notification->data['url'] === null);
+        && $notification->data['url'] === '/admin/automation/rules');
     Notification::assertNotSentTo([$viewer, $deactivated, $bystander], StaffNotification::class);
 });
 

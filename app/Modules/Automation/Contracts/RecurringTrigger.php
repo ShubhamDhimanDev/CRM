@@ -24,6 +24,11 @@ interface RecurringTrigger
     public function key(): string;
 
     /**
+     * When it fires, for administrators, for example `Every business day`.
+     */
+    public function label(): string;
+
+    /**
      * The key of the module that owns the trigger; it does not fire while that module is disabled.
      */
     public function module(): string;

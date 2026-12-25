@@ -43,7 +43,7 @@ use Illuminate\Support\Facades\DB;
  * @property CarbonImmutable $due_at
  * @property ScheduledActionStatus $status
  * @property string $idempotency_key
- * @property array{trigger?: string, occurrence?: string, occurred_at?: string, anchor?: string, anchor_at?: string|null, conditions?: list<array{condition: string, params: array<string, mixed>}>, params?: array<string, mixed>}|null $context
+ * @property array{trigger?: string, occurrence?: string, occurred_at?: string, anchor?: string, anchor_at?: string|null, conditions?: list<array{condition: string, params: array<string, mixed>}>, params?: array<string, mixed>, latest_only?: bool}|null $context
  * @property int $attempts
  * @property CarbonImmutable|null $claimed_at
  * @property string|null $claim_token

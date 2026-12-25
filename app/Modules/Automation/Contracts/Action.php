@@ -3,6 +3,7 @@
 namespace App\Modules\Automation\Contracts;
 
 use App\Modules\Automation\Data\ActionContext;
+use App\Modules\Automation\Data\ParamField;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -22,6 +23,11 @@ interface Action
     public function key(): string;
 
     /**
+     * What the step does, for administrators, for example `Send an email to the customer`.
+     */
+    public function label(): string;
+
+    /**
      * The key of the module that owns the action; its steps are skipped while it is disabled.
      */
     public function module(): string;
@@ -39,6 +45,15 @@ interface Action
      * @return array<string, mixed>
      */
     public function paramRules(): array;
+
+    /**
+     * How administrators see and change these parameters; a parameter without
+     * a field cannot be changed on the rules page.
+     *
+     * @param  array<string, mixed>  $params  The parameters stored on the step
+     * @return list<ParamField>
+     */
+    public function paramFields(array $params): array;
 
     /**
      * The run-time check that the effect still makes sense (N5), for

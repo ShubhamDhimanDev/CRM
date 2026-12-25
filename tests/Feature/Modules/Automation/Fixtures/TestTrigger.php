@@ -30,6 +30,11 @@ final class TestTrigger implements Trigger
         return $this->key;
     }
 
+    public function label(): string
+    {
+        return 'An entry is posted';
+    }
+
     public function module(): string
     {
         return $this->module;
@@ -48,6 +53,11 @@ final class TestTrigger implements Trigger
     public function anchors(): array
     {
         return array_keys($this->anchorTimes);
+    }
+
+    public function anchorLabel(string $anchor): string
+    {
+        return 'the meeting';
     }
 
     public function anchorTime(Model $subject, string $anchor): ?CarbonImmutable

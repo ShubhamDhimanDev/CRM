@@ -19,6 +19,11 @@ interface Condition
     public function key(): string;
 
     /**
+     * What must be true, for administrators, for example `The invoice is still unpaid`.
+     */
+    public function label(): string;
+
+    /**
      * The key of the module that owns the condition; rules using it are skipped while it is disabled.
      */
     public function module(): string;

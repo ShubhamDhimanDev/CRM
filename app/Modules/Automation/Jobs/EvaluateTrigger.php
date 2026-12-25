@@ -18,6 +18,7 @@ use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Enums\QueueName;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -50,9 +51,11 @@ use Throwable;
  *    "before" step whose time had already passed when the trigger fired
  *    (for example a 24-hour reminder for a booking made 3 hours ahead) or
  *    whose anchor has passed by now (a late evaluation).
- * 5. Due steps (now or past) are claimed (`pending` -> `queued`) and
- *    dispatched as `RunScheduledAction`, each its own job; later steps wait
- *    for `automation:sweep`.
+ * 5. Once every step of the rule is stored, the due ones (now or past) are
+ *    claimed (`pending` -> `queued`) and dispatched as `RunScheduledAction`,
+ *    each its own job; later steps wait for `automation:sweep`. A
+ *    `latest_only` step needs the rows of the later steps to know whether it
+ *    still runs.
  *
  * Re-planning (`$anchoredStepsOnly`, from `ReplanScheduledActions`) plans
  * only the steps relative to a declared anchor (DES-0010 amendment): a
@@ -157,6 +160,8 @@ class EvaluateTrigger implements ShouldQueue
             foreach ($steps as $step) {
                 $plannedKeys[] = $this->planStep($rule, $step, $subject, $context, $conditions, $registry, $clock, $offsetSettings);
             }
+
+            $this->dispatchDueSteps($plannedKeys);
         }
 
         if ($this->anchoredStepsOnly) {
@@ -170,9 +175,9 @@ class EvaluateTrigger implements ShouldQueue
     }
 
     /**
-     * Stores one step and dispatches it when it is due.
+     * Stores one step.
      *
-     * @param  array{key: string, action: string, params: array<string, mixed>, offset?: array<string, mixed>}  $step
+     * @param  array{key: string, action: string, params: array<string, mixed>, offset?: array<string, mixed>, latest_only?: bool}  $step
      * @param  array{trigger: string, occurrence: string, occurred_at: string}  $context
      * @param  list<array{condition: string, params: array<string, mixed>}>  $conditions
      * @return string The step's idempotency key
@@ -187,6 +192,10 @@ class EvaluateTrigger implements ShouldQueue
         $skipped = $plan['skip'] !== null;
 
         $stepContext = [...$context, 'conditions' => $conditions, 'params' => $step['params']];
+
+        if (($step['latest_only'] ?? false) === true) {
+            $stepContext['latest_only'] = true;
+        }
 
         if ($plan['anchor'] !== null) {
             $stepContext['anchor'] = $plan['anchor'];
@@ -241,24 +250,31 @@ class EvaluateTrigger implements ShouldQueue
                 ->update(['cancel_requested_at' => null]);
         }
 
-        $scheduledActionId = ScheduledAction::query()->where('idempotency_key', $idempotencyKey)->value('id');
-
-        if (! is_int($scheduledActionId)) {
-            return $idempotencyKey;
-        }
-
-        RunScheduledAction::claimAndDispatch($scheduledActionId, ScheduledAction::query()
-            ->where('status', ScheduledActionStatus::Pending)
-            ->where('due_at', '<=', $now));
-
         return $idempotencyKey;
+    }
+
+    /**
+     * Dispatches the steps that are due already, in the order they were stored.
+     *
+     * @param  list<string>  $idempotencyKeys
+     */
+    private function dispatchDueSteps(array $idempotencyKeys): void
+    {
+        $now = CarbonImmutable::now('UTC');
+        $due = fn (): Builder => ScheduledAction::query()
+            ->where('status', ScheduledActionStatus::Pending)
+            ->where('due_at', '<=', $now);
+
+        foreach ($due()->whereIn('idempotency_key', $idempotencyKeys)->orderBy('id')->get(['id']) as $step) {
+            RunScheduledAction::claimAndDispatch($step->id, $due());
+        }
     }
 
     /**
      * When the step is due, the anchor part of its idempotency key, and why
      * it cannot be planned (null when it can).
      *
-     * @param  array{key: string, action: string, params: array<string, mixed>, offset?: array<string, mixed>}  $step
+     * @param  array{key: string, action: string, params: array<string, mixed>, offset?: array<string, mixed>, latest_only?: bool}  $step
      * @return array{due_at: CarbonImmutable, anchor_part: string, anchor: string|null, anchor_at: CarbonImmutable|null, skip: string|null}
      */
     private function timing(array $step, Model $subject, AutomationRegistry $registry, Clock $clock, OffsetSettings $offsetSettings, CarbonImmutable $now): array

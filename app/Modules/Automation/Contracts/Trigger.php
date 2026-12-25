@@ -22,6 +22,11 @@ interface Trigger
     public function key(): string;
 
     /**
+     * What happened, for administrators, for example `An invoice is issued`.
+     */
+    public function label(): string;
+
+    /**
      * The key of the module that owns the trigger; the trigger is skipped while it is disabled.
      */
     public function module(): string;
@@ -47,6 +52,12 @@ interface Trigger
      * @return list<string>
      */
     public function anchors(): array;
+
+    /**
+     * The name of a declared anchor as it follows "3 days after", for example
+     * `the due date`.
+     */
+    public function anchorLabel(string $anchor): string;
 
     /**
      * The time of a declared anchor for the subject; null when the subject

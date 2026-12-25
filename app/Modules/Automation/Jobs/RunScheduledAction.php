@@ -33,7 +33,8 @@ use Throwable;
  * the action's module is disabled or not registered
  * (`skipped_module_disabled`, ADR-0009 section 5); when the subject is gone
  * or of a type the action does not take, when it is a step before an anchor
- * that has passed meanwhile, or when the action's guard refuses
+ * that has passed meanwhile, when a later step replaces it (`latest_only`),
+ * or when the action's guard refuses
  * (`skipped_guard`); when a condition fails (`skipped_condition`).
  * Otherwise the action's `handle()` runs inside a transaction together with
  * the run log row (`succeeded`).
@@ -228,6 +229,12 @@ class RunScheduledAction implements ShouldQueue
             return [RunOutcome::SkippedGuard, $passedAnchor];
         }
 
+        $laterStep = $this->laterDueStep($scheduledAction);
+
+        if ($laterStep !== null) {
+            return [RunOutcome::SkippedGuard, "The later step [{$laterStep->step}] was due as well, and only the latest one runs."];
+        }
+
         $context = $this->triggerContext($scheduledAction);
 
         foreach ($conditions as $stored) {
@@ -267,6 +274,44 @@ class RunScheduledAction implements ShouldQueue
         $anchor = $scheduledAction->context['anchor'] ?? '';
 
         return "The anchor [{$anchor}] at {$anchorAt->toJSON()} had passed before the step could run.";
+    }
+
+    /**
+     * The step that replaces a `latest_only` step after an outage: a later one
+     * with the same action, for the same firing or anchor time of the rule,
+     * that is due by now too. Null for every other step.
+     */
+    private function laterDueStep(ScheduledAction $scheduledAction): ?ScheduledAction
+    {
+        if (($scheduledAction->context['latest_only'] ?? false) !== true) {
+            return null;
+        }
+
+        return ScheduledAction::query()
+            ->where('rule_id', $scheduledAction->rule_id)
+            ->where('subject_type', $scheduledAction->subject_type)
+            ->where('subject_id', $scheduledAction->subject_id)
+            ->where('action', $scheduledAction->action)
+            ->where('due_at', '>', $scheduledAction->due_at)
+            ->where('due_at', '<=', CarbonImmutable::now('UTC'))
+            ->whereIn('status', [ScheduledActionStatus::Pending, ScheduledActionStatus::Queued, ScheduledActionStatus::Running, ScheduledActionStatus::Done])
+            ->orderByDesc('due_at')
+            ->get()
+            ->first(fn (ScheduledAction $later): bool => $this->countsFrom($later) === $this->countsFrom($scheduledAction));
+    }
+
+    /**
+     * What the time of a step counts from: its anchor time, or the firing of the trigger.
+     *
+     * @return array{string|null, string|null}
+     */
+    private function countsFrom(ScheduledAction $scheduledAction): array
+    {
+        $context = $scheduledAction->context ?? [];
+
+        return isset($context['anchor'])
+            ? [$context['anchor'], $context['anchor_at'] ?? null]
+            : [null, $context['occurrence'] ?? null];
     }
 
     /**

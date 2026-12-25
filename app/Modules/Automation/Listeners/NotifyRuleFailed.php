@@ -2,6 +2,7 @@
 
 namespace App\Modules\Automation\Listeners;
 
+use App\Modules\Automation\Contracts\AutomationRegistry;
 use App\Modules\Automation\Events\AutomationRuleFailed;
 use App\Modules\Automation\Models\AutomationRule;
 use App\Modules\Automation\Models\AutomationRun;
@@ -53,6 +54,7 @@ class NotifyRuleFailed implements ShouldQueueAfterCommit
         private readonly NotifyUsers $notifyUsers,
         private readonly PermissionHolders $permissionHolders,
         private readonly RecordTypeRegistry $recordTypes,
+        private readonly AutomationRegistry $registry,
     ) {}
 
     public function viaQueue(): string
@@ -77,6 +79,7 @@ class NotifyRuleFailed implements ShouldQueueAfterCommit
             new NotificationData(
                 title: __('Automation rule failed: :rule', ['rule' => $rule->name]),
                 body: $this->body($run),
+                url: route('automation.rules.index', absolute: false),
             ),
             "rule:{$rule->id}:{$failedAt->format('YmdH')}",
         );
@@ -91,7 +94,7 @@ class NotifyRuleFailed implements ShouldQueueAfterCommit
             return __('A step failed after its last try. The run log has the details.');
         }
 
-        $replace = ['step' => $run->step, 'action' => $run->action];
+        $replace = ['step' => $run->step, 'action' => $this->registry->action($run->action)?->label() ?? $run->action];
 
         if ($run->subject_type === null) {
             return __('Step ":step" (:action) failed after its last try. The run log has the details.', $replace);

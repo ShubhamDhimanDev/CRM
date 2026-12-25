@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $description
  * @property string $trigger
  * @property list<array{condition: string, params: array<string, mixed>}>|null $conditions
- * @property list<array{key: string, action: string, params: array<string, mixed>, offset?: array<string, mixed>}> $steps
+ * @property list<array{key: string, action: string, params: array<string, mixed>, offset?: array<string, mixed>, latest_only?: bool}> $steps
  * @property bool $is_active
  * @property CarbonImmutable|null $archived_at
  * @property int|null $updated_by
@@ -65,7 +65,7 @@ class AutomationRule extends Model
     /**
      * The step with the given key, or null.
      *
-     * @return array{key: string, action: string, params: array<string, mixed>, offset?: array<string, mixed>}|null
+     * @return array{key: string, action: string, params: array<string, mixed>, offset?: array<string, mixed>, latest_only?: bool}|null
      */
     public function step(string $key): ?array
     {

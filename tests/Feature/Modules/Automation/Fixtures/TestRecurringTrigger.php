@@ -22,6 +22,11 @@ final class TestRecurringTrigger implements RecurringTrigger
         return $this->key;
     }
 
+    public function label(): string
+    {
+        return 'Every business day';
+    }
+
     public function module(): string
     {
         return $this->module;
