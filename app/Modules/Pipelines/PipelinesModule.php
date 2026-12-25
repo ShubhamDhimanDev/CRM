@@ -48,6 +48,6 @@ class PipelinesModule implements ModuleDefinition
 
     public static function dependencies(): array
     {
-        return ['platform' => DependencyKind::Hard, 'contacts' => DependencyKind::Hard];
+        return ['platform' => DependencyKind::Hard, 'contacts' => DependencyKind::Hard, 'activities' => DependencyKind::Hard];
     }
 }

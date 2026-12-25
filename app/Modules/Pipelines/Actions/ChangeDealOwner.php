@@ -19,7 +19,10 @@ use Illuminate\Validation\ValidationException;
  */
 class ChangeDealOwner
 {
-    public function __construct(private readonly DealRules $rules) {}
+    public function __construct(
+        private readonly DealRules $rules,
+        private readonly DealTimeline $timeline,
+    ) {}
 
     /**
      * @throws ValidationException keyed `owner_id` or `team_id`
@@ -35,6 +38,16 @@ class ChangeDealOwner
 
             if ($deal->isDirty()) {
                 $deal->save();
+
+                if ($deal->owner_id !== $from) {
+                    $this->timeline->ownerChanged(
+                        $deal,
+                        $from === null ? null : User::query()->find($from),
+                        $deal->owner_id === null ? null : User::query()->find($deal->owner_id),
+                        $actor,
+                    );
+                }
+
                 DB::afterCommit(fn () => DealOwnerChanged::dispatch($deal->id, $from, $deal->owner_id, $actor?->id));
             }
 

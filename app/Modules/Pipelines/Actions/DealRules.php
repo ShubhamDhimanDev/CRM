@@ -4,6 +4,7 @@ namespace App\Modules\Pipelines\Actions;
 
 use App\Models\User;
 use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Data\Currency;
 use App\Modules\Platform\Data\Money;
 use App\Modules\Platform\Data\Settings\RegionalSettings;
 use App\Modules\Platform\Models\Team;
@@ -59,8 +60,14 @@ class DealRules
             throw ValidationException::withMessages(['value' => __('The value cannot be negative.')]);
         }
 
-        if ($this->settings->get(RegionalSettings::class)->currency === null) {
+        $currency = $this->settings->get(RegionalSettings::class)->currency;
+
+        if ($currency === null) {
             throw ValidationException::withMessages(['value' => __('Set the currency in the regional settings before entering values.')]);
+        }
+
+        if (! $money->rounded(Currency::of($currency))->isStorable()) {
+            throw ValidationException::withMessages(['value' => __('The value is too large.')]);
         }
 
         return $money;

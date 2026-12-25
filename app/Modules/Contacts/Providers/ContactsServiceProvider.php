@@ -2,20 +2,29 @@
 
 namespace App\Modules\Contacts\Providers;
 
+use App\Modules\Contacts\Actions\ContactImporter;
 use App\Modules\Contacts\ContactsModule;
 use App\Modules\Contacts\Contracts\ContactAccessContributors;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
+use App\Modules\Contacts\Contracts\ContactMergeParticipants;
+use App\Modules\Contacts\Contracts\ContactPanelRegistry;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Contacts\Policies\ContactPolicy;
 use App\Modules\Contacts\Queries\ContactList;
+use App\Modules\Contacts\Queries\ContactSearch;
+use App\Modules\Platform\Contracts\ImporterRegistry;
 use App\Modules\Platform\Contracts\ListRegistry;
 use App\Modules\Platform\Contracts\ModuleRegistry;
+use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
 use App\Modules\Platform\Contracts\RecordTypeRegistry;
+use App\Modules\Platform\Contracts\SearchProviderRegistry;
+use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Data\RecordType;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\VisibilityScope;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +41,8 @@ class ContactsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ContactAccessContributors::class);
         $this->app->singleton(ContactDeletionGuards::class);
+        $this->app->singleton(ContactMergeParticipants::class);
+        $this->app->singleton(ContactPanelRegistry::class);
     }
 
     /**
@@ -51,6 +62,10 @@ class ContactsServiceProvider extends ServiceProvider
             $permissions->register(...$this->permissions());
         });
 
+        $this->callAfterResolving(SearchProviderRegistry::class, function (SearchProviderRegistry $providers): void {
+            $providers->register(ContactSearch::class);
+        });
+
         $this->callAfterResolving(ListRegistry::class, function (ListRegistry $lists): void {
             $lists->define($this->app->make(ContactList::class)->definition());
         });
@@ -63,6 +78,22 @@ class ContactsServiceProvider extends ServiceProvider
             $modules->register(ContactsModule::class);
         });
 
+        $this->callAfterResolving(NavigationRegistry::class, function (NavigationRegistry $navigation): void {
+            $navigation->add(new NavigationItem(
+                key: 'contacts.contacts',
+                label: 'Contacts',
+                route: 'contacts.index',
+                icon: 'contact',
+                module: ContactsModule::key(),
+                permission: Contact::VIEW_PERMISSION,
+                order: 20,
+            ));
+        });
+
+        $this->callAfterResolving(ImporterRegistry::class, function (ImporterRegistry $importers): void {
+            $importers->register(ContactImporter::class);
+        });
+
         $this->callAfterResolving(RecordTypeRegistry::class, function (RecordTypeRegistry $types): void {
             $types->register(new RecordType(
                 alias: Contact::ALIAS,
@@ -72,6 +103,8 @@ class ContactsServiceProvider extends ServiceProvider
                 customFields: true,
                 tags: true,
                 updatePermission: 'contacts.contact.update',
+                title: fn (Model $contact): string => $contact instanceof Contact ? $contact->display_name : '',
+                url: fn (Model $contact): string => route('contacts.show', $contact, absolute: false),
             ));
         });
     }
@@ -130,6 +163,13 @@ class ContactsServiceProvider extends ServiceProvider
                 DefaultRole::Admin->value => VisibilityScope::All,
                 DefaultRole::Manager->value => VisibilityScope::Team,
             ]),
+            new PermissionDefinition(
+                name: ContactImporter::PERMISSION,
+                label: 'Import contacts',
+                description: 'Add contacts from a CSV file and fill in missing details of existing ones.',
+                group: 'Contacts',
+                defaultRoles: [DefaultRole::Admin->value],
+            ),
         ];
     }
 }

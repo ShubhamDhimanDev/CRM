@@ -45,6 +45,47 @@ class PhoneNormalizer
     }
 
     /**
+     * How an E.164 number may start when the user has typed the first part
+     * of a phone number, with or without the country code; none when the
+     * text is not one or has fewer than four digits.
+     *
+     * @return list<string>
+     */
+    public function prefixes(string $text): array
+    {
+        if (preg_match('/^\+?[\d\s().\/-]+$/', trim($text)) !== 1) {
+            return [];
+        }
+
+        $digits = (string) preg_replace('/\D/', '', $text);
+
+        if (strlen($digits) < 4 || strlen($digits) > 17) {
+            return [];
+        }
+
+        if (str_starts_with(trim($text), '+')) {
+            return ['+'.$digits];
+        }
+
+        if (str_starts_with($digits, '00')) {
+            return ['+'.substr($digits, 2)];
+        }
+
+        $prefixes = ['+'.$digits];
+        $region = $this->defaultRegion();
+        $util = PhoneNumberUtil::getInstance();
+        $countryCode = $region === null ? 0 : $util->getCountryCodeForRegion($region);
+
+        if ($region !== null && $countryCode !== 0) {
+            $trunk = (string) $util->getNddPrefixForRegion($region, true);
+            $national = $trunk !== '' && str_starts_with($digits, $trunk) ? substr($digits, strlen($trunk)) : $digits;
+            $prefixes[] = '+'.$countryCode.$national;
+        }
+
+        return array_values(array_unique($prefixes));
+    }
+
+    /**
      * The two-letter region numbers without a country code are read in; null
      * when neither setting names one.
      */

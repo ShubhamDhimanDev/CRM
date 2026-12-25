@@ -9,14 +9,20 @@ use App\Modules\Pipelines\Actions\DeleteDeal;
 use App\Modules\Pipelines\Actions\UpdateDeal;
 use App\Modules\Pipelines\Contracts\DealPanelRegistry;
 use App\Modules\Pipelines\Data\Settings\PipelineLabelsSettings;
+use App\Modules\Pipelines\Enums\DealStatus;
+use App\Modules\Pipelines\Enums\StageType;
 use App\Modules\Pipelines\Http\Requests\DealOwnerRequest;
 use App\Modules\Pipelines\Http\Requests\DealRequest;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Pipelines\Models\DealStageChange;
+use App\Modules\Pipelines\Models\PipelineStage;
+use App\Modules\Pipelines\Queries\ActivePipelines;
 use App\Modules\Pipelines\Queries\DealList;
 use App\Modules\Platform\Contracts\CustomFields;
+use App\Modules\Platform\Contracts\ImporterRegistry;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Models\Team;
+use App\Modules\Platform\Queries\ListExport;
 use App\Modules\Platform\Queries\ListQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,14 +40,20 @@ use Inertia\Response;
  */
 class DealController extends Controller
 {
-    public function index(Request $request, ListQuery $listQuery, CustomFields $customFields, Settings $settings): Response
+    public function index(Request $request, ListQuery $listQuery, CustomFields $customFields, Settings $settings, ActivePipelines $pipelines, ListExport $listExport, ImporterRegistry $importers): Response
     {
-        $this->actor($request);
+        $user = $this->actor($request);
 
         return Inertia::render('pipelines/deals/index', [
             ...$listQuery->page($request, DealList::KEY),
             'customFieldLayout' => $customFields->layoutFor(Deal::ALIAS),
+            'pipelines' => $pipelines->options(),
             'labels' => $settings->get(PipelineLabelsSettings::class)->toArray(),
+            'can' => [
+                'create' => $user->can('pipelines.deal.create'),
+                'export' => $listExport->isAllowed($user, DealList::KEY),
+            ],
+            'importer' => $importers->getForRecords($user, Deal::ALIAS)?->key(),
         ]);
     }
 
@@ -51,6 +63,7 @@ class DealController extends Controller
         Gate::authorize('view', $deal);
 
         $deal->load(['contact:id,display_name,email,phone,deleted_at', 'pipeline:id,name', 'stage:id,name,type', 'owner:id,name', 'team:id,name', 'lostReason:id,label', 'tags']);
+        $canReopen = $deal->status === DealStatus::Lost && $user->can('reopen', $deal);
         $history = DealStageChange::query()
             ->where('deal_id', $deal->id)
             ->with(['fromStage:id,name', 'toStage:id,name', 'changedBy:id,name'])
@@ -95,12 +108,15 @@ class DealController extends Controller
                 'at' => $change->changed_at->toIso8601String(),
             ])->values()->all(),
             'panels' => $panels->forDeal($deal, $user),
+            'assignment' => Inertia::optional(fn (): ?array => $user->can('assign', $deal) ? $this->assignmentOptions() : null),
+            'openStages' => $canReopen ? $this->openStages($deal->pipeline_id) : [],
             'customFieldLayout' => $customFields->layoutFor(Deal::ALIAS, $deal),
             'labels' => $settings->get(PipelineLabelsSettings::class)->toArray(),
             'can' => [
                 'update' => $user->can('update', $deal),
                 'assign' => $user->can('assign', $deal),
-                'reopen' => $user->can('reopen', $deal),
+                'close' => $deal->status === DealStatus::Open && $user->can('update', $deal),
+                'reopen' => $canReopen,
                 'delete' => $user->can('delete', $deal),
             ],
         ]);
@@ -143,7 +159,8 @@ class DealController extends Controller
             ? __(':deal is now unassigned.', ['deal' => $deal->title])
             : __(':deal now belongs to :owner.', ['deal' => $deal->title, 'owner' => $owner->name])]);
 
-        return to_route('deals.show', $deal);
+        // With the owner the user's own access may have gone.
+        return $user->can('view', $deal) ? to_route('deals.show', $deal) : to_route('deals.index');
     }
 
     public function destroy(Request $request, Deal $deal, DeleteDeal $deleteDeal): RedirectResponse
@@ -156,6 +173,48 @@ class DealController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':deal deleted.', ['deal' => $deal->title])]);
 
         return to_route('deals.index');
+    }
+
+    /**
+     * The stages a lost deal can be reopened in, in board order.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    private function openStages(int $pipelineId): array
+    {
+        $stages = [];
+
+        foreach (PipelineStage::query()
+            ->where('pipeline_id', $pipelineId)
+            ->where('type', StageType::Open)
+            ->whereNull('archived_at')
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get(['id', 'name']) as $stage) {
+            $stages[] = ['id' => $stage->id, 'name' => $stage->name];
+        }
+
+        return $stages;
+    }
+
+    /**
+     * Who and which team a deal may be given to: active ones, by name.
+     *
+     * @return array{owners: list<array{id: int, name: string}>, teams: list<array{id: int, name: string}>}
+     */
+    private function assignmentOptions(): array
+    {
+        $options = ['owners' => [], 'teams' => []];
+
+        foreach (User::query()->whereNull('deactivated_at')->orderBy('name')->orderBy('id')->get(['id', 'name']) as $owner) {
+            $options['owners'][] = ['id' => $owner->id, 'name' => $owner->name];
+        }
+
+        foreach (Team::query()->whereNull('archived_at')->orderBy('name')->orderBy('id')->get(['id', 'name']) as $team) {
+            $options['teams'][] = ['id' => $team->id, 'name' => $team->name];
+        }
+
+        return $options;
     }
 
     private function actor(Request $request): User

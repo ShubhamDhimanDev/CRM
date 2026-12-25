@@ -7,10 +7,15 @@ use App\Models\User;
 use App\Modules\Contacts\Actions\CreateContact;
 use App\Modules\Contacts\Actions\DeleteContact;
 use App\Modules\Contacts\Actions\UpdateContact;
+use App\Modules\Contacts\Contracts\ContactPanelRegistry;
 use App\Modules\Contacts\Http\Requests\ContactRequest;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Contacts\Providers\ContactsServiceProvider;
+use App\Modules\Contacts\Queries\ContactDetails;
+use App\Modules\Contacts\Queries\DuplicateCandidates;
 use App\Modules\Platform\Contracts\CustomFields;
+use App\Modules\Platform\Contracts\ImporterRegistry;
+use App\Modules\Platform\Queries\ListExport;
 use App\Modules\Platform\Queries\ListQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,45 +34,40 @@ use Inertia\Response;
  */
 class ContactController extends Controller
 {
-    public function index(Request $request, ListQuery $listQuery, CustomFields $customFields): Response
+    public function index(Request $request, ListQuery $listQuery, CustomFields $customFields, ListExport $listExport, ImporterRegistry $importers): Response
     {
         $user = $this->actor($request);
 
         return Inertia::render('contacts/index', [
             ...$listQuery->page($request, ContactsServiceProvider::LIST_KEY),
             'customFieldLayout' => $customFields->layoutFor(Contact::ALIAS),
-            'can' => ['create' => $user->can('contacts.contact.create')],
+            'can' => [
+                'create' => $user->can('contacts.contact.create'),
+                'export' => $listExport->isAllowed($user, ContactsServiceProvider::LIST_KEY),
+            ],
+            'importer' => $importers->getForRecords($user, Contact::ALIAS)?->key(),
         ]);
     }
 
-    public function show(Request $request, Contact $contact, CustomFields $customFields): Response
+    /**
+     * An old link to a merged contact leads to the one it was merged into.
+     */
+    public function show(Request $request, Contact $contact, CustomFields $customFields, ContactPanelRegistry $panels, ContactDetails $details, DuplicateCandidates $duplicateCandidates): Response|RedirectResponse
     {
         $user = $this->actor($request);
+
+        if ($contact->trashed()) {
+            abort_if($contact->merged_into_id === null, 404);
+
+            return to_route('contacts.show', $contact->merged_into_id);
+        }
+
         Gate::authorize('view', $contact);
 
-        $contact->load(['owner:id,name', 'team:id,name', 'tags']);
-
         return Inertia::render('contacts/show', [
-            'contact' => [
-                'id' => $contact->id,
-                'firstName' => $contact->first_name,
-                'lastName' => $contact->last_name,
-                'displayName' => $contact->display_name,
-                'email' => $contact->email,
-                'phone' => $contact->phone,
-                'phoneE164' => $contact->phone_e164,
-                'addressLine1' => $contact->address_line1,
-                'addressLine2' => $contact->address_line2,
-                'locality' => $contact->locality,
-                'region' => $contact->region,
-                'postcode' => $contact->postcode,
-                'countryCode' => $contact->country_code,
-                'owner' => $contact->owner === null ? null : ['id' => $contact->owner->id, 'name' => $contact->owner->name],
-                'team' => $contact->team === null ? null : ['id' => $contact->team->id, 'name' => $contact->team->name],
-                'createdAt' => $contact->created_at?->toIso8601String(),
-                'customFields' => $contact->customFields(),
-                'tags' => $contact->tags->map(fn ($tag): array => ['id' => $tag->id, 'name' => $tag->name, 'colour' => $tag->colour])->values()->all(),
-            ],
+            'contact' => $details->handle($contact),
+            'duplicates' => $this->duplicatesOf($contact, $user, $duplicateCandidates),
+            'panels' => $panels->forContact($contact, $user),
             'customFieldLayout' => $customFields->layoutFor(Contact::ALIAS, $contact),
             'can' => [
                 'update' => $user->can('update', $contact),
@@ -120,6 +120,24 @@ class ContactController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':contact deleted.', ['contact' => $contact->display_name])]);
 
         return to_route('contacts.index');
+    }
+
+    /**
+     * @return list<array{id: int, displayName: string, email: string|null, phone: string|null, owner: string|null, matches: list<'email'|'phone'>, canMerge: bool}>
+     */
+    private function duplicatesOf(Contact $contact, User $user, DuplicateCandidates $duplicateCandidates): array
+    {
+        $mayMerge = $user->can('merge', $contact);
+
+        return array_map(fn (array $candidate): array => [
+            'id' => $candidate['contact']->id,
+            'displayName' => $candidate['contact']->display_name,
+            'email' => $candidate['contact']->email,
+            'phone' => $candidate['contact']->phone,
+            'owner' => $candidate['contact']->owner?->name,
+            'matches' => $candidate['matches'],
+            'canMerge' => $mayMerge && $user->can('merge', $candidate['contact']),
+        ], $duplicateCandidates->handle($contact, $user));
     }
 
     /**

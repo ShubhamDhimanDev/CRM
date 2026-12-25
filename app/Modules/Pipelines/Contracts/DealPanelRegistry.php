@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Pipelines\Data\DealPanel;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Platform\Contracts\ModuleRegistry;
+use App\Modules\Platform\Contracts\RecordVisibility;
 use InvalidArgumentException;
 
 /**
@@ -21,7 +22,10 @@ final class DealPanelRegistry
      */
     private array $panels = [];
 
-    public function __construct(private readonly ModuleRegistry $modules) {}
+    public function __construct(
+        private readonly ModuleRegistry $modules,
+        private readonly RecordVisibility $visibility,
+    ) {}
 
     public function register(DealPanel ...$panels): void
     {
@@ -44,7 +48,7 @@ final class DealPanelRegistry
         $panels = array_filter(
             $this->panels,
             fn (DealPanel $panel): bool => (! $this->modules->has($panel->module) || $this->modules->isEnabled($panel->module))
-                && ($panel->permission === null || $user->can($panel->permission)),
+                && ($panel->permission === null || $this->visibility->permits($user, $panel->permission)),
         );
         usort($panels, fn (DealPanel $a, DealPanel $b): int => [$a->order, $a->key] <=> [$b->order, $b->key]);
 

@@ -2,15 +2,25 @@
 
 namespace App\Modules\Pipelines\Providers;
 
+use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
+use App\Modules\Activities\Contracts\TimelineTargetRegistry;
+use App\Modules\Activities\Data\TimelineEntryType;
+use App\Modules\Activities\Data\TimelineTarget;
 use App\Modules\Contacts\Contracts\ContactAccessContributors;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
+use App\Modules\Contacts\Contracts\ContactMergeParticipants;
+use App\Modules\Contacts\Contracts\ContactPanelRegistry;
+use App\Modules\Pipelines\Access\ContactDealsPanel;
 use App\Modules\Pipelines\Access\ContactsThroughDeals;
 use App\Modules\Pipelines\Access\ContactsWithDeals;
+use App\Modules\Pipelines\Access\DealsOfMergedContact;
+use App\Modules\Pipelines\Actions\DealTimeline;
 use App\Modules\Pipelines\Contracts\DealDeletionGuards;
 use App\Modules\Pipelines\Contracts\DealPanelRegistry;
 use App\Modules\Pipelines\Contracts\StagePurposeRegistry;
 use App\Modules\Pipelines\Data\Settings\PipelineBoardSettings;
 use App\Modules\Pipelines\Data\Settings\PipelineLabelsSettings;
+use App\Modules\Pipelines\Database\PackSeeders\LostReasonsSeeder;
 use App\Modules\Pipelines\Database\PackSeeders\PipelinesSeeder;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Pipelines\Models\LostReason;
@@ -20,16 +30,26 @@ use App\Modules\Pipelines\PipelinesModule;
 use App\Modules\Pipelines\Policies\DealPolicy;
 use App\Modules\Pipelines\Queries\DealList;
 use App\Modules\Pipelines\Queries\DealMoneyValues;
+use App\Modules\Pipelines\Queries\DealSearch;
 use App\Modules\Platform\Contracts\ListRegistry;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\MoneyValueRegistry;
+use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PackSectionRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
 use App\Modules\Platform\Contracts\RecordTypeRegistry;
+use App\Modules\Platform\Contracts\SearchProviderRegistry;
+use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Contracts\SettingsSectionRegistry;
+use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Data\RecordType;
+use App\Modules\Platform\Data\SettingsSection;
+use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DefaultRole;
+use App\Modules\Platform\Enums\NavigationArea;
 use App\Modules\Platform\Enums\VisibilityScope;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -64,8 +84,87 @@ class PipelinesServiceProvider extends ServiceProvider
             $permissions->register(...$this->permissions());
         });
 
+        $this->callAfterResolving(SearchProviderRegistry::class, function (SearchProviderRegistry $providers): void {
+            $providers->register(DealSearch::class);
+        });
+
         $this->callAfterResolving(ListRegistry::class, function (ListRegistry $lists): void {
             $lists->define($this->app->make(DealList::class)->definition());
+        });
+
+        $this->callAfterResolving(TimelineEntryTypeRegistry::class, function (TimelineEntryTypeRegistry $types): void {
+            $types->register(
+                new TimelineEntryType(DealTimeline::STAGE_CHANGED, __('Stage changed'), 'kanban', countsAsContact: true),
+                new TimelineEntryType(DealTimeline::OWNER_CHANGED, __('Owner changed'), 'users'),
+                new TimelineEntryType(DealTimeline::WON, __('Won'), 'trophy'),
+                new TimelineEntryType(DealTimeline::LOST, __('Lost'), 'circle-x'),
+                new TimelineEntryType(DealTimeline::REOPENED, __('Reopened'), 'rotate-ccw'),
+            );
+        });
+
+        $this->callAfterResolving(TimelineTargetRegistry::class, function (TimelineTargetRegistry $targets): void {
+            $targets->register(new TimelineTarget(
+                alias: Deal::ALIAS,
+                contactId: fn (Model $deal): ?int => $deal instanceof Deal ? $deal->contact_id : null,
+                teamId: fn (Model $deal): ?int => $deal instanceof Deal ? $deal->team_id : null,
+                title: fn (Model $deal): string => $deal instanceof Deal ? $deal->title : '',
+                url: fn (Model $deal): string => route('deals.show', $deal, absolute: false),
+            ));
+        });
+
+        $this->callAfterResolving(NavigationRegistry::class, function (NavigationRegistry $navigation): void {
+            $navigation->add(new NavigationItem(
+                key: 'pipelines.board',
+                label: 'Board',
+                route: 'pipelines.board.index',
+                icon: 'kanban',
+                module: PipelinesModule::key(),
+                permission: Deal::VIEW_PERMISSION,
+                order: 10,
+            ), new NavigationItem(
+                key: 'pipelines.deals',
+                label: fn (): string => $this->app->make(Settings::class)->get(PipelineLabelsSettings::class)->plural,
+                route: 'deals.index',
+                icon: 'handshake',
+                module: PipelinesModule::key(),
+                permission: Deal::VIEW_PERMISSION,
+                order: 15,
+            ), new NavigationItem(
+                key: 'pipelines.pipelines',
+                label: 'Pipelines',
+                route: 'pipelines.admin.index',
+                icon: 'kanban',
+                module: PipelinesModule::key(),
+                permission: 'pipelines.pipeline.update',
+                area: NavigationArea::Admin,
+                group: AdminGroup::Sales->value,
+                order: 10,
+            ), new NavigationItem(
+                key: 'pipelines.lost-reasons',
+                label: 'Lost reasons',
+                route: 'pipelines.lost-reasons.index',
+                icon: 'circle-x',
+                module: PipelinesModule::key(),
+                permission: 'pipelines.pipeline.update',
+                area: NavigationArea::Admin,
+                group: AdminGroup::Sales->value,
+                order: 15,
+            ));
+        });
+
+        $this->callAfterResolving(SettingsSectionRegistry::class, function (SettingsSectionRegistry $sections): void {
+            $sections->add(
+                new SettingsSection(
+                    key: PipelineLabelsSettings::group(), module: PipelinesModule::key(), label: 'Deal names', group: AdminGroup::Sales, order: 20,
+                    page: 'pipelines/admin/settings/labels', permission: 'pipelines.settings.update', settingsClass: PipelineLabelsSettings::class,
+                    description: 'What deals are called across the app, such as "Job" and "Jobs".',
+                ),
+                new SettingsSection(
+                    key: PipelineBoardSettings::group(), module: PipelinesModule::key(), label: 'Board', group: AdminGroup::Sales, order: 30,
+                    page: 'pipelines/admin/settings/board', permission: 'pipelines.settings.update', settingsClass: PipelineBoardSettings::class,
+                    description: 'How long won and lost deals stay on the board.',
+                ),
+            );
         });
 
         /*
@@ -81,8 +180,16 @@ class PipelinesServiceProvider extends ServiceProvider
             $guards->register(ContactsWithDeals::class);
         });
 
+        $this->callAfterResolving(ContactMergeParticipants::class, function (ContactMergeParticipants $participants): void {
+            $participants->register(DealsOfMergedContact::class);
+        });
+
+        $this->callAfterResolving(ContactPanelRegistry::class, function (ContactPanelRegistry $panels): void {
+            $panels->register($this->app->make(ContactDealsPanel::class)->panel());
+        });
+
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
-            $sections->register(PipelinesSeeder::class);
+            $sections->register(PipelinesSeeder::class, LostReasonsSeeder::class);
             $sections->registerSettingsGroups(PipelineLabelsSettings::class, PipelineBoardSettings::class);
         });
 
@@ -107,6 +214,8 @@ class PipelinesServiceProvider extends ServiceProvider
                 tags: true,
                 onDocuments: true,
                 updatePermission: 'pipelines.deal.update',
+                title: fn (Model $deal): string => $deal instanceof Deal ? $deal->title : '',
+                url: fn (Model $deal): string => route('deals.show', $deal, absolute: false),
             ));
         });
 
@@ -162,13 +271,13 @@ class PipelinesServiceProvider extends ServiceProvider
             ),
             $scoped('pipelines.deal.update', 'Edit deals', 'Change deals, move them between stages and close them as won or lost.', $worked),
             $scoped('pipelines.deal.assign', 'Assign deals', 'Give deals to another owner or team.', $managed),
-            $scoped('pipelines.deal.reopen', 'Reopen deals', 'Reopen deals that were won or lost.', $managed),
+            $scoped('pipelines.deal.reopen', 'Reopen deals', 'Reopen deals that were lost.', $managed),
             $scoped('pipelines.deal.delete', 'Delete deals', 'Delete deals.', $worked),
             $scoped('pipelines.deal.export', 'Export deals', 'Download the deals list as a CSV file.', $managed),
             new PermissionDefinition(
                 name: 'pipelines.pipeline.update',
                 label: 'Manage pipelines',
-                description: 'Create, rename, reorder and archive pipelines and their stages.',
+                description: 'Create, rename, reorder and archive pipelines, their stages and the lost reasons.',
                 group: 'Pipelines',
                 defaultRoles: [DefaultRole::Admin->value],
             ),

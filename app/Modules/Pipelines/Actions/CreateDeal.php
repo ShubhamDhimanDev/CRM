@@ -6,12 +6,9 @@ use App\Models\User;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Pipelines\Data\DealData;
 use App\Modules\Pipelines\Enums\DealStatus;
-use App\Modules\Pipelines\Enums\StageType;
 use App\Modules\Pipelines\Events\DealCreated;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Pipelines\Models\DealStageChange;
-use App\Modules\Pipelines\Models\Pipeline;
-use App\Modules\Pipelines\Models\PipelineStage;
 use App\Modules\Platform\Models\Team;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -28,7 +25,10 @@ use Illuminate\Validation\ValidationException;
  */
 class CreateDeal
 {
-    public function __construct(private readonly DealRules $rules) {}
+    public function __construct(
+        private readonly DealRules $rules,
+        private readonly DealPlacement $placement,
+    ) {}
 
     /**
      * @param  User|null  $owner  Null means the actor
@@ -48,8 +48,13 @@ class CreateDeal
         $ownership = $this->rules->ownership($owner ?? $actor, $team);
 
         return DB::transaction(function () use ($actor, $data, $contact, $title, $value, $ownership): Deal {
-            $pipeline = $this->pipeline($data->pipelineId);
-            $stage = $this->stage($pipeline, $data->stageId);
+            // The contact may have been merged or deleted since it was read.
+            if (Contact::query()->whereKey($contact->id)->sharedLock()->first(['id']) === null) {
+                throw ValidationException::withMessages(['contact_id' => __('Choose a contact.')]);
+            }
+
+            $pipeline = $this->placement->pipeline($data->pipelineId);
+            $stage = $this->placement->openStage($pipeline->id, $data->stageId);
             $now = now();
 
             $deal = new Deal([
@@ -78,44 +83,5 @@ class CreateDeal
 
             return $deal;
         });
-    }
-
-    /**
-     * @throws ValidationException keyed `pipeline_id`
-     */
-    private function pipeline(?int $id): Pipeline
-    {
-        $pipeline = $id === null
-            ? Pipeline::query()->where('is_default', true)->first()
-            : Pipeline::query()->find($id);
-
-        if ($pipeline === null || $pipeline->isArchived()) {
-            throw ValidationException::withMessages(['pipeline_id' => $id === null
-                ? __('There is no default pipeline. An admin creates one in the pipeline settings.')
-                : __('Choose an active pipeline.')]);
-        }
-
-        return $pipeline;
-    }
-
-    /**
-     * @throws ValidationException keyed `stage_id`
-     */
-    private function stage(Pipeline $pipeline, ?int $id): PipelineStage
-    {
-        $stage = PipelineStage::query()
-            ->where('pipeline_id', $pipeline->id)
-            ->where('type', StageType::Open)
-            ->whereNull('archived_at')
-            ->when($id !== null, fn ($query) => $query->whereKey($id))
-            ->orderBy('position')
-            ->orderBy('id')
-            ->first();
-
-        if ($stage === null) {
-            throw ValidationException::withMessages(['stage_id' => __('Choose an open stage of the pipeline.')]);
-        }
-
-        return $stage;
     }
 }

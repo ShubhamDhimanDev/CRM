@@ -17,7 +17,7 @@ final readonly class DealPanel
      * @param  string  $module  The owning module; the panel is left out while it is off
      * @param  string  $component  The frontend component, for example `quotes/deal-quotes-panel`
      * @param  Closure(Deal, User): (array<string, mixed>|null)  $props  Null leaves the panel out for this deal
-     * @param  string|null  $permission  An unscoped ability the user needs
+     * @param  string|null  $permission  An ability the user needs; a scoped one passes at any scope
      */
     public function __construct(
         public string $key,

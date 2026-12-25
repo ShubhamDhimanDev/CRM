@@ -31,4 +31,12 @@ class ContactPolicy
     {
         return $this->visibility->allows($user, 'contacts.contact.delete', $contact);
     }
+
+    /**
+     * Asked for both contacts of a merge.
+     */
+    public function merge(User $user, Contact $contact): bool
+    {
+        return $user->can('contacts.contact.merge') && $this->update($user, $contact);
+    }
 }

@@ -14,12 +14,14 @@ use App\Modules\Platform\Data\Lists\ListFilters;
 use App\Modules\Platform\Data\Lists\ListSort;
 use App\Modules\Platform\Enums\FilterOperator;
 use App\Modules\Platform\Enums\ListFieldType;
+use Closure;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * The `pipelines.deals` list (DES-0007 "Lists, record types and exports"):
  * by default open deals, newest first. Custom field and tag columns and
  * filters are added by the list registry; Leads contributes the source and
- * attribution columns (TASK-0054).
+ * attribution ones (TASK-0058).
  */
 class DealList
 {
@@ -36,9 +38,9 @@ class DealList
                 ListColumn::relation('contact', __('Contact'), ListFieldType::Text, 'contact', 'display_name'),
                 ListColumn::relation('pipeline', __('Pipeline'), ListFieldType::Select, 'pipeline'),
                 ListColumn::relation('stage', __('Stage'), ListFieldType::Select, 'stage'),
-                ListColumn::attribute('status', __('Status'), ListFieldType::Select),
-                ListColumn::attribute('value', __('Value'), ListFieldType::Number, nullable: true),
-                ListColumn::attribute('priority', __('Priority'), ListFieldType::Select),
+                $this->labelColumn('status', __('Status'), fn (Deal $deal): string => $deal->status->label()),
+                ListColumn::attribute('value', __('Value'), ListFieldType::Money, nullable: true),
+                $this->labelColumn('priority', __('Priority'), fn (Deal $deal): string => $deal->priority->label()),
                 ListColumn::relation('owner', __('Owner'), ListFieldType::User, 'owner'),
                 ListColumn::relation('team', __('Team'), ListFieldType::Team, 'team'),
                 ListColumn::attribute('created_at', __('Created'), ListFieldType::Date),
@@ -66,6 +68,24 @@ class DealList
             defaultColumns: ['title', 'contact', 'stage', 'value', 'owner', 'created_at'],
             defaultSort: new ListSort('created_at', 'desc'),
             defaultFilters: [new ActiveFilter('status', FilterOperator::IsAnyOf, [DealStatus::Open->value])],
+            searchProvider: DealSearch::class,
+            exportPermission: 'pipelines.deal.export',
+        );
+    }
+
+    /**
+     * A column of an enum attribute, shown by the enum's label.
+     *
+     * @param  Closure(Deal): string  $text
+     */
+    private function labelColumn(string $key, string $label, Closure $text): ListColumn
+    {
+        return new ListColumn(
+            key: $key,
+            label: $label,
+            type: ListFieldType::Select,
+            value: fn (Model $deal): ?array => $deal instanceof Deal ? [['label' => __($text($deal))]] : null,
+            sort: ListColumn::plainSort($key),
         );
     }
 

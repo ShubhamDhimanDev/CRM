@@ -3,10 +3,10 @@
 namespace App\Modules\Contacts\Actions;
 
 use App\Models\User;
-use App\Modules\Contacts\Contracts\PhoneNormalizer;
 use App\Modules\Contacts\Data\ContactData;
 use App\Modules\Contacts\Events\ContactUpdated;
 use App\Modules\Contacts\Models\Contact;
+use App\Modules\Contacts\Queries\ContactMatches;
 use App\Modules\Platform\Models\Team;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +24,7 @@ class FindOrCreateContact
     public function __construct(
         private readonly CreateContact $createContact,
         private readonly ContactAttributes $attributes,
-        private readonly PhoneNormalizer $phones,
+        private readonly ContactMatches $matches,
     ) {}
 
     /**
@@ -67,24 +67,6 @@ class FindOrCreateContact
 
     private function match(?string $email, ?string $phone, ?string $countryCode): ?Contact
     {
-        if ($email !== null) {
-            $contact = Contact::query()
-                ->where('email_normalized', mb_strtolower($email))
-                ->whereNull('merged_into_id')
-                ->orderBy('id')
-                ->first();
-
-            if ($contact !== null) {
-                return $contact;
-            }
-        }
-
-        $e164 = $this->phones->toE164($phone, $countryCode);
-
-        return $e164 === null ? null : Contact::query()
-            ->where('phone_e164', $e164)
-            ->whereNull('merged_into_id')
-            ->orderBy('id')
-            ->first();
+        return $this->matches->byEmail($email) ?? $this->matches->byPhone($phone, $countryCode);
     }
 }

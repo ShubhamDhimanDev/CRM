@@ -1,11 +1,14 @@
 <?php
 
 use App\Modules\Contacts\Http\Controllers\ContactController;
+use App\Modules\Contacts\Http\Controllers\ContactExportController;
+use App\Modules\Contacts\Http\Controllers\ContactMergeController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Contacts routes (DES-0007 "Contacts", TASK-0049)
+| Contacts routes (DES-0007 "Contacts", TASK-0049, TASK-0061, TASK-0066,
+| TASK-0078)
 |--------------------------------------------------------------------------
 |
 | Loaded by ContactsServiceProvider inside the "web" middleware group. The
@@ -17,7 +20,11 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'verified', 'module:contacts'])->prefix('contacts')->name('contacts.')->group(function (): void {
     Route::get('/', [ContactController::class, 'index'])->name('index');
     Route::post('/', [ContactController::class, 'store'])->name('store');
-    Route::get('{contact}', [ContactController::class, 'show'])->whereNumber('contact')->name('show');
+    Route::post('export', ContactExportController::class)->middleware('throttle:10,1,list-export')->name('export');
+    // With deleted ones, because a merged contact leads to its survivor.
+    Route::get('{contact}', [ContactController::class, 'show'])->whereNumber('contact')->withTrashed()->name('show');
     Route::put('{contact}', [ContactController::class, 'update'])->whereNumber('contact')->name('update');
     Route::delete('{contact}', [ContactController::class, 'destroy'])->whereNumber('contact')->name('destroy');
+    Route::get('{contact}/merge/{other}', [ContactMergeController::class, 'show'])->whereNumber(['contact', 'other'])->withTrashed()->name('merge.show');
+    Route::post('{contact}/merge', [ContactMergeController::class, 'store'])->whereNumber('contact')->name('merge');
 });

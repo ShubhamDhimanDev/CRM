@@ -48,6 +48,8 @@ class ContactList
             ],
             defaultColumns: ['display_name', 'email', 'phone', 'owner', 'created_at'],
             defaultSort: new ListSort('created_at', 'desc'),
+            searchProvider: ContactSearch::class,
+            exportPermission: 'contacts.contact.export',
         );
     }
 }
