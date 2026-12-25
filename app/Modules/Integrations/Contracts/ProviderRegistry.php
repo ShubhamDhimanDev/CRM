@@ -3,6 +3,7 @@
 namespace App\Modules\Integrations\Contracts;
 
 use App\Modules\Integrations\Data\ProviderDefinition;
+use App\Modules\Integrations\Data\ProviderField;
 use App\Modules\Platform\Actions\RecordAudit;
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
@@ -119,6 +120,23 @@ final class ProviderRegistry
     }
 
     /**
+     * What runs the provider's sign-in, or null when the provider is unknown
+     * or connects without one.
+     */
+    public function oauthFor(string $key): ?OAuthProvider
+    {
+        $class = $this->get($key)?->oauth;
+
+        if ($class === null) {
+            return null;
+        }
+
+        $oauth = $this->container->make($class);
+
+        return $oauth instanceof OAuthProvider ? $oauth : null;
+    }
+
+    /**
      * The provider's webhook handler, or null when the provider is unknown or
      * sends no webhooks.
      */
@@ -150,17 +168,8 @@ final class ProviderRegistry
             throw new InvalidArgumentException("Provider [{$key}] is already registered.");
         }
 
-        $fieldKeys = array_map(fn ($field): string => $field->key, $provider->fields);
-
-        if (count($fieldKeys) !== count(array_unique($fieldKeys))) {
-            throw new InvalidArgumentException("Provider [{$key}] declares the same field twice.");
-        }
-
-        // Plain fields are shown on the page and written to the audit log.
-        foreach ($provider->settingFields() as $field) {
-            if (RecordAudit::hasSecretName($field->key)) {
-                throw new InvalidArgumentException("Field [{$field->key}] of provider [{$key}] is named like a secret, so it must be declared with secret: true.");
-            }
+        foreach (array_filter([$provider, $provider->appForm()]) as $form) {
+            $this->assertValidFields($form);
         }
 
         foreach ($provider->capabilities as $capability => $adapter) {
@@ -179,6 +188,29 @@ final class ProviderRegistry
 
         if ($provider->webhookHandler !== null && ! is_subclass_of($provider->webhookHandler, WebhookHandler::class)) {
             throw new InvalidArgumentException("Webhook handler [{$provider->webhookHandler}] of provider [{$key}] must implement ".WebhookHandler::class.'.');
+        }
+
+        if ($provider->oauth !== null && ! is_subclass_of($provider->oauth, OAuthProvider::class)) {
+            throw new InvalidArgumentException("Sign-in [{$provider->oauth}] of provider [{$key}] must implement ".OAuthProvider::class.'.');
+        }
+    }
+
+    /**
+     * @throws InvalidArgumentException
+     */
+    private function assertValidFields(ProviderDefinition $form): void
+    {
+        $keys = array_map(fn (ProviderField $field): string => $field->key, $form->fields);
+
+        if (count($keys) !== count(array_unique($keys))) {
+            throw new InvalidArgumentException("Provider [{$form->key}] declares the same field twice.");
+        }
+
+        // Plain fields are shown on the page and written to the audit log.
+        foreach ($form->settingFields() as $field) {
+            if (RecordAudit::hasSecretName($field->key)) {
+                throw new InvalidArgumentException("Field [{$field->key}] of provider [{$form->key}] is named like a secret, so it must be declared with secret: true.");
+            }
         }
     }
 }

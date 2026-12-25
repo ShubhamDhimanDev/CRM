@@ -45,6 +45,31 @@ it('shows the types of enabled modules with the user\'s effective choices', func
         ->assertInertia(fn (Assert $page) => $page
             ->component('settings/notifications', false)
             ->where('groups', [[
+                'module' => 'platform',
+                'label' => 'Platform',
+                'types' => [
+                    [
+                        'key' => 'platform.export_finished',
+                        'label' => 'My export is ready',
+                        'description' => 'When a large CSV file you asked for is ready or could not be made.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                            ['channel' => 'push', 'enabled' => false, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                    [
+                        'key' => 'platform.import_finished',
+                        'label' => 'My import is finished',
+                        'description' => 'When a CSV file you imported is finished or had to stop.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                            ['channel' => 'push', 'enabled' => false, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                ],
+            ], [
                 'module' => 'automation',
                 'label' => 'Automation',
                 'types' => [
@@ -75,6 +100,89 @@ it('shows the types of enabled modules with the user\'s effective choices', func
                         'key' => 'integrations.webhook_failed',
                         'label' => 'Incoming data not processed',
                         'description' => 'When data sent by a connected service cannot be processed after its last try.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                ],
+            ], [
+                'module' => 'leads',
+                'label' => 'Leads',
+                'types' => [
+                    [
+                        'key' => 'leads.new_lead_assigned',
+                        'label' => 'New lead assigned to me',
+                        'description' => 'When a new lead comes in and is given to you.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                            ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                ],
+            ], [
+                'module' => 'quotes',
+                'label' => 'Quotes',
+                'types' => [
+                    [
+                        'key' => 'quotes.quote_accepted',
+                        'label' => 'Quote accepted',
+                        'description' => 'When a customer accepts a quote of yours or of a team you manage.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                            ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                ],
+            ], [
+                'module' => 'billing',
+                'label' => 'Billing',
+                'types' => [
+                    [
+                        'key' => 'billing.invoice_review',
+                        'label' => 'Invoice to review',
+                        'description' => 'When the CRM made an invoice that waits as a draft or could not be sent.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                    [
+                        'key' => 'billing.invoice_paid',
+                        'label' => 'Invoice paid',
+                        'description' => 'When a payment settles an invoice in full.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                    [
+                        'key' => 'billing.invoice_overdue',
+                        'label' => 'Invoice overdue',
+                        'description' => 'When an invoice is still unpaid some days after it was due.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                    [
+                        'key' => 'billing.overpayment',
+                        'label' => 'Too much paid',
+                        'description' => 'When more was paid than is due, or a void invoice was paid.',
+                        'inApp' => true,
+                        'channels' => [],
+                    ],
+                ],
+            ], [
+                'module' => 'payments',
+                'label' => 'Payments',
+                'types' => [
+                    [
+                        'key' => 'payments.refund_detected',
+                        'label' => 'Refund made',
+                        'description' => 'When a payment was refunded at the payment provider, or such a refund failed.',
                         'inApp' => true,
                         'channels' => [
                             ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
@@ -172,8 +280,8 @@ it('refuses more entries than there are choosable type and channel pairs', funct
     $choice = ['type' => NotificationTypes::ENTRY_POSTED, 'channel' => 'mail', 'enabled' => false];
 
     $this->actingAs($user)
-        ->patch(route('notifications.preferences.update'), ['preferences' => array_fill(0, 7, $choice)])
-        ->assertSessionHasErrors(['preferences' => 'The preferences field must not have more than 6 items.']);
+        ->patch(route('notifications.preferences.update'), ['preferences' => array_fill(0, 19, $choice)])
+        ->assertSessionHasErrors(['preferences' => 'The preferences field must not have more than 18 items.']);
 
     expect(storedChoices($user))->toBe([]);
 });

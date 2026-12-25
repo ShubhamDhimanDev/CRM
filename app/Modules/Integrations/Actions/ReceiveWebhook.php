@@ -10,7 +10,7 @@ use App\Modules\Integrations\Queries\ActiveConnection;
 use Illuminate\Http\Request;
 
 /**
- * Stores a verified webhook and queues its processing (DES-0004 "Inbound
+ * Stores the events of a verified webhook and queues their processing (DES-0004 "Inbound
  * webhook pipeline", steps 4 to 6). The caller has verified the signature.
  *
  * The unique `(provider, event_id)` lets a repeated delivery find the first
@@ -26,40 +26,46 @@ class ReceiveWebhook
 {
     public function __construct(private readonly ActiveConnection $connections) {}
 
-    public function handle(string $provider, WebhookHandler $handler, Request $request): WebhookCall
+    /**
+     * @return list<WebhookCall> One per event
+     */
+    public function handle(string $provider, WebhookHandler $handler, Request $request): array
     {
-        $eventType = $handler->eventType($request);
+        $status = $this->connections->isSwitchedOn($provider) ? WebhookStatus::Received : WebhookStatus::Ignored;
+        $headers = $this->headers($handler, $request);
+        $calls = [];
 
-        $call = WebhookCall::query()->createOrFirst([
-            'provider' => $provider,
-            'event_id' => $this->eventId($handler, $request),
-        ], [
-            'event_type' => $eventType === null ? null : mb_substr($eventType, 0, WebhookCall::MAX_EVENT_TYPE_LENGTH),
-            'connection_id' => $handler->connectionFor($request)?->id,
-            'payload' => $request->getContent(),
-            'headers' => $this->headers($handler, $request),
-            'status' => $this->connections->isSwitchedOn($provider) ? WebhookStatus::Received : WebhookStatus::Ignored,
-            'attempts' => 0,
-            'received_at' => now(),
-        ]);
+        foreach ($handler->events($request) as $event) {
+            $payload = $event->payload ?? $request->getContent();
+            $calls[] = $call = WebhookCall::query()->createOrFirst([
+                'provider' => $provider,
+                'event_id' => $this->eventId($event->id, $payload),
+            ], [
+                'event_type' => $event->type === null ? null : mb_substr($event->type, 0, WebhookCall::MAX_EVENT_TYPE_LENGTH),
+                'connection_id' => $event->connection?->id,
+                'payload' => $payload,
+                'headers' => $headers,
+                'status' => $status,
+                'attempts' => 0,
+                'received_at' => now(),
+            ]);
 
-        if ($call->status === WebhookStatus::Received) {
-            ProcessWebhookCall::dispatch($call->id);
+            if ($call->status === WebhookStatus::Received) {
+                ProcessWebhookCall::dispatch($call->id);
+            }
         }
 
-        return $call;
+        return $calls;
     }
 
     /**
      * The provider's event id; hashed when it does not fit the column, and
-     * the hash of the body when the provider sent none.
+     * the hash of the payload when the provider sent none.
      */
-    private function eventId(WebhookHandler $handler, Request $request): string
+    private function eventId(string $eventId, string $payload): string
     {
-        $eventId = $handler->eventId($request);
-
         return match (true) {
-            $eventId === '' => 'sha256:'.hash('sha256', $request->getContent()),
+            $eventId === '' => 'sha256:'.hash('sha256', $payload),
             mb_strlen($eventId) > WebhookCall::MAX_EVENT_ID_LENGTH => 'sha256:'.hash('sha256', $eventId),
             default => $eventId,
         };

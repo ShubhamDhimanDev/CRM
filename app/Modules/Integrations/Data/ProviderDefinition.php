@@ -3,6 +3,7 @@
 namespace App\Modules\Integrations\Data;
 
 use App\Modules\Integrations\Contracts\ConnectionChecker;
+use App\Modules\Integrations\Contracts\OAuthProvider;
 use App\Modules\Integrations\Contracts\WebhookHandler;
 use App\Modules\Integrations\Enums\AuthType;
 
@@ -31,6 +32,9 @@ final readonly class ProviderDefinition
      * @param  string|null  $module  The consumer module the adapters serve; they are unavailable while it is disabled (DES-0004 I6)
      * @param  class-string<ConnectionChecker>|null  $checker  Runs the cheap health check; null when the provider has none
      * @param  class-string<WebhookHandler>|null  $webhookHandler  Handles what the provider sends to `/webhooks/{key}`; null when it sends nothing
+     * @param  list<ProviderField>  $appFields  What the administrator enters about the client's own developer app; for OAuth providers
+     * @param  class-string<OAuthProvider>|null  $oauth  Runs the sign-in of an OAuth provider
+     * @param  list<string>  $setupSteps  What the client does at the provider before connecting, in order
      */
     public function __construct(
         public string $key,
@@ -43,7 +47,19 @@ final readonly class ProviderDefinition
         public ?string $module = null,
         public ?string $checker = null,
         public ?string $webhookHandler = null,
+        public array $appFields = [],
+        public ?string $oauth = null,
+        public array $setupSteps = [],
     ) {}
+
+    /**
+     * The form for the client's developer app: the same rules and values as
+     * a connect form, for `appFields`. Null when the provider needs no app.
+     */
+    public function appForm(): ?self
+    {
+        return $this->appFields === [] ? null : new self($this->key, $this->label, $this->description, $this->authType, fields: $this->appFields);
+    }
 
     /**
      * Whether an administrator connects it with the connect form (keys or

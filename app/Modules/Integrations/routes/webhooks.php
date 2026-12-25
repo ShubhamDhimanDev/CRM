@@ -19,3 +19,8 @@ Route::post('webhooks/{provider}', [WebhookController::class, 'store'])
     ->where('provider', '[a-z][a-z0-9_]{0,49}')
     ->middleware('throttle:webhooks')
     ->name('integrations.webhooks.store');
+
+Route::get('webhooks/{provider}', [WebhookController::class, 'challenge'])
+    ->where('provider', '[a-z][a-z0-9_]{0,49}')
+    ->middleware('throttle:webhooks')
+    ->name('integrations.webhooks.challenge');

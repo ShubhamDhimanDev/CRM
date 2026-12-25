@@ -4,6 +4,7 @@ namespace App\Modules\Integrations\Jobs;
 
 use App\Modules\Integrations\Contracts\IntegrationRequestFailed;
 use App\Modules\Integrations\Contracts\ProviderRegistry;
+use App\Modules\Integrations\Contracts\WebhookIgnored;
 use App\Modules\Integrations\Enums\WebhookStatus;
 use App\Modules\Integrations\Events\WebhookCallFailed;
 use App\Modules\Integrations\Models\WebhookCall;
@@ -28,7 +29,8 @@ use Throwable;
  * Five tries with growing waits; when the provider names a wait, that one is
  * used. After the last try the call is `failed` and `WebhookCallFailed`
  * alerts the connection managers. A call whose module was switched off, or
- * whose provider was removed, meanwhile becomes `ignored`.
+ * whose provider was removed, meanwhile becomes `ignored`; so does one the
+ * handler has no use for now.
  *
  * What a handler throws may hold parts of the payload, so only the class and
  * place of an unknown exception are kept, in the log, in `last_error` and in
@@ -89,6 +91,13 @@ class ProcessWebhookCall implements ShouldBeUnique, ShouldQueue
                 ContextKey::AuditSource->value => AuditSource::Webhook->value,
                 ContextKey::Origin->value => "{$call->provider} webhook",
             ]);
+        } catch (WebhookIgnored $exception) {
+            $call->update([
+                'status' => WebhookStatus::Ignored,
+                'last_error' => mb_substr($exception->getMessage(), 0, WebhookCall::MAX_ERROR_LENGTH),
+            ]);
+
+            return;
         } catch (IntegrationRequestFailed $exception) {
             $this->storeError($call, $exception->getMessage());
 

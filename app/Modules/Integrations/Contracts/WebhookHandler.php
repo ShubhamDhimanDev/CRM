@@ -2,7 +2,7 @@
 
 namespace App\Modules\Integrations\Contracts;
 
-use App\Modules\Integrations\Models\IntegrationConnection;
+use App\Modules\Integrations\Data\WebhookEvent;
 use App\Modules\Integrations\Models\WebhookCall;
 use Illuminate\Http\Request;
 
@@ -31,20 +31,13 @@ interface WebhookHandler
     public function verify(Request $request): bool;
 
     /**
-     * The provider's id of the event, the same on every delivery of it; for a
-     * provider without ids, a hash of the body.
+     * The events in the request, usually one. A provider that puts several
+     * in one delivery gets one each, so each is tried again on its own. Leave
+     * out what the CRM has no use for; an empty list stores nothing.
+     *
+     * @return list<WebhookEvent>
      */
-    public function eventId(Request $request): string;
-
-    /**
-     * For example `checkout.session.completed`.
-     */
-    public function eventType(Request $request): ?string;
-
-    /**
-     * The connection the event belongs to.
-     */
-    public function connectionFor(Request $request): ?IntegrationConnection;
+    public function events(Request $request): array;
 
     /**
      * Names of the extra headers `process()` needs. They are stored readable,
@@ -60,7 +53,7 @@ interface WebhookHandler
      * so that Action must recognise what it already has (by the provider's id
      * of the lead or payment).
      *
-     * An exception makes the pipeline try again later.
+     * An exception makes the pipeline try again later, except `WebhookIgnored`.
      */
     public function process(WebhookCall $call): void;
 }

@@ -10,9 +10,18 @@ it('lists only the types of enabled modules as active', function () {
     $types = NotificationTypes::register();
 
     expect(array_keys($types->active()))->toBe([
+        'platform.export_finished',
+        'platform.import_finished',
         'automation.rule_failed',
         'integrations.connection_failed',
         'integrations.webhook_failed',
+        'leads.new_lead_assigned',
+        'quotes.quote_accepted',
+        'billing.invoice_review',
+        'billing.invoice_paid',
+        'billing.invoice_overdue',
+        'billing.overpayment',
+        'payments.refund_detected',
         NotificationTypes::ENTRY_POSTED,
         NotificationTypes::SECURITY_NOTICE,
         NotificationTypes::DAILY_SUMMARY,

@@ -51,11 +51,17 @@ class IntegrationsModule implements ModuleDefinition
     }
 
     /**
-     * DES-0001 also allows hard edges to Communications and Leads and a guarded
-     * edge to Payments; they are declared when the code that uses them lands.
+     * Payments is guarded: its adapters are available only while it is
+     * switched on (`ProviderDefinition::$module`). DES-0001 also allows a hard
+     * edge to Communications; it is declared when the code that uses it lands.
      */
     public static function dependencies(): array
     {
-        return ['platform' => DependencyKind::Hard, 'notifications' => DependencyKind::Hard];
+        return [
+            'platform' => DependencyKind::Hard,
+            'notifications' => DependencyKind::Hard,
+            'leads' => DependencyKind::Hard,
+            'payments' => DependencyKind::Guarded,
+        ];
     }
 }

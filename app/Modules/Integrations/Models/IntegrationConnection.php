@@ -3,18 +3,16 @@
 namespace App\Modules\Integrations\Models;
 
 use App\Models\User;
-use App\Modules\Integrations\Data\Credentials;
 use App\Modules\Integrations\Database\Factories\IntegrationConnectionFactory;
 use App\Modules\Integrations\Enums\ConnectionStatus;
+use App\Modules\Integrations\Models\Concerns\StoresCredentials;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use SensitiveParameter;
 
 /**
  * An authorised account at a provider (DES-0004 I2): install-wide, or a
@@ -54,7 +52,7 @@ use SensitiveParameter;
 class IntegrationConnection extends Model
 {
     /** @use HasFactory<IntegrationConnectionFactory> */
-    use HasFactory;
+    use HasFactory, StoresCredentials;
 
     /**
      * The width of `last_error`.
@@ -80,30 +78,11 @@ class IntegrationConnection extends Model
     }
 
     /**
-     * The stored secrets; empty after a disconnect and when they cannot be
-     * read.
+     * The provider's id of the connected account; null once disconnected.
      */
-    public function secrets(): Credentials
+    public function openAccountId(): ?string
     {
-        try {
-            return new Credentials($this->credentials ?? []);
-        } catch (DecryptException) {
-            return new Credentials;
-        }
-    }
-
-    /**
-     * Whether secrets are stored that cannot be decrypted, because `APP_KEY`
-     * changed without `APP_PREVIOUS_KEYS` or the database came from an
-     * install with another key. They have to be entered again.
-     */
-    public function hasUnreadableCredentials(): bool
-    {
-        try {
-            return $this->credentials === null && $this->getAttributeFromArray('credentials') !== null;
-        } catch (DecryptException) {
-            return true;
-        }
+        return $this->status->isOpen() ? $this->external_account_id : null;
     }
 
     /**
@@ -112,29 +91,6 @@ class IntegrationConnection extends Model
     public static function unreadableCredentialsMessage(): string
     {
         return __('The stored keys can no longer be read. Enter them again, or disconnect.');
-    }
-
-    /**
-     * Whether the settings hold these values. The order of the keys does not
-     * count: MySQL returns JSON keys in its own order.
-     *
-     * @param  array<string, string>  $settings
-     */
-    public function hasSettings(array $settings): bool
-    {
-        $current = $this->settings ?? [];
-        ksort($current);
-        ksort($settings);
-
-        return $current === $settings;
-    }
-
-    /**
-     * Replaces the stored secrets; an empty set stores null.
-     */
-    public function setCredentials(#[SensitiveParameter] Credentials $credentials): void
-    {
-        $this->credentials = $credentials->isEmpty() ? null : $credentials->reveal();
     }
 
     /**
@@ -147,21 +103,6 @@ class IntegrationConnection extends Model
         }
 
         return $this->last_success_at->max($this->last_error_at);
-    }
-
-    /**
-     * Compares `credentials` by its encrypted text: Eloquent would decrypt
-     * the old value, which fails when it can no longer be read.
-     *
-     * @param  string  $key
-     */
-    public function originalIsEquivalent($key): bool
-    {
-        if ($key === 'credentials' && array_key_exists($key, $this->original)) {
-            return $this->getAttributeFromArray($key) === $this->original[$key];
-        }
-
-        return parent::originalIsEquivalent($key);
     }
 
     /**

@@ -27,10 +27,12 @@ use Throwable;
  * In a job, a failed call is not repeated here; the job tries again later
  * (`Jobs\ProviderJob`). With `userIsWaiting`, for the few calls made while
  * somebody waits for a page, the timeout is shorter and a call that is safe
- * to repeat is tried up to two more times.
+ * to repeat is tried up to two more times. A POST is, when it carries the
+ * provider's `Idempotency-Key`.
  *
  * A provider that refuses the keys (401) puts the connection in `error` at
- * once, which alerts the connection managers.
+ * once, which alerts the connection managers. A call made before there is a
+ * connection, such as a sign-in, passes one that is not saved.
  *
  * Log lines go to the `integrations` channel: provider, method, path without
  * the query, status, duration and request id; never headers or bodies.
@@ -65,10 +67,11 @@ class CallProvider
 
     /**
      * @param  Closure(PendingRequest): Response  $send  Adds the authentication and sends one request
+     * @param  (Closure(Response): (int|string|null))|null  $errorCode  Reads the provider's error code from a refusal
      *
      * @throws IntegrationRequestFailed when there is no answer or its status is 400 or higher
      */
-    public function handle(IntegrationConnection $connection, string $baseUrl, Closure $send, bool $userIsWaiting = false): Response
+    public function handle(IntegrationConnection $connection, string $baseUrl, Closure $send, bool $userIsWaiting = false, ?Closure $errorCode = null): Response
     {
         $startedAt = CarbonImmutable::now()->startOfSecond();
         $startedNanoseconds = hrtime(true);
@@ -105,9 +108,9 @@ class CallProvider
         $label = $this->providers->get($connection->provider)->label ?? $connection->provider;
         $failure = $response === null
             ? IntegrationRequestFailed::unreachable($connection->provider, $label)
-            : IntegrationRequestFailed::answered($connection->provider, $label, $response->status(), $this->retryAfter($response));
+            : IntegrationRequestFailed::answered($connection->provider, $label, $response->status(), $this->retryAfter($response), $this->errorCode($response, $errorCode));
 
-        if ($failure->isUnauthorized()) {
+        if ($failure->isUnauthorized() && $connection->exists) {
             $this->recordConnectionResult->handle($connection, ConnectionCheckResult::failed($failure->getMessage()), $startedAt);
         }
 
@@ -116,7 +119,10 @@ class CallProvider
 
     private function canRepeat(Throwable $exception, PendingRequest $request, ?string $method = null): bool
     {
-        if (! in_array($method, self::REPEATABLE_METHODS, true)) {
+        $headers = $request->getOptions()['headers'] ?? [];
+        $hasIdempotencyKey = is_array($headers) && array_key_exists('Idempotency-Key', $headers);
+
+        if (! $hasIdempotencyKey && ! in_array($method, self::REPEATABLE_METHODS, true)) {
             return false;
         }
 
@@ -125,6 +131,19 @@ class CallProvider
         }
 
         return $exception instanceof ConnectionException;
+    }
+
+    /**
+     * Only a short code of letters and digits is taken over; anything else
+     * could be text about the request.
+     *
+     * @param  (Closure(Response): (int|string|null))|null  $read
+     */
+    private function errorCode(Response $response, ?Closure $read): ?string
+    {
+        $code = $read === null ? null : (string) $read($response);
+
+        return $code !== null && preg_match('/^[A-Za-z0-9_.\/-]{1,50}$/', $code) === 1 ? $code : null;
     }
 
     /**

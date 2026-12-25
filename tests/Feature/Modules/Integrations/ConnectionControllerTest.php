@@ -9,6 +9,7 @@ use App\Modules\Integrations\Models\IntegrationConnection;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Models\AuditLog;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -34,8 +35,7 @@ it('lists connections with status and last check time, and the providers to conn
         ->assertInertia(fn (Assert $page) => $page
             ->component('integrations/admin/connections')
             ->where('can.manage', true)
-            ->where('providers.0.key', 'fake')
-            ->where('providers.0.isConnected', true)
+            ->where('providers', fn (Collection $providers): bool => $providers->firstWhere('key', 'fake')['isConnected'] === true)
             ->has('connections.data', 2)
             ->where('connections.data.1.status', 'disconnected'));
 

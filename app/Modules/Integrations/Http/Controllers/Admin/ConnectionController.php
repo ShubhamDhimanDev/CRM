@@ -15,6 +15,7 @@ use App\Modules\Integrations\Http\Requests\Admin\StoreConnectionRequest;
 use App\Modules\Integrations\Http\Requests\Admin\UpdateConnectionRequest;
 use App\Modules\Integrations\Jobs\CheckConnectionHealth;
 use App\Modules\Integrations\Models\IntegrationConnection;
+use App\Modules\Integrations\Queries\ProviderAddresses;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -38,7 +39,7 @@ class ConnectionController extends Controller
      */
     private const int PER_PAGE = 25;
 
-    public function index(Request $request, ProviderRegistry $providers): Response
+    public function index(Request $request, ProviderRegistry $providers, ProviderAddresses $addresses): Response
     {
         Gate::authorize('viewAny', IntegrationConnection::class);
 
@@ -66,6 +67,8 @@ class ConnectionController extends Controller
             'providers' => array_values(array_map(fn (ProviderDefinition $provider): array => [
                 ...$provider->toArray(),
                 'isConnected' => in_array($provider->key, $connected, true),
+                'setupSteps' => array_map(fn (string $step): string => __($step), $provider->setupSteps),
+                'webhookUrl' => $addresses->webhookUrl($provider),
             ], $providers->all())),
             'can' => [
                 'manage' => $user instanceof User && $user->can('create', IntegrationConnection::class),

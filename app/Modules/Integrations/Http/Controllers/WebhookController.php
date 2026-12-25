@@ -4,9 +4,11 @@ namespace App\Modules\Integrations\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Integrations\Actions\ReceiveWebhook;
+use App\Modules\Integrations\Contracts\AnswersWebhookChallenge;
 use App\Modules\Integrations\Contracts\ProviderRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -24,6 +26,24 @@ class WebhookController extends Controller
      * The largest body accepted, in bytes.
      */
     private const int MAX_BYTES = 1024 * 1024;
+
+    /**
+     * Answers the question some providers ask before they send anything.
+     */
+    public function challenge(Request $request, string $provider, ProviderRegistry $providers): Response
+    {
+        $handler = $providers->webhookHandlerFor($provider);
+        abort_unless($handler instanceof AnswersWebhookChallenge, 404);
+
+        $answer = $handler->challenge($request);
+
+        if ($answer === null) {
+            $this->logRejection($provider, $request->ip());
+            abort(403);
+        }
+
+        return response($answer, headers: ['Content-Type' => 'text/plain; charset=UTF-8', 'X-Content-Type-Options' => 'nosniff']);
+    }
 
     public function store(Request $request, string $provider, ProviderRegistry $providers, ReceiveWebhook $receiveWebhook): JsonResponse
     {
@@ -55,7 +75,7 @@ class WebhookController extends Controller
     private function logRejection(string $provider, ?string $ip): void
     {
         RateLimiter::attempt("integrations:webhook-rejected:{$provider}", 1, function () use ($provider, $ip): void {
-            Log::channel('integrations')->warning('Webhook with an invalid signature rejected.', ['provider' => $provider, 'ip' => $ip]);
+            Log::channel('integrations')->warning('Webhook with an invalid signature or verify token rejected.', ['provider' => $provider, 'ip' => $ip]);
         });
     }
 }

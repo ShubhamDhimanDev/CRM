@@ -2,19 +2,36 @@
 
 namespace App\Modules\Integrations\Providers;
 
+use App\Modules\Integrations\Adapters\Captcha\RecaptchaCaptcha;
+use App\Modules\Integrations\Adapters\Captcha\TurnstileCaptcha;
+use App\Modules\Integrations\Adapters\Meta\MetaConnectionChecker;
+use App\Modules\Integrations\Adapters\Meta\MetaGraph;
+use App\Modules\Integrations\Adapters\Meta\MetaLeadSource;
+use App\Modules\Integrations\Adapters\Meta\MetaOAuth;
+use App\Modules\Integrations\Adapters\Meta\MetaWebhookHandler;
+use App\Modules\Integrations\Adapters\Stripe\StripeApi;
+use App\Modules\Integrations\Adapters\Stripe\StripeConnectionChecker;
+use App\Modules\Integrations\Adapters\Stripe\StripePaymentGateway;
+use App\Modules\Integrations\Adapters\Stripe\StripeWebhookHandler;
 use App\Modules\Integrations\Console\Commands\ReplayWebhooksCommand;
 use App\Modules\Integrations\Contracts\ProviderRegistry;
+use App\Modules\Integrations\Data\ProviderDefinition;
+use App\Modules\Integrations\Enums\AuthType;
 use App\Modules\Integrations\IntegrationsModule;
 use App\Modules\Integrations\Jobs\ProviderJob;
 use App\Modules\Integrations\Jobs\QueueConnectionHealthChecks;
 use App\Modules\Integrations\Listeners\NotifyConnectionProblem;
 use App\Modules\Integrations\Listeners\NotifyWebhookFailed;
+use App\Modules\Integrations\Models\IntegrationApp;
 use App\Modules\Integrations\Models\IntegrationConnection;
 use App\Modules\Integrations\Models\WebhookCall;
 use App\Modules\Integrations\Policies\IntegrationConnectionPolicy;
+use App\Modules\Leads\Contracts\AdLeadSource;
+use App\Modules\Leads\Contracts\CaptchaVerifier;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
+use App\Modules\Payments\Contracts\PaymentGateway;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
@@ -68,6 +85,7 @@ class IntegrationsServiceProvider extends ServiceProvider
         RateLimiter::for(ProviderJob::RATE_LIMITER, fn (ProviderJob $job): Limit => Limit::perMinute(ProviderJob::REQUESTS_PER_MINUTE)->by((string) $job->connectionId));
 
         Relation::enforceMorphMap([
+            'integrations.app' => IntegrationApp::class,
             'integrations.connection' => IntegrationConnection::class,
             'integrations.webhook_call' => WebhookCall::class,
         ]);
@@ -76,6 +94,10 @@ class IntegrationsServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
             $modules->register(IntegrationsModule::class);
+        });
+
+        $this->callAfterResolving(ProviderRegistry::class, function (ProviderRegistry $providers): void {
+            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways());
         });
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
@@ -146,6 +168,81 @@ class IntegrationsServiceProvider extends ServiceProvider
         $this->app->booted(function (): void {
             $this->app->make(ProviderRegistry::class);
         });
+    }
+
+    /**
+     * The captcha providers of the Leads forms (#7).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function captchaProviders(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: TurnstileCaptcha::KEY,
+                label: 'Cloudflare Turnstile',
+                description: 'Keeps bots out of the website forms.',
+                fields: TurnstileCaptcha::fields(),
+                capabilities: [CaptchaVerifier::class => TurnstileCaptcha::class],
+                module: 'leads',
+                checker: TurnstileCaptcha::class,
+            ),
+            new ProviderDefinition(
+                key: RecaptchaCaptcha::KEY,
+                label: 'Google reCAPTCHA',
+                description: 'Keeps bots out of the website forms. The form the CRM provides needs keys for the v2 checkbox.',
+                fields: RecaptchaCaptcha::fields(),
+                capabilities: [CaptchaVerifier::class => RecaptchaCaptcha::class],
+                module: 'leads',
+                checker: RecaptchaCaptcha::class,
+            ),
+        ];
+    }
+
+    /**
+     * The ad platforms whose lead forms go to Leads (#8).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function adPlatforms(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: MetaGraph::KEY,
+                label: 'Meta',
+                description: 'Takes over the leads of Facebook and Instagram lead ads from one Facebook page.',
+                authType: AuthType::OAuth,
+                capabilities: [AdLeadSource::class => MetaLeadSource::class],
+                module: 'leads',
+                checker: MetaConnectionChecker::class,
+                webhookHandler: MetaWebhookHandler::class,
+                appFields: MetaOAuth::appFields(),
+                oauth: MetaOAuth::class,
+                setupSteps: MetaOAuth::setupSteps(),
+            ),
+        ];
+    }
+
+    /**
+     * The providers customers pay with (#46).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function paymentGateways(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: StripeApi::KEY,
+                label: StripeApi::LABEL,
+                description: 'Lets customers pay invoices online, on a page of Stripe.',
+                fields: StripePaymentGateway::fields(),
+                capabilities: [PaymentGateway::class => StripePaymentGateway::class],
+                module: 'payments',
+                checker: StripeConnectionChecker::class,
+                webhookHandler: StripeWebhookHandler::class,
+                setupSteps: StripePaymentGateway::setupSteps(),
+            ),
+        ];
     }
 
     /**

@@ -5,7 +5,10 @@ namespace App\Modules\Notifications\Providers;
 use App\Modules\Notifications\Console\Commands\GenerateVapidKeysCommand;
 use App\Modules\Notifications\Contracts\NotificationChannelRegistry;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
+use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
+use App\Modules\Notifications\Listeners\NotifyExportRequester;
+use App\Modules\Notifications\Listeners\NotifyImportStarter;
 use App\Modules\Notifications\Models\Notification;
 use App\Modules\Notifications\Notifications\WebPushChannel;
 use App\Modules\Notifications\NotificationsModule;
@@ -73,6 +76,22 @@ class NotificationsServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
             $modules->register(NotificationsModule::class);
+        });
+
+        $this->callAfterResolving(NotificationTypeRegistry::class, function (NotificationTypeRegistry $types): void {
+            $types->register(new NotificationType(
+                key: NotifyExportRequester::TYPE,
+                label: 'My export is ready',
+                description: 'When a large CSV file you asked for is ready or could not be made.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
+                defaults: [NotificationChannel::Mail],
+            ), new NotificationType(
+                key: NotifyImportStarter::TYPE,
+                label: 'My import is finished',
+                description: 'When a CSV file you imported is finished or had to stop.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
+                defaults: [NotificationChannel::Mail],
+            ));
         });
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

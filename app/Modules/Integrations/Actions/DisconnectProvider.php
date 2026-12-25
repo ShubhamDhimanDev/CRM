@@ -16,15 +16,16 @@ use Illuminate\Support\Facades\DB;
  * `integrations.connection.disconnected`. The row stays for the history and
  * for webhook calls that point at it.
  *
- * Revoking the grant at the provider (best effort, before the secrets are
- * deleted) comes with the OAuth adapters; API-key providers have nothing to
- * revoke. The caller authorises `integrations.connection.manage`.
+ * A provider that was connected by signing in is told first, best effort
+ * (`ReleaseProviderAccount`); the audit entry says whether that worked. The
+ * caller authorises `integrations.connection.manage`.
  */
 class DisconnectProvider
 {
     public function __construct(
         private readonly ProviderRegistry $providers,
         private readonly RecordAudit $recordAudit,
+        private readonly ReleaseProviderAccount $releaseProviderAccount,
     ) {}
 
     /**
@@ -33,7 +34,13 @@ class DisconnectProvider
      */
     public function handle(?User $actor, IntegrationConnection $connection): bool
     {
-        return DB::transaction(function () use ($actor, $connection): bool {
+        if (! $connection->status->isOpen()) {
+            return false;
+        }
+
+        $released = $this->releaseProviderAccount->handle($connection);
+
+        return DB::transaction(function () use ($actor, $connection, $released): bool {
             $connection = IntegrationConnection::query()->lockForUpdate()->findOrFail($connection->id);
 
             if ($connection->status === ConnectionStatus::Disconnected) {
@@ -56,6 +63,7 @@ class DisconnectProvider
                 subjectLabel: "{$providerLabel}: {$connection->label}",
                 before: ['status' => $before],
                 after: ['status' => ConnectionStatus::Disconnected],
+                context: $released === null ? [] : ['released_at_provider' => $released],
                 actorId: $actor?->id,
             ));
 
