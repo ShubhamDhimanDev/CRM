@@ -66,6 +66,14 @@ class Task extends Model implements HasVisibility
 
     public const string ALIAS = 'activities.task';
 
+    public const string VIEW_PERMISSION = 'activities.task.view';
+
+    public const string CREATE_PERMISSION = 'activities.task.create';
+
+    public const string UPDATE_PERMISSION = 'activities.task.update';
+
+    public const string DELETE_PERMISSION = 'activities.task.delete';
+
     /**
      * The assignee and the creator both reach the task through `own` scope.
      *

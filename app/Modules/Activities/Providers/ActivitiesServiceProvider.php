@@ -2,15 +2,49 @@
 
 namespace App\Modules\Activities\Providers;
 
+use App\Modules\Activities\Access\TasksOfMergedContact;
+use App\Modules\Activities\Access\TimelineOfMergedContact;
+use App\Modules\Activities\Actions\CompleteTask;
+use App\Modules\Activities\Actions\ManualEntryRules;
 use App\Modules\Activities\ActivitiesModule;
+use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
+use App\Modules\Activities\Contracts\TimelineTargetRegistry;
+use App\Modules\Activities\Data\Settings\TaskTypesSettings;
+use App\Modules\Activities\Data\TimelineEntryType;
+use App\Modules\Activities\Data\TimelineTarget;
 use App\Modules\Activities\Models\Activity;
 use App\Modules\Activities\Models\Task;
+use App\Modules\Activities\Policies\ActivityPolicy;
+use App\Modules\Activities\Policies\TaskPolicy;
+use App\Modules\Activities\Queries\TaskList;
+use App\Modules\Contacts\Contracts\ContactMergeParticipants;
+use App\Modules\Contacts\Models\Contact;
+use App\Modules\Platform\Contracts\ListRegistry;
 use App\Modules\Platform\Contracts\ModuleRegistry;
+use App\Modules\Platform\Contracts\NavigationRegistry;
+use App\Modules\Platform\Contracts\PackSectionRegistry;
+use App\Modules\Platform\Contracts\PermissionRegistry;
+use App\Modules\Platform\Data\NavigationItem;
+use App\Modules\Platform\Data\PermissionDefinition;
+use App\Modules\Platform\Enums\DefaultRole;
+use App\Modules\Platform\Enums\VisibilityScope;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class ActivitiesServiceProvider extends ServiceProvider
 {
+    /**
+     * Register services.
+     */
+    public function register(): void
+    {
+        $this->app->singleton(TimelineEntryTypeRegistry::class);
+        $this->app->singleton(TimelineTargetRegistry::class);
+    }
+
     /**
      * Bootstrap services.
      */
@@ -18,13 +52,115 @@ class ActivitiesServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
 
+        Route::middleware('web')->group(function (): void {
+            $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+        });
+
         Relation::enforceMorphMap([
             Activity::ALIAS => Activity::class,
             Task::ALIAS => Task::class,
         ]);
 
+        Gate::policy(Activity::class, ActivityPolicy::class);
+        Gate::policy(Task::class, TaskPolicy::class);
+
+        $this->callAfterResolving(TimelineEntryTypeRegistry::class, function (TimelineEntryTypeRegistry $types): void {
+            $types->register(
+                new TimelineEntryType(ManualEntryRules::NOTE, __('Note'), 'sticky-note', component: 'activities/note', isManual: true),
+                new TimelineEntryType(ManualEntryRules::CALL, __('Call'), 'phone', countsAsContact: true, component: 'activities/call', isManual: true),
+                new TimelineEntryType(CompleteTask::TIMELINE_TYPE, __('Task completed'), 'list-checks'),
+                new TimelineEntryType(TimelineEntryType::CONTACT_POSSIBLE_DUPLICATE, __('Possible duplicate'), 'users'),
+                new TimelineEntryType(TimelineEntryType::CONTACTS_MERGED, __('Contacts merged'), 'users'),
+            );
+        });
+
+        $this->callAfterResolving(ContactMergeParticipants::class, function (ContactMergeParticipants $participants): void {
+            $participants->register(TimelineOfMergedContact::class);
+            $participants->register(TasksOfMergedContact::class);
+        });
+
+        $this->callAfterResolving(TimelineTargetRegistry::class, function (TimelineTargetRegistry $targets): void {
+            $targets->register(new TimelineTarget(
+                alias: Contact::ALIAS,
+                contactId: fn (Model $contact): int => (int) $contact->getKey(),
+                listsByContact: true,
+                title: fn (Model $contact): string => $contact instanceof Contact ? $contact->display_name : '',
+                url: fn (Model $contact): string => route('contacts.show', $contact, absolute: false),
+            ));
+        });
+
+        $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
+            $permissions->register(...$this->taskPermissions());
+            $permissions->register(new PermissionDefinition(
+                name: ActivityPolicy::MANAGE_PERMISSION,
+                label: 'Manage notes and call logs',
+                description: 'Edit anyone\'s notes and delete anyone\'s notes and call logs.',
+                group: 'Activities',
+                defaultRoles: [DefaultRole::Admin->value],
+            ));
+        });
+
+        $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
+            $sections->registerSettingsGroups(TaskTypesSettings::class);
+        });
+
+        $this->callAfterResolving(NavigationRegistry::class, function (NavigationRegistry $navigation): void {
+            $navigation->add(new NavigationItem(
+                key: 'activities.tasks',
+                label: 'Tasks',
+                route: 'activities.tasks.index',
+                icon: 'list-checks',
+                module: ActivitiesModule::key(),
+                permission: Task::VIEW_PERMISSION,
+                order: 30,
+            ));
+        });
+
+        $this->callAfterResolving(ListRegistry::class, function (ListRegistry $lists): void {
+            $lists->define($this->app->make(TaskList::class)->definition());
+        });
+
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
             $modules->register(ActivitiesModule::class);
         });
+    }
+
+    /**
+     * Everyone who can be given a task sees their own by default.
+     *
+     * @return list<PermissionDefinition>
+     */
+    private function taskPermissions(): array
+    {
+        $worked = [
+            DefaultRole::Admin->value => VisibilityScope::All,
+            DefaultRole::Manager->value => VisibilityScope::Team,
+            DefaultRole::Agent->value => VisibilityScope::Own,
+        ];
+        $scoped = fn (string $name, string $label, string $description, array $scopes): PermissionDefinition => new PermissionDefinition(
+            name: $name,
+            label: $label,
+            description: $description,
+            group: 'Activities',
+            scoped: true,
+            defaultScopes: $scopes,
+        );
+
+        return [
+            $scoped(Task::VIEW_PERMISSION, 'View tasks', 'See tasks and complete the ones they have to do.', [
+                ...$worked,
+                DefaultRole::Accounts->value => VisibilityScope::Own,
+                DefaultRole::FieldTechnician->value => VisibilityScope::Own,
+            ]),
+            new PermissionDefinition(
+                name: Task::CREATE_PERMISSION,
+                label: 'Create tasks',
+                description: 'Add tasks for themselves or for others.',
+                group: 'Activities',
+                defaultRoles: [DefaultRole::Admin->value, DefaultRole::Manager->value, DefaultRole::Agent->value],
+            ),
+            $scoped(Task::UPDATE_PERMISSION, 'Edit tasks', 'Change, complete, cancel and reassign tasks.', $worked),
+            $scoped(Task::DELETE_PERMISSION, 'Delete tasks', 'Delete tasks.', $worked),
+        ];
     }
 }
