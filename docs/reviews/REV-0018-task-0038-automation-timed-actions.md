@@ -7,7 +7,7 @@ status: open
 verdict: GO WITH FOLLOW-UPS
 owner: qa-lead
 created: 2026-12-18
-updated: 2026-12-21
+updated: 2026-12-25
 related:
     [
         TASK-0038,
@@ -149,3 +149,5 @@ check on MySQL 8 before the first release.
 - 2026-12-18 - Review opened.
 - 2026-12-21 - backend-developer: findings 1-6, 8 and 9 fixed with tests. Findings 7
   and 10 stay open for `software-architect`. Main session: checked the fixes and reran the gate, 1508 tests pass.
+- 2026-12-25 - main session: question 1 answered by the user: only the latest missed reminder is
+  sent. Built with TASK-0111 as the step option `latest_only` (DES-0008 amended).

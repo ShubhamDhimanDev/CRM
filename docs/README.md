@@ -6,10 +6,11 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-26_
 
-- **Phase:** M0 (foundations) build. The Platform module skeleton and the
-  module architecture tests are done; no CRM features have been built yet.
+- **Phase:** M0 and M1 (lead capture and pipeline) are built except the
+  staging server; their remaining tests, security and QA reviews are postponed
+  by the user. M2 (quotes, invoices, payments) is planned.
 - **Branches:** all work goes on `dev`; the user merges `dev` into `main` on
   GitHub and deploys ([ADR-0002](decisions/ADR-0002-dev-main-branching-workflow.md)).
 - **First client:** Scope of Work received (mobile service business, dated
@@ -43,8 +44,8 @@ _Last updated: 2026-12-22_
   staging before release to client installs.
 - **Active plan:** [PLAN-0001](plans/PLAN-0001-phase-1-delivery.md) Phase 1
   (41 SOW features + A1-A4 + foundations, M0-M4, release 1.0.0), approved
-  2026-12-10. Milestone **M0 (foundations)** in progress: TASK-0001 to
-  TASK-0045 on the [task board](tasks/README.md).
+  2026-12-10. Next to build: milestone **M2**, TASK-0085 to
+  TASK-0117 on the [task board](tasks/README.md).
 - **Approved designs (2026-12-10/11):**
   [DES-0001](designs/DES-0001-module-map-phase-1.md) module map,
   [DES-0002](designs/DES-0002-platform-settings-admin-registries.md)
@@ -154,22 +155,56 @@ _Last updated: 2026-12-22_
   and 5, REV-0009 finding 7).
 - **M1 planned (2026-12-22):** 39 task files, TASK-0046 to TASK-0084, from the
   31 plan rows (big rows split in two).
-- **Built, not tested (`in-review`, 2026-12-22):** TASK-0046 (Contacts and
+- **Built, not tested (`in-review`, 2026-12-23):** TASK-0046 (Contacts and
   Pipelines modules, their tables, models and the money type), TASK-0047
   (Leads and Activities modules and the import and export tables),
   TASK-0048 (list framework and saved views), TASK-0049 (contacts
-  backend), TASK-0050 (pipelines and stages) and TASK-0051 (deals backend).
-- **Ready to start (`todo`):** TASK-0040, TASK-0052 (timeline backend),
-  TASK-0053 (tasks backend), TASK-0057 (quick search), TASK-0066 (CSV
-  export), TASK-0068 (contacts pages) and TASK-0069 (pipelines admin pages).
-- **User decisions pending:** overdue automation steps all or latest only.
+  backend), TASK-0050 (pipelines and stages), TASK-0051 (deals backend),
+  TASK-0068 (contacts pages), TASK-0069 (pipelines admin pages), TASK-0052
+  (timeline backend), TASK-0054 (lead capture), TASK-0055 (board
+  backend), TASK-0072 (board page), TASK-0073 (board drag and drop),
+  TASK-0057 (quick search), TASK-0070 (deals list and top-bar search),
+  TASK-0071 (deal page and forms), TASK-0053 (tasks backend), TASK-0076
+  (tasks pages), TASK-0056 (won, lost and reopen, backend), TASK-0074
+  (won, lost and reopen dialogs), TASK-0075 (timeline, notes and call
+  logs), TASK-0058 (attribution, channel rules and service areas),
+  TASK-0059 (form capture and spam protection), TASK-0060 (embed script
+  and form sources), TASK-0077 (form, rule and area admin pages),
+  TASK-0062 (auto-assignment), TASK-0079 (assignment rules page),
+  TASK-0067 (new-lead alert), TASK-0061 (duplicates and merge, backend),
+  TASK-0078 (merge page), TASK-0066 (CSV export, backend), TASK-0065
+  (CSV import, backend), TASK-0081 (import pages and export buttons),
+  TASK-0063 (Meta connection and lead webhooks, backend), TASK-0064
+  (reading Meta leads, backend) and TASK-0080 (Meta setup and form pages).
+- **M2 planned (2026-12-23):** 33 task files, TASK-0085 to TASK-0117, with three
+  new plan rows (automation rules page, settings pages, staff alerts).
+- **M2 built so far (in review):** TASK-0085 (Communications and Catalogue
+  modules with their tables, number sequences and public links), TASK-0086
+  (Quotes, Billing and Payments modules with their tables), TASK-0087 (totals
+  and tax calculator; amounts shown in the currency), TASK-0088 (gap-free
+  document numbers), TASK-0089 (PDF foundation with the brand layout),
+  TASK-0090 (public links to documents), TASK-0091 (message templates),
+  TASK-0092 (sending emails to customers), TASK-0093 (template pages), TASK-0094 (catalogue backend),
+  TASK-0097 (quote builder backend), TASK-0100 (quote builder page), TASK-0098 (sending quotes), TASK-0099
+  (quotes list and quote page), TASK-0101 (online acceptance, backend),
+  TASK-0102 (the customer's quote page), TASK-0103 (invoices from won deals,
+  backend), TASK-0104 (issuing invoices with their PDF, backend), TASK-0105
+  (sending, voiding and exporting invoices, backend), TASK-0106 (recording payments,
+  backend), TASK-0107 (online payments with Stripe, not yet
+  tried with the real Stripe), TASK-0108 (payment receipts), TASK-0109 (the
+  customer's invoice and pay page), TASK-0110 (invoice and payment pages),
+  TASK-0111 (overdue invoices and reminders), TASK-0112 (automation rules page
+  and log), TASK-0113 (commerce settings pages) and TASK-0095 (catalogue import
+  and bulk prices, backend).
+- **Ready to start (`todo`):** TASK-0040 (staging), TASK-0096
+  (catalogue pages) and TASK-0114 (staff alerts).
+- **User decisions pending:** none
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in
   settings: deal won, draft), PayPal needed, 2FA per role, SOW changes C1-C6.
 - **Server extensions:** `composer.json` requires `ext-bcmath` and `ext-intl`
   (approved 2026-12-11); every install server needs both.
-- **Next step:** the other `todo` tasks; widen the audit secret-name list (REV-0004 finding 3) before the
-  first integration; `project-manager` turns the review follow-ups into
+- **Next step:** the other `todo` tasks; `project-manager` turns the review follow-ups into
   tasks; `software-architect` updates the designs (see the
   [2026-12-22 log](progress/2026-12-22-fixes-before-m1.md)).
 

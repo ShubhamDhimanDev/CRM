@@ -7,7 +7,7 @@ status: open
 verdict: GO WITH FOLLOW-UPS
 owner: qa-lead
 created: 2026-12-15
-updated: 2026-12-21
+updated: 2026-12-25
 related:
     [
         TASK-0037,
@@ -125,3 +125,6 @@ in TASK-0038's acceptance criteria. The rest are minor and listed for
 - 2026-12-15 - Review opened.
 - 2026-12-21 - Finding 2 (alert), 4 and the code part of 3 closed by TASK-0038; see
   REV-0018.
+- 2026-12-25 - main session: finding 7 closed by TASK-0112: the log page never shows the stored
+  message. The column itself still holds it, for developers. Not yet looked at by
+  `security-analyst`; listed for TASK-0116.

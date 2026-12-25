@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-11
-updated: 2026-12-17
+updated: 2026-12-25
 related:
     [
         TASK-0010,
@@ -25,7 +25,25 @@ related:
         REV-0010,
         REV-0011,
     ]
-amended_by: [DES-0010, DES-0011, REV-0011, REV-0010]
+amended_by:
+    [
+        DES-0010,
+        DES-0011,
+        REV-0011,
+        REV-0010,
+        TASK-0067,
+        TASK-0066,
+        TASK-0065,
+        TASK-0081,
+        TASK-0085,
+        TASK-0091,
+        TASK-0092,
+        TASK-0098,
+        TASK-0101,
+        TASK-0111,
+        TASK-0112,
+        TASK-0093,
+    ]
 superseded_by:
 tags:
     [
@@ -62,6 +80,128 @@ tags:
 > fixed UTC times ("daily 03:00 UTC"), not at install time. Details for
 > both:
 > [Amendment 2026-12-17](#amendment-2026-12-17-rule-failed-alert-and-housekeeping-time-zone).
+>
+> **Amended 2026-12-23 by [TASK-0067](../tasks/TASK-0067-new-lead-alert.md):**
+> `leads.new_lead_assigned` is not sent to somebody who entered the deal for
+> themselves, nor for imported leads. Its listener runs on the
+> `notifications` queue instead of `default`, so an alert does not wait
+> behind leads that still have to be processed.
+>
+> **Amended 2026-12-23 by [TASK-0066](../tasks/TASK-0066-csv-export.md):**
+> Notifications registers and sends `platform.export_finished` (in-app, email on,
+> push off until turned on) when Platform dispatches `ExportFinished`, because
+> Platform does not know Notifications. Its link is a signed download that works
+> for the requester only.
+>
+> **Amended 2026-12-23 by [TASK-0065](../tasks/TASK-0065-csv-import.md):**
+> `platform.import_finished` (in-app, email on, push off until turned on)
+> tells the user who ran an import its counts, with a link to the report. The
+> scheduler also runs `platform:prune-imports` daily at 03:00.
+>
+> **Amended 2026-12-23 by [TASK-0081](../tasks/TASK-0081-import-export-ui.md):**
+> the link of `platform.import_finished` opens the page of the import, which has
+> the counts and the report, instead of downloading the report.
+>
+> **Amended 2026-12-23 by [TASK-0091](../tasks/TASK-0091-template-library-backend.md)
+> (template library built):** a definition also names its `subject` (the model
+> it is about) and a `records` closure that gives the record of each
+> namespace; `deal.*` and `lead.*` both read a `Deal`. A provider has
+> `recordClass()`, `values(?object $record)` and `samples()`; `samples()`
+> replaces the sample per field, and there is no `Clock` argument, because
+> `MergeValueFormatter` writes times in the install timezone. `payment.*` reads
+> `Billing\Data\ReceivedPayment`, which the sender passes, as Billing does not
+> know Payments. Values go into the finished HTML, not into the Markdown, so
+> customer data cannot add formatting or links. Only a field of type `url` can
+> be the target of a link; saving refuses others. Not offered as fields:
+> `invoice.status` and a PDF link (the PDF is attached), and `invoice.pay_url`,
+> which TASK-0106 adds with the online payment. An email text has at most
+> 10,000 characters, an SMS text 1,000. A template of a switched-off module is
+> hidden; its namespaces need no hiding, as only its own templates use them.
+> The texts of `quote_sent`, `invoice_sent`, `payment_receipt` and
+> `invoice_overdue` are in the packs `generic` and `mobile-service`, record key
+> `<key>:<channel>`. The segment counter for SMS belongs to the editor
+> (TASK-0093).
+>
+> **Amended 2026-12-23 by [TASK-0092](../tasks/TASK-0092-customer-message-sending.md)
+> (sending built, email only):** `SendCustomerMessage` takes one
+> `Data\OutgoingMessage` (`template`, `subject`, `contact`, `context`,
+> `records`, `attachments`, `idempotencyKey`, `sender`). `customer_messages`
+> gains `html` (the finished email) and `attachments` (JSON list of path and
+> name); `body` is the plain text. `body` and `html` are encrypted, because
+> they hold the address of the public link. A template that is switched off or
+> has no text also gives a `skipped` message. The timeline gets a second type,
+> `communications.email_not_sent`, for a skipped message and for one that
+> failed; the entry `email_sent` is written when the message is queued, so a
+> failed email has both. The job `SendCustomerEmail` tries 3 times (after 1 and
+> 5 minutes) and keeps only a reason of its own with the code of the mail
+> server, never its text. It runs at least once: a worker that stops right
+> after the mail server took the email sends it again. The rule step
+> `communications.send_customer_message` takes the parameter `template` and
+> every record a registered template is about; its timeline is the deal's. With
+> SMS (plan row 91) the second channel needs its own idempotency key, as the key
+> is unique per message. `CustomerMessageSent` is not published yet: nothing
+> listens to it.
+>
+> **Amended 2026-12-24 by [TASK-0098](../tasks/TASK-0098-quote-sending-pdf.md)
+> (sending quotes):** `OutgoingMessage` takes a `note`, what the sender writes
+> for this customer. It is plain text and prints in a block above the template,
+> so it also reaches customers of an install whose admin rewrote the template.
+> `customer_messages` gains `about_type` and `about_id` (indexed with `id`),
+> the record a message was written for, for example the quote;
+> `Queries\LastMessageAbout` gives the page of that record the state of its
+> last email. The trigger `quotes.quote_sent` is registered; the condition
+> `quotes.quote_is_open` and the rule `quotes.follow_up_tasks` stay with plan
+> row 97.
+>
+> **Amended 2026-12-24 by [TASK-0101](../tasks/TASK-0101-quote-acceptance-backend.md)
+> (quote acceptance alert built):** "team managers" are the active users marked
+> as manager of the deal's team or of a team above it (`team_user.is_manager`,
+> set on the user form), not everyone with the `manager` role in these teams:
+> DES-0003 made that mark for escalation and team alerts. When neither the owner
+> nor a team manager can be told of an accepted quote, everyone who may send
+> quotes is.
+>
+> **Amended 2026-12-25 by [TASK-0111](../tasks/TASK-0111-overdue-reminders.md)
+> (overdue reminders built; answers REV-0018 question 1):**
+>
+> - **After an outage only the latest reminder goes out** (user decision
+>   2026-12-25). A timed step can have `latest_only`: it is skipped
+>   (`skipped_guard`, the run log names the later step) when a later step of the
+>   rule with the same action, subject and anchor time is due as well. It is a
+>   choice per step, because other steps, such as marking an invoice overdue,
+>   must always run.
+> - The steps of a rule are dispatched only when all of them are stored, so a
+>   late evaluation finds the later steps too.
+> - The pack section `automation` has its seeder; a rule waits while a trigger,
+>   condition or action it uses does not exist. The packs `generic` and
+>   `mobile-service` ship `billing.overdue_reminders`; its customer and accounts
+>   steps are `latest_only`.
+>
+> **Amended 2026-12-25 by [TASK-0112](../tasks/TASK-0112-automation-rules-page.md)
+> (rules page and log built):**
+>
+> - `Trigger`, `RecurringTrigger`, `Condition` and `Action` have a `label()`, a
+>   trigger names its anchors (`anchorLabel()`), and an action lists the
+>   parameters administrators may change (`paramFields()`). A parameter without a
+>   field stays as the pack made it. Extensions that add to the registry must
+>   have these methods too.
+> - The run log is a page of its own, `/admin/automation/log`, because managers
+>   may see it but not the rules. It never shows a stored message: a failure gets
+>   one general sentence, a skipped step its reason in words (REV-0011 finding 7).
+>   A record is named only for a viewer who may view it.
+> - `RecordType` has an optional `title` and `url`, read by
+>   `Platform\Queries\RecordReferences`; quotes and invoices are record types now.
+> - A waiting time that comes from a setting is shown, not changed.
+> - Not built yet: the "Scheduled" panel on the deal page.
+>
+> **Amended 2026-12-25 by [TASK-0093](../tasks/TASK-0093-template-editor-ui.md)
+> (template pages built):** the library is at `/admin/communications/templates`,
+> one editor page per template and channel. The preview follows the typing and
+> stands in a sandboxed frame. It offers sample values or one of the 25 newest
+> records the admin may view, from the `title` of the record type; a namespace
+> that the record does not give, such as `payment`, keeps its samples. A message
+> without a text can be written on the same page. The segment counter for SMS
+> moves to plan row 91, because no template is sent by SMS yet.
 
 ## Context & goals
 
@@ -214,6 +354,14 @@ its own copy of the step, action and subject.
 | `push_subscriptions`       | timestamps                         |                              |      |                                                                     |                                                                          |
 
 ### Communications templates and outbound log (module `communications`)
+
+> **Amended 2026-12-23 by [TASK-0085](../tasks/TASK-0085-communications-catalogue-schema.md)
+> (tables built; the draft is confirmed with two changes):**
+> `customer_messages.to_address` may be null, because a `skipped` message has
+> no address; `idempotency_key` is compared exactly (`utf8mb4_bin` on MySQL),
+> like `tasks.origin_ref`. Morph aliases: `communications.template` and
+> `communications.message`. The channel enum is `Enums\ChannelType`, because
+> `MessageChannel` is the adapter contract.
 
 | Table               | Column                       | Type                         | Null | Index / FK                                        | Notes                                                                                |
 | ------------------- | ---------------------------- | ---------------------------- | ---- | ------------------------------------------------- | ------------------------------------------------------------------------------------ |

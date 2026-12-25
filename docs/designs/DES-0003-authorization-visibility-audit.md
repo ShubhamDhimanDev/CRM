@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-22
+updated: 2026-12-23
 related:
     [
         TASK-0003,
@@ -21,8 +21,19 @@ related:
         ADR-0009,
         REV-0006,
         REV-0008,
+        TASK-0068,
     ]
-amended_by: [TASK-0016, REV-0006, REV-0008, REV-0019, TASK-0024, REV-0007]
+amended_by:
+    [
+        TASK-0016,
+        REV-0006,
+        REV-0008,
+        REV-0019,
+        TASK-0024,
+        REV-0007,
+        TASK-0068,
+        TASK-0063,
+    ]
 superseded_by:
 tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 ---
@@ -97,6 +108,20 @@ tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 > modules of all its arguments. It also runs for guests, who then go straight
 > to the policies. The `module:<key>` middleware always runs before `can:`, so
 > a disabled module answers 404.
+>
+> **Amended 2026-12-22 by [TASK-0068](../tasks/TASK-0068-contacts-ui.md):**
+> `RecordVisibility` gains `permits(User, string $permission): bool` for
+> checks with no record in mind (menu items, buttons, page panels): a
+> scoped ability passes at any scope, any other goes through the gate.
+> `$user->can()` with a scoped ability's name is always false, because only
+> its `.own`, `.team` and `.all` names are stored. The navigation registry
+> uses `permits()` for item permissions.
+>
+> **Amended 2026-12-23 by [TASK-0063](../tasks/TASK-0063-meta-connection-webhook.md)
+> (REV-0004 finding 3):** redaction compares names without case, `_`, `-` and
+> spaces, so `x-api-key` and `apiKey` match `apikey`. The words are
+> `password`, `passphrase`, `secret`, `token`, `apikey`, `accesskey`,
+> `privatekey`, `authorization` and `credentials`.
 
 ## Context & goals
 

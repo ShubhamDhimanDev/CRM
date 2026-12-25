@@ -48,6 +48,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 - 2026-12-10 - project-manager - created.
 - 2026-12-21 - main session - unblocked: all dependencies `done`; moved to `todo`.
+- 2026-12-23 - main session - from TASK-0090: the web server's access log must not store the token of public links; mask the path of `/p/...` in the log format of the site.
 
 ## Outcome
 

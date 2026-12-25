@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-10
-updated: 2026-12-21
+updated: 2026-12-25
 related:
     [
         TASK-0004,
@@ -21,7 +21,7 @@ related:
         ADR-0006,
         ADR-0007,
     ]
-amended_by: [TASK-0032]
+amended_by: [TASK-0032, TASK-0059, TASK-0063, TASK-0064, TASK-0080, TASK-0107]
 superseded_by:
 tags: [integrations, adapters, oauth, webhooks, http, security]
 ---
@@ -33,6 +33,51 @@ tags: [integrations, adapters, oauth, webhooks, http, security]
 > covers Integrations itself. While it is off, webhooks are verified, stored as
 > `ignored` and answered with 200. The deviations made while building are in
 > that task's Outcome.
+>
+> **Amended 2026-12-23 by [TASK-0059](../tasks/TASK-0059-form-capture-endpoint-spam.md):**
+> `CaptchaVerifier::verify()` returns a `CaptchaVerdict` (passed, failed or
+> unknown) instead of a bool, so a provider in trouble is not taken for a bot.
+> The contract also has `key()`, `isAvailable()`, `tokenField()` and, for the
+> embed script, `siteKey()`.
+>
+> **Amended 2026-12-23 by [TASK-0063](../tasks/TASK-0063-meta-connection-webhook.md):**
+>
+> - **App details** are the fields a provider names in
+>   `ProviderDefinition::$appFields`; for Meta also a verify token chosen by
+>   the client and, for Facebook Login for Business, a configuration id.
+> - **OAuth flow:** after the callback the administrator chooses the account
+>   (a Facebook page). Until then the tokens are only in their session,
+>   encrypted, for 30 minutes; the connection is stored with the choice and
+>   holds the page's token only. Choosing again renews the same connection.
+>   `Contracts\OAuthProvider` is what a provider implements.
+> - **Webhooks:** `WebhookHandler::events()` replaces `eventId()`,
+>   `eventType()` and `connectionFor()`, because one delivery can hold several
+>   events; each is stored and processed on its own. A handler that throws
+>   `WebhookIgnored` leaves the call `ignored` with the reason.
+>   `GET /webhooks/{provider}` answers a provider's challenge
+>   (`AnswersWebhookChallenge`).
+> - **Failed calls** also keep the provider's own error code, because Meta
+>   reports an invalid token with it (190) and not with HTTP 401.
+>
+> **Amended 2026-12-23 by [TASK-0064](../tasks/TASK-0064-meta-lead-fetch-mapping.md):**
+> `AdLeadSource` has `key()`, `label()`, `isAvailable()`, `listForms()`,
+> `findForm()` and `fetchLead(): AdLead`. The lead comes back as an `AdLead`,
+> not as a `LeadSubmission`, because Leads stores the submission. There is no
+> `subscribe()`: the subscription belongs to the sign-in (`OAuthProvider`).
+> The webhook handler gives the lead to Leads' `ReceiveAdLead`.
+
+> **Amended 2026-12-23 by [TASK-0080](../tasks/TASK-0080-ad-platform-connection-ui.md):**
+> a provider with its own app has a setup page,
+> `/admin/integrations/{provider}/app`, linked from the connections page: the
+> steps (`setupSteps` of its definition), the addresses to copy, the app
+> details and the connect link. A failed sign-in returns there. Recent webhook
+> calls are not on a page yet; replay is a command.
+>
+> **Amended 2026-12-25 by [TASK-0107](../tasks/TASK-0107-payment-gateway-stripe.md):**
+> a provider that is connected with a form can also have `setupSteps`; the
+> connect dialog shows them with the webhook address. `CallProvider` also
+> repeats a POST that carries an `Idempotency-Key`. Stripe's package sends its
+> requests through `CallProvider` and without its description of the server.
 
 ## Context & goals
 

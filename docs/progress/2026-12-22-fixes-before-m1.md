@@ -191,3 +191,112 @@ fixed.
   tests, QA or browser check (postponed by the user; list on TASK-0043).
 - **Unblocked:** TASK-0052, TASK-0053, TASK-0057 and TASK-0066 moved to `todo`.
 - **Not committed:** TASK-0050 and TASK-0051 are both in the working tree.
+
+## Later the same day: TASK-0068 built
+
+- **Done:** the contacts pages (TASK-0068, now `in-review`). The list has
+  filters, columns, sorting and saved views, and the list toolbar gained a
+  "Save view" dialog. The contact page shows details, custom fields, tags and
+  the contact's deals. There are add and edit dialogs, and delete asks for
+  confirmation. Contacts is in the main menu.
+- **Backend for the pages:** a contact page panel registry in Contacts, filled
+  by Pipelines with the contact's deals. Also a `canShareViews` list prop.
+- **Fix found on the way:** `can()` on a scoped permission's name is always
+  false, so the menu item and the panel were hidden. Added
+  `RecordVisibility::permits()` and used it in the menu and the panel
+  registries (DES-0003 amendment).
+- **Checks run:** a throwaway test passed and was deleted. Full suite: 1583
+  passed, after updating one existing menu test for the new item. PHPStan,
+  Pint, `tsc`, `vp check` and `npm run build` clean. No browser check, kept
+  tests or QA (postponed by the user; list on TASK-0043).
+- **Plan fix:** the TASK-0051 commit had written "in-progress" into plan row
+  42's SOW column; restored "#14, #20" and set the row's status to
+  `in-progress`.
+- **Not committed:** TASK-0068.
+
+## Later the same day: TASK-0069 built
+
+- **Done:** the pipelines admin pages (TASK-0069, now `in-review`):
+    - Admin > Sales > Pipelines, where you add, rename, reorder, archive and
+      restore pipelines and choose the default
+    - stages reordered by dragging, or with the keyboard
+    - stage purposes and required fields
+    - the Deal names and Board settings pages
+- **Package:** installed the approved `@dnd-kit/core` and `@dnd-kit/sortable`.
+- **Checks run:** a throwaway test passed and was deleted. Full suite: 1583
+  passed. PHPStan, Pint, `tsc`, `vp check` and `npm run build` clean. No
+  browser check, kept tests or QA (postponed by the user; list on TASK-0043).
+- **Not committed:** TASK-0068 and TASK-0069.
+
+## Later the same day: TASK-0052 built
+
+- **Done:** the timeline backend (TASK-0052, now `in-review`):
+    - notes and call logs on deals and contacts, with edit and delete rights,
+      soft deletion and audit
+    - system entries for owner changes (stage changes are ready for TASK-0055)
+    - the timeline pages (JSON, 50 a page) and the deal page's deferred
+      timeline
+    - first-response and last-activity times on deals, and the
+      `DealFirstContacted` event
+- **Design:** DES-0007 amended (timeline targets, routes, audit by the
+  actions). Pipelines now declares its dependency on Activities.
+- **Unblocked:** TASK-0054 (lead capture) and TASK-0055 (board backend) moved
+  to `todo`.
+- **Checks run:** a throwaway test passed and was deleted. Full suite: 1583
+  passed. PHPStan, Pint and `tsc` clean. No kept tests or QA (postponed by the
+  user; list on TASK-0043).
+- **Not committed:** TASK-0068, TASK-0069 and TASK-0052.
+
+## Later the same day: TASK-0054 built
+
+- **Done:** lead capture (TASK-0054, now `in-review`):
+    - `CaptureLead`, the one way a lead comes in, with contact matching, the
+      repeat-lead window and possible duplicates
+    - manual entry (`POST /deals`), the creator becoming the owner
+    - the default lead sources in the `core` pack, and the rules that keep
+      `manual` and `import` on
+- **Design:** DES-0007 and DES-0005 amended. The designs index also gained
+  TASK-0052, missed earlier.
+- **Unblocked:** TASK-0058 (attribution) and TASK-0067 (new-lead alert) moved
+  to `todo`.
+- **Checks run:** a throwaway test passed and was deleted. Full suite: 1583
+  passed. PHPStan, Pint and `tsc` clean. No kept tests or QA (postponed by the
+  user; list on TASK-0043).
+- **Decision (user):** a deal added by hand keeps joining the contact's recent
+  open deal, like any other lead.
+- **To do on existing databases:** `php artisan migrate` and
+  `php artisan crm:upgrade`, which adds the lead sources.
+- **Not committed:** TASK-0068, TASK-0069, TASK-0052 and TASK-0054.
+
+## Later the same day: TASK-0055 built
+
+- **Done:** the board backend (TASK-0055, now `in-review`):
+    - moving open deals to another stage or pipeline, with required fields
+      checked and the history, timeline, audit entry and event written
+    - moving a deal forward by stage purpose, for Quotes and Scheduling later
+    - the board's columns with counts, totals and cards, and loading more
+- **Correction:** stage changes now count as contact (missed in TASK-0052).
+- **Design:** DES-0007 amended.
+- **Unblocked:** TASK-0072 (board page) moved to `todo`. TASK-0056 (won, lost,
+  reopen) still waits for TASK-0053.
+- **Checks run:** a throwaway test passed and was deleted. Full suite: 1583
+  passed. PHPStan, Pint and `tsc` clean. No kept tests or QA (postponed by the
+  user; list on TASK-0043).
+- **Not committed:** TASK-0068, TASK-0069, TASK-0052, TASK-0054 and TASK-0055.
+
+## Later the same day: TASK-0072 built
+
+- **Done:** the board page (TASK-0072, now `in-review`): columns with counts
+  and totals, cards, a pipeline switcher, loading more while scrolling, a
+  "Board" menu item and an empty page when there is no pipeline.
+- **Open:** cards link to the deal page, which TASK-0071 builds; until then
+  the click fails. The currency is not shown with amounts yet.
+- **Changed:** main menu items stay marked on the pages below them. One
+  existing test now expects Board in the Owner's menu.
+- **Unblocked:** TASK-0073 (drag and drop) moved to `todo`.
+- **Checks run:** a throwaway test passed and was deleted. The other 1583
+  tests passed. PHPStan, Pint, `tsc`, `vp check` and the build are clean. Not
+  opened in a browser. No kept tests or QA (postponed by the user; list on
+  TASK-0043).
+- **Not committed:** TASK-0068, TASK-0069, TASK-0052, TASK-0054, TASK-0055 and
+  TASK-0072.

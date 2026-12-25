@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-14
+updated: 2026-12-25
 related:
     [
         TASK-0002,
@@ -20,7 +20,8 @@ related:
         ADR-0007,
         ADR-0009,
     ]
-amended_by: [DES-0009, DES-0011, TASK-0014, TASK-0016]
+amended_by:
+    [DES-0009, DES-0011, TASK-0014, TASK-0016, TASK-0070, TASK-0085, TASK-0113]
 superseded_by:
 tags: [platform, settings, branding, admin-panel, registries, pwa]
 ---
@@ -43,6 +44,11 @@ tags: [platform, settings, branding, admin-panel, registries, pwa]
 > new settings groups `billing.invoicing` (`trigger`, `auto_mode`) and
 > `payments.online` (`allow_partial`, `minimum_partial_amount`).
 
+> **Amended 2026-12-23 by [TASK-0070](../tasks/TASK-0070-deals-list-ui.md):**
+> a `NavigationItem` label may be a closure, for a label that comes from a
+> setting, such as the `pipelines.labels` word for deals. It is read for each
+> request.
+>
 > **Amended 2026-12-14 by [TASK-0016](../tasks/TASK-0016-settings-service-brand-settings.md)
 > (user decision 2026-12-14, option (a): Platform owns tax, payment terms
 > and numbering):** `catalogue.tax` becomes the Platform group
@@ -63,6 +69,14 @@ tags: [platform, settings, branding, admin-panel, registries, pwa]
 > `platform.tax.prices_include_tax` locks once money values are stored,
 > and every active Owner gets an email when the bank details change. See
 > [User decisions 2026-12-14](#user-decisions-2026-12-14-locks-and-bank-details-alert).
+>
+> **Amended 2026-12-25 by [TASK-0113](../tasks/TASK-0113-commerce-settings-pages.md)
+> (settings pages of M2 built):** `platform.numbering` is at
+> `/admin/platform/numbering`, with one form per sequence of the modules that are
+> on. `platform.documents` is in the group `general`, because it needs
+> `platform.settings.update`; its sample PDF is made with the saved settings. The
+> group `commerce` also has `quotes.defaults`, `billing.invoicing` and
+> `payments.online`, registered by their own modules.
 
 ## Context & goals
 
@@ -550,13 +564,16 @@ sections, `crm:install`, pack seeding).
 3. **`database-engineer`** confirms the `tax_rate_key` columns (string(64),
    no foreign key, no index; lines are always read through their document)
    before plan row 70.
+   **Answered 2026-12-23 ([TASK-0085](../tasks/TASK-0085-communications-catalogue-schema.md)):**
+   confirmed. No page looks items or lines up by rate, and a rate is never
+   deleted, so neither an index nor a foreign key would be used.
 
 ### User decisions 2026-12-14: locks and bank details alert
 
 Recorded by `software-architect` on 2026-12-14. The user approved this
 amendment as designed and chose the recommended answer to open questions
-1 and 2 above, which are now resolved as follows. Question 3 is still open
-for `database-engineer`.
+1 and 2 above, which are now resolved as follows. Question 3 was answered on
+2026-12-23, see above.
 
 #### P9: money locks on `currency` and `prices_include_tax`
 

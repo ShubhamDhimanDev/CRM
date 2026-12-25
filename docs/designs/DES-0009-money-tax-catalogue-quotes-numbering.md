@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-11
-updated: 2026-12-14
+updated: 2026-12-26
 related:
     [
         TASK-0008,
@@ -25,7 +25,25 @@ related:
         ADR-0007,
         ADR-0009,
     ]
-amended_by: [TASK-0016]
+amended_by:
+    [
+        TASK-0016,
+        TASK-0085,
+        TASK-0086,
+        TASK-0087,
+        TASK-0088,
+        TASK-0089,
+        TASK-0090,
+        TASK-0094,
+        TASK-0097,
+        TASK-0100,
+        TASK-0098,
+        TASK-0099,
+        TASK-0101,
+        TASK-0102,
+        TASK-0113,
+        TASK-0095,
+    ]
 superseded_by:
 tags: [money, tax, catalogue, quotes, numbering, pdf, public-links]
 ---
@@ -69,6 +87,194 @@ tags: [money, tax, catalogue, quotes, numbering, pdf, public-links]
 > registers a `Contracts\StoresMoneyValues` query: Pipelines (deal values),
 > Catalogue, Quotes, Billing and Payments. In M0 nothing is registered, so
 > both fields stay editable until Pipelines registers deal values in M1.
+>
+> **Amended 2026-12-23 by [TASK-0085](../tasks/TASK-0085-communications-catalogue-schema.md)
+> (tables built):** the `tax_rate_key` columns are confirmed as above.
+> `catalogue_items.sku_normalized` is `utf8mb4_bin` on MySQL: it is already
+> upper-cased, and MySQL's default collation would also treat `E` and `É`
+> as the same SKU, which SQLite does not. Morph alias
+> `catalogue.price_change` added for `catalogue_price_changes`.
+>
+> **Amended 2026-12-23 by [TASK-0086](../tasks/TASK-0086-quotes-billing-payments-schema.md)
+> (quote tables built):** `quote_lines.tax_rate_key` is confirmed as above.
+> A contact with a draft, sent or accepted quote cannot be deleted; replaced
+> and cancelled quotes do not count. `DiscountType` (`percent`, `amount`) is a
+> Catalogue enum, shared with Billing.
+>
+> **Amended 2026-12-23 by [TASK-0087](../tasks/TASK-0087-money-tax-calculator.md)
+> (calculator built):** `Money` rounds with the currency it is given:
+> `rounded(Currency)`, `allocate(weights, Currency)` and
+> `toDecimalString(decimals)` replace `rounded()`, `allocate(weights)` and
+> `toMinorString()`; `portion(part, whole, Currency)` works out the tax inside
+> a tax-inclusive amount in one rounding. `MoneyRules` has one rule each for
+> prices, amounts, quantities and percentages, all without a sign: nothing in
+> Phase 1 takes a negative amount. Amounts reach the browser in the storage
+> form (`"1234.5000"`) and are rounded when shown; the `currency` prop is for
+> signed-in pages and null until the install has a currency. Lists have a
+> `money` column type; its CSV form is `1234.50`. intl formats floats, so
+> `MoneyFormatter` converts the rounded amount only to write it out.
+>
+> **Amended 2026-12-23 by [TASK-0088](../tasks/TASK-0088-numbering-service.md)
+> (numbering built):** `NextNumber::handle(string $key)` takes no date: it
+> dates the number itself, once the row is locked. A backdated number would
+> start the count of a past period again and repeat its numbers. For the same
+> reason the count never goes back to an earlier period, for example after a
+> change of the timezone. A yearly reset needs the year in the pattern and a
+> monthly one the year and the month; otherwise the first number after a reset
+> would already exist and no document could be issued. Switching a reset on
+> keeps the count until the next period. `{SEQ}` is used exactly once, and
+> an admin can raise the next number to at most 999,999,999,999, because it
+> cannot be lowered again. `UpdateNumberSequence` checks
+> `platform.commerce_settings.update` itself. The section `platform.numbering`
+> is registered with its page (TASK-0113).
+>
+> **Amended 2026-12-23 by [TASK-0089](../tasks/TASK-0089-pdf-documents-foundation.md)
+> (PDF foundation built):** the core views are in
+> `resources/views/documents/`, next to the other Blade views
+> (`documents.billing.invoice`, `documents.layout`), not in a view namespace
+> per module. A module registers a `DocumentBuilder`, whose `DocumentData` may
+> carry a `DocumentSeller`: the business details stored with an issued
+> document, printed instead of the current ones. The logo is made smaller and
+> embedded as PNG; a missing or unreadable logo, or one above 16 megapixels,
+> prints the name instead. The stored path is
+> `documents/<module>/<year>/<document>-<record id>-<number>.pdf`, so a
+> receipt and an invoice with the same id cannot replace each other; characters
+> such as `/` in a number become `-`. `paper_size` is null until an admin
+> chooses, which uses the region of the locale and, when the locale has none,
+> the country of the business. The footer text holds 300 characters. DejaVu
+> Sans covers Latin, Greek and Cyrillic; dompdf does not shape Arabic, Hebrew
+> or Indic text, and the font has no Chinese, Japanese or Korean. The section
+> `platform.documents` can be set by a pack; its page is TASK-0113.
+>
+> **Amended 2026-12-23 by [TASK-0090](../tasks/TASK-0090-public-document-links.md)
+> (public links built):** a module registers a `PublicLinkHandler` (`purpose`,
+> `allows`, `viewed`, `show`) in `PublicLinkRegistry`; the part of the purpose
+> before the dot is the module that must be switched on. Every address under
+> `/p/{token}` carries the middleware `throttle:public-links` (60 a minute per
+> address) and `public_link:<purpose>`, which answers 410 with the same page
+> for every reason and sets `Referrer-Policy: no-referrer`, `X-Robots-Tag:
+> noindex, nofollow` and `Cache-Control: no-store`. An address in the wrong
+> shape also gets 410. Issuing again sets the expiry of the existing link to
+> the new one. Not counted as a view: a signed-in user, an Inertia visit (a
+> page that refreshes itself or returns after a form), a prefetch and `HEAD`.
+> The app writes the token to no log, but the web server's access log holds
+> the path: the server setup must mask `/p/...` (TASK-0040). As with
+> every page, the session keeps the last address for up to its lifetime.
+>
+> **Amended 2026-12-23 by [TASK-0094](../tasks/TASK-0094-catalogue-backend.md)
+> (catalogue backend built):** the list shows one column `status` (active,
+> switched off, archived) instead of `active`, hides archived items unless the
+> status filter asks for them, and also has the unit, the cost price and both
+> dates. Exporting needs `catalogue.item.view`. The tax rate column and filter
+> count an item without a rate of its own under the default rate. An archived
+> item keeps its SKU. An item may keep a tax rate that was archived after it was
+> chosen. Prices need the currency to be set. `ItemSearch` puts the item with
+> exactly the typed SKU first; `offered()` finds active items for a line, while
+> the search box of the list finds all. A user without
+> `catalogue.item.view_cost` who saves an item leaves its cost price as it is.
+> The audit log hides it from them too: `RecordType` has
+> `restrictedAttributes` (attribute and the permission it needs). The mobile
+> service pack makes `tyre_size` of an item searchable.
+>
+> **Amended 2026-12-23 by [TASK-0097](../tasks/TASK-0097-quote-builder-backend.md)
+> (quote builder backend built):** one Action `SaveQuote(quote, QuoteContent)`
+> replaces `SaveQuoteLines`: the builder saves title, texts, discount and lines
+> together, and lines keep their id. `PriceQuote` checks and calculates for both
+> saving and the preview, so they cannot differ. `POST /quotes/calculate` needs
+> the `quote_id`, because the totals use the tax setup of that quote; a missing
+> description is no mistake there. The database keeps the status, people see
+> `QuoteState`, which adds "expired". A line keeps its archived item or tax
+> rate; a new line cannot take one. A new line of a user without
+> `catalogue.item.view_cost` takes the cost price of the item, an existing one
+> keeps its own. Cost prices are without tax: the margin is the total without
+> tax less the cost, and it says how many lines have no cost price. A new
+> version (`ReviseQuote`) keeps the tax setup of the sent quote, needs an open
+> deal, and is refused while there is already a draft for it. The owner change
+> and the merge write no audit entry per quote. `QuoteCancelled` has no actor
+> when the deal was deleted. Changes of single lines are not audited, only the
+> totals and texts of the quote.
+>
+> **Amended 2026-12-24 by [TASK-0100](../tasks/TASK-0100-quote-builder-ui.md)
+> (quote builder page built):** while someone types, a line that lacks its
+> quantity or price counts for nothing in the preview and a discount without
+> its value is left out; saving refuses both at their field. A new line whose
+> catalogue item has an archived tax rate starts without a rate, so the user
+> chooses one. Amounts on a quote show in the quote's own currency. The page
+> asks before it is left with unsaved changes; for the browser's back button
+> that needs the Navigation API, an older browser goes back without asking.
+> The deal page already has the panel `quotes.deal_quotes` with the deal's
+> quotes and the button for a new one; TASK-0099 links it to the quote page.
+>
+> **Amended 2026-12-24 by [TASK-0098](../tasks/TASK-0098-quote-sending-pdf.md)
+> (sending built):** `SendQuote` makes the PDF before it locks anything, on the
+> draft with the dates it is about to get. If the PDF fails, the draft stays a
+> draft and nothing is used up. Under the lock it checks that the draft is
+> still the same, stores the file, writes the dates and the status, issues the
+> link, replaces the earlier version and moves the deal on. The email follows
+> after commit. When it cannot go out (no address, template switched off or
+> broken), the quote still counts as sent, the sender is told why, and
+> `ResendQuote` sends it again. Sending needs an open deal. An expired quote is
+> not sent again; it needs a new version. A draft's PDF can be looked at before
+> sending, titled "Draft quote", and is not stored. The PDF prints the deal's
+> custom fields marked for documents. Until TASK-0101 and TASK-0102 the
+> customer's link shows the PDF, for sent and accepted quotes. `QuoteSent` is
+> not published again on a resend.
+>
+> **Amended 2026-12-24 by [TASK-0099](../tasks/TASK-0099-quotes-list-page-ui.md)
+> (list and quote page built):** the quote page lists every version of a quote,
+> from the first one on (`Queries\QuoteVersions`), without those the user may
+> not see. On a closed deal it offers no sending and no new version; sending
+> again and cancelling stay possible. While an email waits, the page looks every
+> 15 seconds whether it went out.
+>
+> **Amended 2026-12-24 by [TASK-0101](../tasks/TASK-0101-quote-acceptance-backend.md)
+> (online acceptance built):** `AcceptQuote(quote, QuoteAcceptance)` takes the
+> quote the middleware opened, not the link. It locks the deal first and then
+> the quote, so of two quotes accepted at the same moment the second is refused.
+> The deal value is set with a new Pipelines Action `SetDealValue`, because
+> `UpdateDeal` always writes the title and priority too. A valid quote can also
+> be accepted after its deal was closed: the acceptance is recorded, the deal
+> keeps its value and stage, and the alert says that the deal was closed.
+> Someone signed in as staff cannot accept. `AcceptedQuoteForDeal` returns
+> `Data\AcceptedQuote`, because `QuoteDocument` is the PDF; when a deal has
+> several accepted quotes, the one accepted last counts. Waiting automation
+> steps of a quote are cancelled when it is accepted, replaced or cancelled and
+> when its deal is won or lost. The address is `POST /p/{token}/accept`.
+>
+> **Amended 2026-12-24 by [TASK-0102](../tasks/TASK-0102-public-quote-page.md)
+> (customer's quote page built):** the link of a quote opens a page with the
+> same content as the PDF, written by the server (`Queries\CustomerQuote`), and
+> the form to accept it. Of the customer it shows only the name; the PDF has its
+> own address, `GET /p/{token}/pdf`. A link that stopped working still answers
+> 410, but no longer with the same words for every reason: `PublicLinkHandler`
+> has `closedReason()`, so whoever holds the link of a replaced, cancelled or
+> long expired quote reads what happened. An unknown token gets the general
+> words. A form sent through a link that stopped working is redirected to the
+> link's address, which explains it.
+>
+> **Amended 2026-12-25 by [TASK-0113](../tasks/TASK-0113-commerce-settings-pages.md)
+> (settings pages built):** `quotes.defaults` needs
+> `platform.commerce_settings.update`: the design named no permission for it, and
+> its terms are commercial terms like those of invoices. The numbering page
+> suggests the next number while the pattern is typed; the server checks the
+> pattern when it is saved.
+>
+> **Amended 2026-12-26 by [TASK-0095](../tasks/TASK-0095-catalogue-import-bulk-price.md)
+> (catalogue import and bulk prices built):** _Import:_ the filled cells of a row
+> replace what the item with that SKU has; empty cells change nothing. The row of
+> an archived item is rejected, and so is a row without a SKU when an item has
+> the same name, because it would add the item a second time. The cost price is
+> offered only to users who may see it. _Bulk prices:_ a run handles chunks of 500
+> for at most 30 seconds and queues itself for the rest, instead of one long job.
+> One change runs at a time, and it must start from the latest preview: a second
+> click or a change by someone else in between is refused. Percentages are above
+> -100 and at most 1000. An item whose new price would be below zero keeps its
+> price, and items added after the start are left alone. A run that failed, or
+> that no worker touched for 15 minutes, can go on where it stopped. New columns
+> `total_count`, `processed_count` and `failure_reason` on
+> `catalogue_price_changes`; `filters` also holds the search of the list. A run
+> stops when a filter is gone, rather than changing other items than were meant.
+> `RecordAudit::many()` writes the entries of a chunk with one insert.
 
 ## Context & goals
 

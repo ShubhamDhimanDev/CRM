@@ -23,7 +23,7 @@ related:
         TASK-0048,
         TASK-0051,
     ]
-amended_by: [REV-0009, TASK-0048, TASK-0051]
+amended_by: [REV-0009, TASK-0048, TASK-0051, TASK-0054]
 superseded_by:
 tags: [platform, custom-fields, tags, saved-views, lists, filters]
 ---
@@ -36,6 +36,10 @@ tags: [platform, custom-fields, tags, saved-views, lists, filters]
 > entry per reorder), not by the `RecordsAudit` model trait. Only those
 > Actions write `custom_fields`. Details:
 > [Amendment 2026-12-17: Auditing custom field definitions](#amendment-2026-12-17-auditing-custom-field-definitions).
+>
+> **Amended 2026-12-22 by [TASK-0054](../tasks/TASK-0054-lead-capture-manual-entry.md):**
+> `SaveCustomFieldValues` and `saveCustomFields()` take `requiresAll` (default
+> true). Lead capture passes false, so a lead missing a required field is kept.
 
 ## Context & goals
 

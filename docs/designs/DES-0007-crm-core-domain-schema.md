@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-10
-updated: 2026-12-22
+updated: 2026-12-26
 related:
     [
         TASK-0007,
@@ -25,8 +25,40 @@ related:
         TASK-0049,
         TASK-0050,
         TASK-0051,
+        TASK-0068,
     ]
-amended_by: [DES-0009, DES-0010, DES-0011, TASK-0049, TASK-0050, TASK-0051]
+amended_by:
+    [
+        DES-0009,
+        DES-0010,
+        DES-0011,
+        TASK-0049,
+        TASK-0050,
+        TASK-0051,
+        TASK-0052,
+        TASK-0053,
+        TASK-0054,
+        TASK-0055,
+        TASK-0057,
+        TASK-0068,
+        TASK-0071,
+        TASK-0072,
+        TASK-0073,
+        TASK-0076,
+        TASK-0056,
+        TASK-0074,
+        TASK-0075,
+        TASK-0058,
+        TASK-0059,
+        TASK-0060,
+        TASK-0062,
+        TASK-0061,
+        TASK-0078,
+        TASK-0066,
+        TASK-0065,
+        TASK-0064,
+        TASK-0095,
+    ]
 superseded_by:
 tags:
     [
@@ -97,6 +129,190 @@ tags:
 > deleted (`ContactsWithDeals`). Other modules add deal page panels through
 > `DealPanelRegistry`. The `pipelines.deals` list opens on open deals by
 > default, using list default filters (DES-0005 amendment of the same day).
+>
+> **Amended 2026-12-22 by [TASK-0068](../tasks/TASK-0068-contacts-ui.md):**
+> Contacts gains `ContactPanelRegistry`, because Contacts reads no other
+> module's tables: modules add panels to the contact page (component name,
+> props, module, permission). Pipelines adds the contact's deals (those the
+> user can see, open first, at most 20). The frontend maps each panel's
+> component name to a component in `components/record-panels`.
+>
+> **Amended 2026-12-22 by [TASK-0052](../tasks/TASK-0052-timeline-backend.md):**
+> Activities gains `TimelineTargetRegistry`, so it serves deal timelines
+> without knowing Pipelines: a module registers a record's morph alias, how
+> to find its contact, and whether its timeline lists by contact or by
+> context; viewing the record (its policy) allows reading the timeline and
+> adding notes and calls. Routes: `GET timeline/{target}/{id}` (JSON, cursor),
+> `POST timeline/{target}/{id}/notes|calls`, `PUT|DELETE notes/{note}`,
+> `DELETE calls/{call}`. Entry types carry `isManual` (notes, calls). Note
+> and call-log edits and deletions are audited by the actions rather than by
+> `RecordsAudit` on `Activity`, so system entries add no audit rows. A call
+> counts as contact whatever its outcome; `last_activity_at` follows the
+> newest entry on the deal. `activities.note.manage` defaults to Admin.
+> Pipelines writes its system entries through `Actions\DealTimeline`.
+>
+> **Amended 2026-12-22 by [TASK-0054](../tasks/TASK-0054-lead-capture-manual-entry.md):**
+> `CaptureLead` takes the submission and a mapped `LeadData`. Captures run one
+> at a time under a cache lock. On a deal the lead is added to, only an empty
+> value and empty custom fields are filled. Custom field values that do not
+> fit are refused for manual entry and left out (named on the timeline entry)
+> for every other source. The `lead_sources` section is in the `core` pack.
+> `POST /deals` belongs to Leads (`leads.deals.store`), because Pipelines does
+> not know Leads. Activities registers `contacts.possible_duplicate`; its
+> entry does not name the other contact. `dedupe_window_hours` 0 switches the
+> repeat rule off. The repeat rule (K9) also applies to deals added by hand
+> (user decision 2026-12-22).
+>
+> **Amended 2026-12-22 by [TASK-0055](../tasks/TASK-0055-board-backend-move-stage.md):**
+> missing required fields are refused with errors keyed like the deal form
+> (`value`, `custom_fields.<key>`); a required custom field archived since is
+> ignored. `PATCH /deals/{deal}/stage` accepts those fields and saves them
+> with the move. `PATCH /deals/{deal}/pipeline` moves a deal to another
+> pipeline. `GET /pipelines/{pipeline}/board/stages/{stage}` returns a
+> column's next cards. `AdvanceDealToPurpose` skips the required-field check.
+>
+> **Amended 2026-12-22 by [TASK-0072](../tasks/TASK-0072-board-page-ui.md):**
+> `GET /pipelines` (`pipelines.board.index`) is the board's menu address and
+> redirects to the default pipeline's board.
+>
+> **Amended 2026-12-23 by [TASK-0073](../tasks/TASK-0073-board-drag-drop-ui.md):**
+> the board shows open moves from its own state instead of Inertia's
+> optimistic updates, which do not reach cards loaded by scrolling. The
+> behaviour is the same: a move shows at once and is undone when refused.
+>
+> **Amended 2026-12-23 by [TASK-0057](../tasks/TASK-0057-search-providers-quick-search.md):**
+> the endpoint is `GET /search?term=` (`platform.search`). MySQL's default
+> stopwords are treated like short words, because they are not in the
+> full-text index either. When a term also has indexed words, short words and
+> stopwords are matched with `LIKE '%word%'` inside what those find; the
+> prefix `LIKE` is for terms with no indexed word. A deal is also found by
+> `#` and its number. The term is the `search` part of a list's address and is
+> not kept in saved views.
+>
+> **Amended 2026-12-23 by [TASK-0071](../tasks/TASK-0071-deal-page-forms-ui.md):**
+> `GET /search` accepts `only=<record type>`, for a form that looks for one
+> type, such as the contact of a new deal. The deal page has an optional
+> `assignment` prop with the active owners and teams, for users who may assign.
+>
+> **Amended 2026-12-23 by [TASK-0053](../tasks/TASK-0053-tasks-backend.md):**
+> whoever a task is assigned to may complete it with only
+> `activities.task.view`; everything else needs the permissions below. The
+> `accounts` role gets `activities.task.view.own`. "My tasks" has a fourth
+> group for tasks without a due date. A timeline entry may say itself whether
+> it counts as contact, because that depends on the task's type. Timeline
+> targets also give a record's team, title and address. `OverdueTasks` and
+> `AgendaForUser` wait for the timed jobs of DES-0008.
+>
+> **Amended 2026-12-23 by [TASK-0076](../tasks/TASK-0076-tasks-ui.md):**
+> `GET /tasks/all` shows the `activities.tasks` list and `GET /tasks/{task}`
+> gives one task as JSON. The deal and contact pages load their open tasks
+> with `GET /timeline/{target}/{id}/tasks` after the page, instead of the deal
+> page's deferred prop, because Contacts cannot use Activities.
+>
+> **Amended 2026-12-23 by [TASK-0056](../tasks/TASK-0056-won-lost-reopen-lost-reasons.md):**
+> a lost deal must also have the fields its lost stage requires, because
+> admins can set them. Winning, losing and reopening do not dispatch
+> `DealStageChanged` or write a "stage changed" entry. Reopening does not
+> check the stage's required fields and is refused while the pipeline is
+> archived. The three events also carry who did it.
+>
+> **Amended 2026-12-23 by [TASK-0074](../tasks/TASK-0074-won-lost-dialogs-lost-reasons-ui.md):**
+> `GET /deals/lost-reasons` gives the active lost reasons as JSON, so the
+> dialog works the same on the board and on the deal page.
+>
+> **Amended 2026-12-23 by [TASK-0075](../tasks/TASK-0075-timeline-ui.md):**
+> the timeline is not a deferred prop of the deal page. The deal and contact
+> pages load it from `GET /timeline/{target}/{id}`, which also returns the
+> choices of the call form, because Contacts cannot use Activities. The
+> cursor carries the time with its milliseconds.
+>
+> **Amended 2026-12-23 by [TASK-0058](../tasks/TASK-0058-attribution-channels-service-areas.md):**
+> all conditions of a channel rule must hold, and alternatives are separate
+> rules; `has_referrer` and `has_utm` replace "no referrer and no UTM". The
+> `core` pack has 12 rules: it adds paid links on social sites (`cpc` with a
+> social `utm_source`) and links tagged as social to the ones listed below.
+> The channel list gains `other`, for a lead no rule matches. A source's
+> default channel applies to leads that say nothing about how they arrived,
+> and a referrer on the landing page's own site is ignored. A lead without a
+> postcode or locality, or with only a kind of detail no area lists, is not
+> flagged out of area. An area's places are audited as
+> `leads.service_area.locations_changed`, with ranges. The "escalated"
+> column waits for the escalation (M3).
+>
+> **Amended 2026-12-23 by [TASK-0059](../tasks/TASK-0059-form-capture-endpoint-spam.md):**
+> a form with captcha on accepts posts while no captcha provider is available
+> or the provider cannot answer, and logs a warning, so an integration in
+> trouble never costs a lead. A post from a website that is not allowed, or
+> without a name, valid email or phone number, is stored as
+> `rejected_invalid`. UTM values, click ids, referrer and landing page need no
+> field mapping. Submissions that wait longer than 15 minutes are queued again.
+>
+> **Amended 2026-12-23 by [TASK-0060](../tasks/TASK-0060-embed-script-form-sources.md):**
+> `lead_sources.options` also holds `fields`, the ordered list of the mapped
+> fields with label and required for the embedded form (MySQL does not keep
+> the order of `field_map`), and `submit_label`. A form can only be switched
+> on when a name, an email or a phone number is mapped. An archived source
+> that is brought back is switched off. The embed script of a form that takes
+> no posts is empty and answers 200, so the website logs no error.
+>
+> **Amended 2026-12-23 by [TASK-0062](../tasks/TASK-0062-auto-assignment-engine.md):**
+> a matching assignment rule without an active user is passed over, so the
+> next matching rule or the default decides; an archived team counts as not
+> set. The conditions are `pipelines`, `sources`, `service_areas` and
+> `channels`. A lead entered by hand with "apply assignment rules" stays with
+> its creator when no rule and no default decides. The round-robin turn is
+> not audited.
+>
+> **Amended 2026-12-23 by [TASK-0061](../tasks/TASK-0061-duplicates-merge.md):**
+> name, email, phone, address and owner are each chosen as a whole; without a
+> choice the survivor's value stays, or the other's fills the gap, also for
+> custom fields. A filled-in custom field value that the field no longer
+> accepts is left out and named in the audit entry; a chosen one is refused. A
+> phone number keeps the country it was read with. Activities also re-points
+> notes, calls and tasks written on the contact itself, and registers and
+> writes the `contacts.merged` entry, because Contacts does not know Activities.
+> Contacts merged earlier into the loser point to the survivor. Participants
+> also have a label and a count, for the merge page. The moved deals and tasks
+> get no audit entries of their own; the merge's entry has the counts.
+>
+> **Amended 2026-12-23 by [TASK-0078](../tasks/TASK-0078-merge-ui.md):**
+> the merge page is `GET /contacts/{contact}/merge/{other}`, with the same
+> access as the merge; when one of the two is merged already, it leads to the
+> surviving contact. The page sends a choice for every value that differs.
+>
+> **Amended 2026-12-23 by [TASK-0066](../tasks/TASK-0066-csv-export.md):**
+> there is no `Exporter` contract: a list is exported when its definition
+> names an `exportPermission`, and `ExportList` answers its route. Both the
+> view and the export scope limit the rows. Only exports of more than 1,000
+> rows have a run; `export_runs` also has `sort` and `search`. A queued export
+> fails when a filter or column no longer exists or the user may no longer
+> export. Dates with a time are written in the install's timezone as
+> `Y-m-d H:i`, numbers plain. Audit events: `contacts.contact.exported`,
+> `pipelines.deal.exported`.
+>
+> **Amended 2026-12-23 by [TASK-0065](../tasks/TASK-0065-csv-import.md):**
+> importing contacts needs the new `contacts.contact.import` (admins);
+> `leads.import.run` is for leads. The mapping goes by column position, and
+> the options are declared by each importer. An import is a chain of jobs of
+> at most 500 rows or 30 seconds instead of one long job. Imports are strict
+> like manual entry: a wrong or missing required value rejects the row.
+> "Update existing contacts" only fills in missing details, never overwrites.
+> `import_runs` also has `failure_reason`, and `file_path` is null after the
+> cleanup, 7 days after the end (`platform:prune-imports`). Audit events:
+> `pipelines.deal.imported`, `contacts.contact.imported`. `ImportFinished`
+> (Platform) replaces `LeadImportCompleted`.
+>
+> **Amended 2026-12-23 by [TASK-0064](../tasks/TASK-0064-meta-lead-fetch-mapping.md):**
+> each form of an ad platform is a lead source of its own, with the key
+> `{platform}_{form id}` and the form's details in `options.ad_form`. A lead of
+> a source that is off is stored as `rejected_invalid` with the reason
+> `source_inactive`; it can be taken in once the source is on. Switching an
+> `ad_platform` source on needs a mapped name, email or phone, like a form.
+> `payload` holds the ad's details under `_ad`, beside the answers.
+>
+> **Amended 2026-12-26 by [TASK-0095](../tasks/TASK-0095-catalogue-import-bulk-price.md):**
+> `Importer::fields()` takes the user who imports, so that an importer can leave
+> out fields they may not fill in, such as cost prices.
 
 ## Context & goals
 

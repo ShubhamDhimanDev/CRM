@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-11
-updated: 2026-12-14
+updated: 2026-12-25
 related:
     [
         TASK-0009,
@@ -25,7 +25,20 @@ related:
         ADR-0007,
         ADR-0009,
     ]
-amended_by: [TASK-0016]
+amended_by:
+    [
+        TASK-0016,
+        TASK-0086,
+        TASK-0103,
+        TASK-0104,
+        TASK-0105,
+        TASK-0106,
+        TASK-0107,
+        TASK-0109,
+        TASK-0110,
+        TASK-0111,
+        TASK-0113,
+    ]
 superseded_by:
 tags: [billing, invoices, payments, stripe, paypal, receipts, overdue]
 ---
@@ -43,6 +56,125 @@ tags: [billing, invoices, payments, stripe, paypal, receipts, overdue]
 > edit payment terms through the new Platform permission
 > `platform.commerce_settings.update` (default `admin`, `accounts`);
 > `billing.settings.update` stays for `billing.invoicing`.
+>
+> **Amended 2026-12-23 by [TASK-0086](../tasks/TASK-0086-quotes-billing-payments-schema.md)
+> (tables built):** `invoice_lines.tax_rate_key` is confirmed as above.
+> Managers also get `billing.invoice.update.team` by default: the default
+> grants let them create and issue invoices, but not change the draft in
+> between. A contact with an invoice cannot be deleted, also when it is paid or
+> void; discarded drafts do not count.
+>
+> **Amended 2026-12-24 by [TASK-0103](../tasks/TASK-0103-invoice-generation.md)
+> (invoices from won deals built):** `CreateInvoiceForDeal::automatically()`
+> locks the deal and looks for the automatic invoice before it writes, instead
+> of `insertOrIgnore`; the unique (`origin`, `origin_ref`) stays as the
+> backstop. So money casts and the audit log work as for every other record.
+> The Actions are called `SaveInvoiceDraft` and `DiscardInvoiceDraft`, and a
+> discarded draft also gets a timeline entry (`billing.invoice_discarded`).
+> `billing.invoice_review` goes to the users who may edit every invoice draft
+> (accounts, admins, the owner), for each automatic invoice that waits as a
+> draft, not only for one flagged `needs_review`; one written by hand alerts
+> nobody. The comparison is with what the quote makes the deal worth
+> (`AcceptedQuote::$dealValue`), because deal values can be without tax. The
+> introduction and terms of the quote are not copied. A quote and an invoice
+> share the line rules: `PriceDocument`, `SaveDocumentLines` and
+> `ReadsDocumentLines` of Catalogue.
+>
+> **Amended 2026-12-25 by [TASK-0104](../tasks/TASK-0104-invoice-issue-tax-pdf.md)
+> (issuing built):** `IssueInvoice` locks the deal before the invoice, so the
+> deal cannot be deleted while its invoice is issued. `invoices.seller` also
+> holds the terms text, bank details and invoice footer, and `customer` also
+> the deal's fields that documents show, so a PDF made again prints what was
+> issued. The PDF is made right after the transaction; when that fails or the
+> file is lost, `StoreInvoicePdf` makes it the next time someone opens it.
+> Nobody but a user can issue a draft with `needs_review`, and doing so clears
+> it. What happens to an automatic invoice is decided by one listener on
+> `InvoiceCreated` (`SettleAutomaticInvoice`): it issues it, or alerts accounts
+> when it stays a draft, also when issuing failed. The public link shows the
+> PDF until TASK-0109; the link of a void invoice says that it was cancelled.
+> The PDF does not print a pay-online link yet, because there is no gateway.
+> Quotes and invoices print their lines and totals with `DocumentFormatter` of
+> Catalogue and the view `documents.partials.lines`.
+>
+> **Amended 2026-12-25 by [TASK-0105](../tasks/TASK-0105-invoice-send-status-void.md)
+> (sending, viewing and voiding built):** an invoice whose customer cannot be
+> reached is not marked `sent`; it stays `issued`, and the message says why. A
+> paid invoice may be sent again. Sending an automatic invoice
+> (`issue_and_send`) has its own listener on `InvoiceIssued`
+> (`SendAutomaticInvoice`), so a retry cannot issue twice; when no email can go
+> out, accounts gets `billing.invoice_review`. The shown status is
+> `InvoiceStates` for one invoice and for a query; a void invoice with money on
+> it reads "Void - payment received". The list filters days with
+> `ListFilters::day()`, which compares calendar days and knows "in the next
+> days". Invoices are in the quick search. Voiding asks for a reason of at most
+> 255 characters; ending open checkouts follows with TASK-0107.
+>
+> **Amended 2026-12-25 by [TASK-0106](../tasks/TASK-0106-payment-recording.md)
+> (payments by hand and receipts built):** Billing does not know the payments,
+> so Payments adds up those that count and passes the sum to
+> `RecordInvoicePayment` and `ReverseInvoicePayment`; `UpdateInvoiceBalance`
+> turns it into balance and status. Every payment, also one from a gateway,
+> goes through `Payments\Actions\ApplyPayment` after the invoice was locked and
+> the payment stored. `invoices.paid_at` is the day of the payment that settled
+> it. The receipt is a queued job, so a problem with the email never undoes a
+> payment. Accounts, as for `billing.invoice_review`, are the users who may edit
+> every invoice draft; who recorded the payment is not told that the invoice is
+> paid. A payment that is undone writes `billing.payment_reversed` on the
+> timeline.
+>
+> **Amended 2026-12-25 by [TASK-0110](../tasks/TASK-0110-invoices-payments-ui.md)
+> (invoice and payment pages built):** Billing does not know the payments, so
+> its new `Contracts\InvoicePanelRegistry` lets a module add a panel to the
+> invoice page; Payments adds its payments there. The history on the page is
+> `Timeline::about()`, the entries whose subject is the invoice. A void invoice
+> has a balance of zero, until money arrives for it after all. Quotes and
+> invoices are edited with the same components (`components/documents`,
+> `useDocumentBuilder`).
+>
+> **Amended 2026-12-25 by [TASK-0107](../tasks/TASK-0107-payment-gateway-stripe.md)
+> (Stripe built):**
+>
+> - **Contract:** `PaymentGateway` has no `normaliseWebhook()`, because only
+>   the adapter's own webhook handler would call it; the handler gives a
+>   `GatewayEvent` to `HandleGatewayEvent`. It gained `amountStep()`: Stripe
+>   takes only multiples of 0.010 in currencies with three decimals and whole
+>   amounts in ISK, UGX and MGA. A balance is payable up to the last whole step.
+> - **Stripe:** two fields, the secret (or restricted) key and the signing
+>   secret of the webhook; its own page needs no publishable key. Refunds are
+>   read from `refund.created`, `refund.updated` and `refund.failed`, because
+>   `charge.refunded` no longer holds the details. The session keeps Stripe's
+>   own lifetime of 24 hours.
+> - **Refund that fails later:** `payment_refunds.failed_at`; accounts is
+>   alerted again and confirms again.
+> - **Open checkouts** are also stopped when the invoice is paid. A checkout
+>   whose invoice was voided or paid while the gateway answered is stopped at
+>   once and the customer gets no address.
+> - **Alert:** the type is `payments.refund_detected`, registered by Payments.
+>
+> **Amended 2026-12-25 by [TASK-0109](../tasks/TASK-0109-public-invoice-pay-page.md)
+> (customer's invoice page built):**
+>
+> - `InvoicePaymentOptions::forCustomer()` also gives what was received and
+>   refunded, because Billing does not know the payments.
+> - **Money that takes days** (a direct debit): the checkout gets the status
+>   `processing` (`GatewayEventType::PaymentPending`). Its amount is not
+>   offered again online until it succeeds or fails.
+> - When everything paid was given back, the page offers no online payment.
+> - Staff who are signed in see the page but cannot pay on it.
+> - The PDF is at `/p/{token}/invoice-pdf`, because `/p/{token}/pdf` belongs to
+>   quotes. The return address calls `handleReturn()` (`ConfirmReturn`).
+>
+> **Amended 2026-12-25 by [TASK-0111](../tasks/TASK-0111-overdue-reminders.md)
+> (overdue invoices built):** `MarkInvoiceOverdue` and `AlertInvoiceOverdue` are
+> actions of Billing, and the rule steps call them. The deal's timeline also gets
+> `billing.invoice_overdue`. The alert to accounts says when the customer has no
+> email address, because no reminder goes out then. An invoice that was issued
+> but never sent is reminded of like any other.
+>
+> **Amended 2026-12-25 by [TASK-0113](../tasks/TASK-0113-commerce-settings-pages.md)
+> (settings pages built):** `billing.invoicing` and `payments.online` have pages
+> in the admin group `commerce`. The page warns that `issue_and_send` sends
+> invoices without a check, and says when an invoice stays a draft all the same.
 
 ## Context & goals
 
