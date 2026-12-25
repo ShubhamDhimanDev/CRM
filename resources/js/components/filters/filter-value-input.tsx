@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { ComponentProps } from 'react';
 import { OptionChecklist } from '@/components/option-checklist';
 import { TagFilterChecklist } from '@/components/tags/tag-filter-checklist';
 import { Input } from '@/components/ui/input';
@@ -22,15 +23,31 @@ type Props = {
     onChange: (value: string[]) => void;
 };
 
-function inputTypeOf({ type }: ListFilterDefinition) {
-    return type === 'number' || type === 'date' ? type : 'text';
+/** An amount is typed as text, as in forms; the browser checks its shape. */
+function inputPropsOf({
+    type,
+}: ListFilterDefinition): ComponentProps<typeof Input> {
+    switch (type) {
+        case 'number':
+            return { type, step: 'any' };
+        case 'date':
+            return { type };
+        case 'money':
+            return {
+                type: 'text',
+                inputMode: 'decimal',
+                pattern: '-?[0-9]{1,15}([.][0-9]{1,4})?',
+                title: 'An amount such as 1250 or 19.95',
+            };
+        default:
+            return { type: 'text' };
+    }
 }
 
 /** The value of a filter, in the form its operator needs. */
 export function FilterValueInput({ definition, kind, value, onChange }: Props) {
     const id = useId();
-    const type = inputTypeOf(definition);
-    const step = type === 'number' ? 'any' : undefined;
+    const inputProps = inputPropsOf(definition);
 
     switch (kind) {
         case 'none':
@@ -82,8 +99,7 @@ export function FilterValueInput({ definition, kind, value, onChange }: Props) {
                     <label htmlFor={`${id}-from`}>From</label>
                     <Input
                         id={`${id}-from`}
-                        type={type}
-                        step={step}
+                        {...inputProps}
                         value={value[0] ?? ''}
                         onChange={(event) =>
                             onChange([event.target.value, value[1] ?? ''])
@@ -93,8 +109,7 @@ export function FilterValueInput({ definition, kind, value, onChange }: Props) {
                     <label htmlFor={`${id}-to`}>To</label>
                     <Input
                         id={`${id}-to`}
-                        type={type}
-                        step={step}
+                        {...inputProps}
                         min={value[0] || undefined}
                         value={value[1] ?? ''}
                         onChange={(event) =>
@@ -121,8 +136,7 @@ export function FilterValueInput({ definition, kind, value, onChange }: Props) {
         case 'single':
             return (
                 <Input
-                    type={type}
-                    step={step}
+                    {...inputProps}
                     maxLength={255}
                     aria-label={`Value of ${definition.label}`}
                     value={value[0] ?? ''}

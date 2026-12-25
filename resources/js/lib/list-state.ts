@@ -7,7 +7,7 @@ import type {
 } from '@/types';
 import { filterTexts } from './list-filters';
 
-type FilterQuery = {
+export type FilterQuery = {
     filter: string;
     operator: string;
     value?: string | string[];
@@ -25,7 +25,8 @@ function sortQuery(sort: ListSort | null): string {
     return sort ? `${sort.direction === 'desc' ? '-' : ''}${sort.column}` : '';
 }
 
-function filterQuery({
+/** A filter as the server takes it. */
+export function filterQuery({
     filter,
     operator,
     value,

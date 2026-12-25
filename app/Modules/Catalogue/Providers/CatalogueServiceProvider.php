@@ -8,12 +8,16 @@ use App\Modules\Catalogue\Models\CatalogueItem;
 use App\Modules\Catalogue\Models\CataloguePriceChange;
 use App\Modules\Catalogue\Queries\CatalogueMoneyValues;
 use App\Modules\Catalogue\Queries\ItemList;
+use App\Modules\Catalogue\Queries\ItemSearch;
 use App\Modules\Platform\Contracts\ImporterRegistry;
 use App\Modules\Platform\Contracts\ListRegistry;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\MoneyValueRegistry;
+use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
 use App\Modules\Platform\Contracts\RecordTypeRegistry;
+use App\Modules\Platform\Contracts\SearchProviderRegistry;
+use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Data\RecordType;
 use App\Modules\Platform\Enums\DefaultRole;
@@ -61,6 +65,22 @@ class CatalogueServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(ListRegistry::class, function (ListRegistry $lists): void {
             $lists->define($this->app->make(ItemList::class)->definition());
+        });
+
+        $this->callAfterResolving(NavigationRegistry::class, function (NavigationRegistry $navigation): void {
+            $navigation->add(new NavigationItem(
+                key: 'catalogue.items',
+                label: 'Catalogue',
+                route: 'catalogue.items.index',
+                icon: 'package',
+                module: CatalogueModule::key(),
+                permission: CatalogueItem::VIEW_PERMISSION,
+                order: 25,
+            ));
+        });
+
+        $this->callAfterResolving(SearchProviderRegistry::class, function (SearchProviderRegistry $providers): void {
+            $providers->register(ItemSearch::class);
         });
 
         $this->callAfterResolving(ImporterRegistry::class, function (ImporterRegistry $importers): void {

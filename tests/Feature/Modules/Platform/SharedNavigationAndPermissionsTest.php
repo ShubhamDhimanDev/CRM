@@ -30,6 +30,8 @@ const BILLING_LINK = ['key' => 'billing.invoices', 'label' => 'Invoices', 'href'
 
 const CONTACTS_LINK = ['key' => 'contacts.contacts', 'label' => 'Contacts', 'href' => '/contacts', 'icon' => 'contact'];
 
+const CATALOGUE_LINK = ['key' => 'catalogue.items', 'label' => 'Catalogue', 'href' => '/catalogue', 'icon' => 'package'];
+
 const TASKS_LINK = ['key' => 'activities.tasks', 'label' => 'Tasks', 'href' => '/tasks', 'icon' => 'list-checks'];
 
 const USER_MENU = [['key' => 'platform.settings', 'label' => 'Settings', 'href' => '/settings/profile', 'icon' => 'settings']];
@@ -120,7 +122,7 @@ it('leaves out items of disabled modules, even for the Owner', function () {
     $this->actingAs(userWithRole(DefaultRole::Owner))->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('navigation.main', [
-                ['label' => null, 'items' => [...DASHBOARD_GROUP['items'], BOARD_LINK, DEALS_LINK, QUOTES_LINK, BILLING_LINK, CONTACTS_LINK, TASKS_LINK]],
+                ['label' => null, 'items' => [...DASHBOARD_GROUP['items'], BOARD_LINK, DEALS_LINK, QUOTES_LINK, BILLING_LINK, CONTACTS_LINK, CATALOGUE_LINK, TASKS_LINK]],
                 ['label' => 'Finance', 'items' => [ENTRIES_LINK]],
             ])
             ->where('navigation.hasAdmin', true)
