@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { index } from '@/actions/App/Modules/Integrations/Http/Controllers/Admin/ConnectionController';
+import { edit } from '@/actions/App/Modules/Integrations/Http/Controllers/Admin/ProviderAppController';
 import Heading from '@/components/heading';
 import { ConnectionFormDialog } from '@/components/integrations/connection-form-dialog';
 import { ConnectionRow } from '@/components/integrations/connection-row';
@@ -21,7 +22,9 @@ export default function Connections({
     const connectButton = useRef<HTMLButtonElement | null>(null);
     const content = useRef<HTMLDivElement>(null);
     const available = providers.filter(
-        (provider) => provider.connectsWithForm && !provider.isConnected,
+        (provider) =>
+            !provider.isConnected &&
+            (provider.connectsWithForm || provider.authType === 'oauth'),
     );
 
     /** Back to the Connect button, or to the list once it is gone (connected). */
@@ -118,20 +121,32 @@ export default function Connections({
                                             {provider.description}
                                         </p>
                                     </div>
-                                    <Button
-                                        size="sm"
-                                        onClick={(event) => {
-                                            connectButton.current =
-                                                event.currentTarget;
-                                            setConnecting(provider);
-                                        }}
-                                    >
-                                        Connect
-                                        <span className="sr-only">
-                                            {' '}
-                                            {provider.label}
-                                        </span>
-                                    </Button>
+                                    {provider.authType === 'oauth' ? (
+                                        <Button size="sm" asChild>
+                                            <Link href={edit(provider.key)}>
+                                                Set up
+                                                <span className="sr-only">
+                                                    {' '}
+                                                    {provider.label}
+                                                </span>
+                                            </Link>
+                                        </Button>
+                                    ) : (
+                                        <Button
+                                            size="sm"
+                                            onClick={(event) => {
+                                                connectButton.current =
+                                                    event.currentTarget;
+                                                setConnecting(provider);
+                                            }}
+                                        >
+                                            Connect
+                                            <span className="sr-only">
+                                                {' '}
+                                                {provider.label}
+                                            </span>
+                                        </Button>
+                                    )}
                                 </li>
                             ))}
                         </ul>

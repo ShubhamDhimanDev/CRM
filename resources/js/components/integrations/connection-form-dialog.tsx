@@ -5,8 +5,12 @@ import {
     update,
 } from '@/actions/App/Modules/Integrations/Http/Controllers/Admin/ConnectionController';
 import { FormField } from '@/components/admin/form-field';
+import { CopyText } from '@/components/copy-text';
 import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
+import {
+    ProviderFields,
+    startingValues,
+} from '@/components/integrations/provider-fields';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -19,11 +23,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { controlProps, fieldError } from '@/lib/form-errors';
-import type {
-    IntegrationConnection,
-    IntegrationProvider,
-    ProviderField,
-} from '@/types';
+import type { IntegrationConnection, IntegrationProvider } from '@/types';
 
 type Props = {
     provider: IntegrationProvider;
@@ -48,47 +48,20 @@ export function ConnectionFormDialog({
     onClose,
     onReturnFocus,
 }: Props) {
-    const secretFields = provider.fields.filter((field) => field.secret);
-    const settingFields = provider.fields.filter((field) => !field.secret);
-
     const form = useForm({
         provider: provider.key,
         label: connection?.label ?? provider.label,
-        settings: Object.fromEntries(
-            settingFields.map((field) => [
-                field.key,
-                connection?.settings.find(({ key }) => key === field.key)
-                    ?.value ?? '',
-            ]),
-        ) as Record<string, string>,
-        credentials: Object.fromEntries(
-            secretFields.map((field) => [field.key, '']),
-        ) as Record<string, string>,
+        ...startingValues(
+            provider.fields,
+            (key) =>
+                connection?.settings.find((setting) => setting.key === key)
+                    ?.value,
+        ),
     });
 
     const formError =
         fieldError(form.errors, 'provider') ??
         fieldError(form.errors, 'connection');
-
-    function isSecretSet(field: ProviderField): boolean {
-        return (
-            connection?.credentials.some(
-                ({ key, isSet }) => key === field.key && isSet,
-            ) ?? false
-        );
-    }
-
-    function describe(field: ProviderField): string | undefined {
-        const keeps = isSecretSet(field)
-            ? 'Set. Leave empty to keep the current value.'
-            : null;
-
-        return (
-            [field.required ? null : 'Optional.', field.help, keeps]
-                .filter(Boolean)
-                .join(' ') || undefined
-        );
-    }
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -123,6 +96,32 @@ export function ConnectionFormDialog({
                         </DialogDescription>
                     </DialogHeader>
 
+                    {provider.setupSteps.length > 0 && (
+                        <section
+                            className="space-y-3"
+                            aria-labelledby="connection-steps"
+                        >
+                            <h3
+                                id="connection-steps"
+                                className="text-sm font-medium"
+                            >
+                                What to do
+                            </h3>
+                            <ol className="list-decimal space-y-2 pl-5 text-sm break-words">
+                                {provider.setupSteps.map((step) => (
+                                    <li key={step}>{step}</li>
+                                ))}
+                            </ol>
+                            {provider.webhookUrl && (
+                                <CopyText
+                                    label="Webhook address"
+                                    description={`${provider.label} tells the CRM here what happened.`}
+                                    text={provider.webhookUrl}
+                                />
+                            )}
+                        </section>
+                    )}
+
                     <FormField
                         id="connection-label"
                         label="Name"
@@ -143,71 +142,22 @@ export function ConnectionFormDialog({
                         />
                     </FormField>
 
-                    {settingFields.map((field) => {
-                        const id = `connection-setting-${field.key}`;
-                        const error = fieldError(
-                            form.errors,
-                            `settings.${field.key}`,
-                        );
-
-                        return (
-                            <FormField
-                                key={field.key}
-                                id={id}
-                                label={field.label}
-                                error={error}
-                                description={describe(field)}
-                            >
-                                <Input
-                                    {...controlProps(id, error)}
-                                    value={form.data.settings[field.key]}
-                                    onChange={(event) =>
-                                        form.setData('settings', {
-                                            ...form.data.settings,
-                                            [field.key]: event.target.value,
-                                        })
-                                    }
-                                    required={field.required}
-                                />
-                            </FormField>
-                        );
-                    })}
-
-                    {secretFields.map((field) => {
-                        const id = `connection-secret-${field.key}`;
-                        const error = fieldError(
-                            form.errors,
-                            `credentials.${field.key}`,
-                        );
-
-                        return (
-                            <FormField
-                                key={field.key}
-                                id={id}
-                                label={field.label}
-                                error={error}
-                                description={describe(field)}
-                            >
-                                <PasswordInput
-                                    {...controlProps(id, error)}
-                                    value={form.data.credentials[field.key]}
-                                    onChange={(event) =>
-                                        form.setData('credentials', {
-                                            ...form.data.credentials,
-                                            [field.key]: event.target.value,
-                                        })
-                                    }
-                                    autoComplete="new-password"
-                                    spellCheck={false}
-                                    required={
-                                        field.required &&
-                                        (!connection ||
-                                            connection.needsCredentials)
-                                    }
-                                />
-                            </FormField>
-                        );
-                    })}
+                    <ProviderFields
+                        fields={provider.fields}
+                        values={{
+                            settings: form.data.settings,
+                            credentials: form.data.credentials,
+                        }}
+                        errors={form.errors}
+                        isSecretSet={(key) =>
+                            connection?.credentials.some(
+                                (secret) => secret.key === key && secret.isSet,
+                            ) ?? false
+                        }
+                        onChange={(values) =>
+                            form.setData((data) => ({ ...data, ...values }))
+                        }
+                    />
 
                     <InputError role="alert" message={formError} />
 

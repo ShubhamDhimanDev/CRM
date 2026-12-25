@@ -1,9 +1,10 @@
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import {
     check,
     destroy,
 } from '@/actions/App/Modules/Integrations/Http/Controllers/Admin/ConnectionController';
+import { edit } from '@/actions/App/Modules/Integrations/Http/Controllers/Admin/ProviderAppController';
 import { ConnectionFormDialog } from '@/components/integrations/connection-form-dialog';
 import { ConnectionStatusBadge } from '@/components/integrations/connection-status-badge';
 import { Button } from '@/components/ui/button';
@@ -46,6 +47,8 @@ export function ConnectionRow({ connection, provider, canManage }: Props) {
     const checkForm = useForm({});
     const disconnectForm = useForm({});
     const isOpen = connection.status !== 'disconnected';
+    const isSignIn = provider?.authType === 'oauth';
+    const needsSignIn = ['error', 'revoked'].includes(connection.status);
 
     return (
         <li className="flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between">
@@ -120,6 +123,17 @@ export function ConnectionRow({ connection, provider, canManage }: Props) {
                             <span className="sr-only"> {connection.label}</span>
                         </Button>
                     )}
+                    {isSignIn && !connection.owner && (
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={edit(connection.provider)}>
+                                {needsSignIn ? 'Connect again' : 'Settings'}
+                                <span className="sr-only">
+                                    {' '}
+                                    ({connection.label})
+                                </span>
+                            </Link>
+                        </Button>
+                    )}
                     <Dialog
                         open={isDisconnecting}
                         onOpenChange={setIsDisconnecting}
@@ -144,7 +158,10 @@ export function ConnectionRow({ connection, provider, canManage }: Props) {
                             <DialogDescription>
                                 Features that use {connection.providerLabel}{' '}
                                 stop working and its stored keys are deleted. To
-                                use it again, connect it with its keys.
+                                use it again,{' '}
+                                {isSignIn
+                                    ? 'sign in there again.'
+                                    : 'connect it with its keys.'}
                             </DialogDescription>
                             <DialogFooter className="gap-2">
                                 <DialogClose asChild>
