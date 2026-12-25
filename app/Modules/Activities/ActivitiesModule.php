@@ -10,8 +10,7 @@ use App\Modules\Platform\Enums\DependencyKind;
  * tasks.
  *
  * Core: Pipelines needs it for every deal's timeline. DES-0001 also allows
- * hard edges to Automation and Notifications; they are declared when the
- * code that uses them lands.
+ * a hard edge to Automation; it is declared when the code that uses it lands.
  */
 class ActivitiesModule implements ModuleDefinition
 {
@@ -47,6 +46,6 @@ class ActivitiesModule implements ModuleDefinition
 
     public static function dependencies(): array
     {
-        return ['platform' => DependencyKind::Hard, 'contacts' => DependencyKind::Hard];
+        return ['platform' => DependencyKind::Hard, 'contacts' => DependencyKind::Hard, 'notifications' => DependencyKind::Hard];
     }
 }

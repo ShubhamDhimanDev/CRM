@@ -107,6 +107,46 @@ it('shows the types of enabled modules with the user\'s effective choices', func
                     ],
                 ],
             ], [
+                'module' => 'activities',
+                'label' => 'Activities',
+                'types' => [
+                    [
+                        'key' => 'activities.task_assigned',
+                        'label' => 'Task assigned to me',
+                        'description' => 'When somebody else gives you a task.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => false, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                            ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                ],
+            ], [
+                'module' => 'pipelines',
+                'label' => 'Pipelines',
+                'types' => [
+                    [
+                        'key' => 'pipelines.deal_assigned',
+                        'label' => 'Deal assigned to me',
+                        'description' => 'When somebody else makes you the owner of a deal.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => false, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                            ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                    [
+                        'key' => 'pipelines.deal_won',
+                        'label' => 'Deal won',
+                        'description' => 'When somebody else wins a deal, for managers of its team and for accounts.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                            ['channel' => 'push', 'enabled' => false, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                ],
+            ], [
                 'module' => 'leads',
                 'label' => 'Leads',
                 'types' => [
@@ -280,8 +320,8 @@ it('refuses more entries than there are choosable type and channel pairs', funct
     $choice = ['type' => NotificationTypes::ENTRY_POSTED, 'channel' => 'mail', 'enabled' => false];
 
     $this->actingAs($user)
-        ->patch(route('notifications.preferences.update'), ['preferences' => array_fill(0, 19, $choice)])
-        ->assertSessionHasErrors(['preferences' => 'The preferences field must not have more than 18 items.']);
+        ->patch(route('notifications.preferences.update'), ['preferences' => array_fill(0, 25, $choice)])
+        ->assertSessionHasErrors(['preferences' => 'The preferences field must not have more than 24 items.']);
 
     expect(storedChoices($user))->toBe([]);
 });

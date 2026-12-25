@@ -10,6 +10,9 @@ use App\Modules\Contacts\Contracts\ContactAccessContributors;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
 use App\Modules\Contacts\Contracts\ContactPanelRegistry;
+use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
+use App\Modules\Notifications\Data\NotificationType;
+use App\Modules\Notifications\Enums\NotificationChannel;
 use App\Modules\Pipelines\Access\ContactDealsPanel;
 use App\Modules\Pipelines\Access\ContactsThroughDeals;
 use App\Modules\Pipelines\Access\ContactsWithDeals;
@@ -22,6 +25,8 @@ use App\Modules\Pipelines\Data\Settings\PipelineBoardSettings;
 use App\Modules\Pipelines\Data\Settings\PipelineLabelsSettings;
 use App\Modules\Pipelines\Database\PackSeeders\LostReasonsSeeder;
 use App\Modules\Pipelines\Database\PackSeeders\PipelinesSeeder;
+use App\Modules\Pipelines\Listeners\NotifyDealWon;
+use App\Modules\Pipelines\Listeners\NotifyNewDealOwner;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Pipelines\Models\LostReason;
 use App\Modules\Pipelines\Models\Pipeline;
@@ -109,6 +114,22 @@ class PipelinesServiceProvider extends ServiceProvider
                 teamId: fn (Model $deal): ?int => $deal instanceof Deal ? $deal->team_id : null,
                 title: fn (Model $deal): string => $deal instanceof Deal ? $deal->title : '',
                 url: fn (Model $deal): string => route('deals.show', $deal, absolute: false),
+            ));
+        });
+
+        $this->callAfterResolving(NotificationTypeRegistry::class, function (NotificationTypeRegistry $types): void {
+            $types->register(new NotificationType(
+                key: NotifyNewDealOwner::TYPE,
+                label: 'Deal assigned to me',
+                description: 'When somebody else makes you the owner of a deal.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
+                defaults: [NotificationChannel::Push],
+            ), new NotificationType(
+                key: NotifyDealWon::TYPE,
+                label: 'Deal won',
+                description: 'When somebody else wins a deal, for managers of its team and for accounts.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
+                defaults: [NotificationChannel::Mail],
             ));
         });
 

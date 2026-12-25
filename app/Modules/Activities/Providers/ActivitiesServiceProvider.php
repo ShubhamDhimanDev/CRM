@@ -12,6 +12,7 @@ use App\Modules\Activities\Contracts\TimelineTargetRegistry;
 use App\Modules\Activities\Data\Settings\TaskTypesSettings;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Activities\Data\TimelineTarget;
+use App\Modules\Activities\Listeners\NotifyTaskAssignee;
 use App\Modules\Activities\Models\Activity;
 use App\Modules\Activities\Models\Task;
 use App\Modules\Activities\Policies\ActivityPolicy;
@@ -19,6 +20,9 @@ use App\Modules\Activities\Policies\TaskPolicy;
 use App\Modules\Activities\Queries\TaskList;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
 use App\Modules\Contacts\Models\Contact;
+use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
+use App\Modules\Notifications\Data\NotificationType;
+use App\Modules\Notifications\Enums\NotificationChannel;
 use App\Modules\Platform\Contracts\ListRegistry;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
@@ -102,6 +106,16 @@ class ActivitiesServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
             $sections->registerSettingsGroups(TaskTypesSettings::class);
+        });
+
+        $this->callAfterResolving(NotificationTypeRegistry::class, function (NotificationTypeRegistry $types): void {
+            $types->register(new NotificationType(
+                key: NotifyTaskAssignee::TYPE,
+                label: 'Task assigned to me',
+                description: 'When somebody else gives you a task.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
+                defaults: [NotificationChannel::Push],
+            ));
         });
 
         $this->callAfterResolving(NavigationRegistry::class, function (NavigationRegistry $navigation): void {
