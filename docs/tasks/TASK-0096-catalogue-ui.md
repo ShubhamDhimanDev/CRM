@@ -2,7 +2,7 @@
 id: TASK-0096
 title: Build the catalogue pages
 type: task
-status: todo
+status: in-review
 owner: frontend-developer
 priority: medium
 plan: PLAN-0001
@@ -24,10 +24,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M2, plan row
 
 ## Acceptance criteria
 
-- [ ] The list shows items with search, filters, saved views, export and import.
-- [ ] Items are added and edited in a form with prices in the install's currency, tax rate and custom fields; the page says whether prices include tax.
-- [ ] The bulk price dialog shows the preview before anything changes, then the progress.
-- [ ] Cost prices and buttons follow the user's permissions.
+- [x] The list shows items with search, filters, saved views, export and import.
+- [x] Items are added and edited in a form with prices in the install's currency, tax rate and custom fields; the page says whether prices include tax.
+- [x] The bulk price dialog shows the preview before anything changes, then the progress.
+- [x] Cost prices and buttons follow the user's permissions.
 - [ ] Works at 360 px and with the keyboard only.
 
 ## Implementation notes
@@ -37,10 +37,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M2, plan row
 
 ## Checklist
 
-- [ ] Code implemented
+- [x] Code implemented
 - [ ] Tests added and passing (`php artisan test --compact <paths>`)
-- [ ] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
-- [ ] `npm run check` / `npm run types:check` clean (frontend)
+- [x] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
+- [x] `npm run check` / `npm run types:check` clean (frontend)
 - [ ] Reviewed (link REV)
 
 ## Activity log
@@ -50,7 +50,15 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M2, plan row
 - 2026-12-23 - main session - created for project-manager from PLAN-0001 when M2 was planned; status `backlog`.
 - 2026-12-23 - main session - from TASK-0094: also add the menu item, register `ItemSearch` for the top-bar search, and check that the filter input takes amounts (first `money` filter).
 - 2026-12-26 - main session - unblocked: TASK-0095 built (`in-review`); moved to `todo`. Its outcome lists what the bulk price dialog and the import button get.
+- 2026-12-26 - main session - built the list, the item page, the item form and the bulk price dialog. Checked with a throwaway test of two cases, deleted after it passed: the props of both pages, the menu item and the top-bar search; the preview and the start with what the dialog sends; adding an item; a filter on price; an agent without cost prices, import and price changes. The existing navigation test expects the new menu item. Gate: 1608 tests, Larastan, Pint, `vp check`, `tsc` and the production build pass. Not tried in a browser, so the criterion on 360 px and the keyboard stays open. Kept tests and QA postponed by the user; listed on TASK-0043.
 
 ## Outcome
 
-_Filled in when done or cancelled._
+- `resources/js/pages/catalogue/{index,show}.tsx`; `resources/js/components/catalogue/{item-form-dialog,price-change-dialog,price-change-fields,price-change-preview-table,price-change-progress}.tsx`; `resources/js/lib/catalogue.ts`; types in `resources/js/types/catalogue.ts`.
+- `CatalogueServiceProvider` adds the menu item (after Contacts) and registers `ItemSearch` for the top-bar search, which finds offered items only.
+- `filter-value-input.tsx` checks the shape of an amount before it filters.
+
+Notes for the next tasks:
+
+- Raising and lowering are separate choices in the bulk price dialog, because many phones show no minus key for amounts.
+- The page asks for `priceChange` every 3 seconds while a change is open, and then for the new rows.

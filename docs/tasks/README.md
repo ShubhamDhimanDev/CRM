@@ -92,7 +92,9 @@ milestone starts.
 | [TASK-0111](TASK-0111-overdue-reminders.md)                  | Mark invoices overdue and remind customers                               | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-25 |
 | [TASK-0112](TASK-0112-automation-rules-page.md)              | Build the automation rules page                                          | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-25 |
 | [TASK-0113](TASK-0113-commerce-settings-pages.md)            | Build the numbering, document, quote and invoice settings pages          | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-25 |
+| [TASK-0114](TASK-0114-staff-deal-task-alerts.md)             | Alert staff about won deals, handed-over deals and assigned tasks        | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0095](TASK-0095-catalogue-import-bulk-price.md)        | Build the catalogue import and the bulk price update                     | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0096](TASK-0096-catalogue-ui.md)                       | Build the catalogue pages                                                | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 
 ## Blocked
 
@@ -101,11 +103,9 @@ milestone starts.
 
 ## To do
 
-| ID                                                  | Title                                                             | Owner              | Priority | Plan                                                | Updated    |
-| --------------------------------------------------- | ----------------------------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0040](TASK-0040-staging-environment-setup.md) | Set up the single shared staging environment                      | devops-engineer    | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
-| [TASK-0096](TASK-0096-catalogue-ui.md)              | Build the catalogue pages                                         | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0114](TASK-0114-staff-deal-task-alerts.md)    | Alert staff about won deals, handed-over deals and assigned tasks | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-23 |
+| ID                                                  | Title                                        | Owner           | Priority | Plan                                                | Updated    |
+| --------------------------------------------------- | -------------------------------------------- | --------------- | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0040](TASK-0040-staging-environment-setup.md) | Set up the single shared staging environment | devops-engineer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 
 ## Backlog
 

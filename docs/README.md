@@ -194,10 +194,11 @@ _Last updated: 2026-12-26_
   tried with the real Stripe), TASK-0108 (payment receipts), TASK-0109 (the
   customer's invoice and pay page), TASK-0110 (invoice and payment pages),
   TASK-0111 (overdue invoices and reminders), TASK-0112 (automation rules page
-  and log), TASK-0113 (commerce settings pages) and TASK-0095 (catalogue import
-  and bulk prices, backend).
-- **Ready to start (`todo`):** TASK-0040 (staging), TASK-0096
-  (catalogue pages) and TASK-0114 (staff alerts).
+  and log), TASK-0113 (commerce settings pages), TASK-0095 (catalogue import and
+  bulk prices, backend), TASK-0096 (catalogue pages) and TASK-0114 (staff
+  alerts). Left of M2: tests, security review and QA (TASK-0115 to TASK-0117),
+  postponed by the user.
+- **Ready to start (`todo`):** TASK-0040 (staging).
 - **User decisions pending:** none
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in

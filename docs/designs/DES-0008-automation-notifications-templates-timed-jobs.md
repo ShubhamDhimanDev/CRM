@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-11
-updated: 2026-12-25
+updated: 2026-12-26
 related:
     [
         TASK-0010,
@@ -43,6 +43,7 @@ amended_by:
         TASK-0111,
         TASK-0112,
         TASK-0093,
+        TASK-0114,
     ]
 superseded_by:
 tags:
@@ -202,6 +203,22 @@ tags:
 > that the record does not give, such as `payment`, keeps its samples. A message
 > without a text can be written on the same page. The segment counter for SMS
 > moves to plan row 91, because no template is sent by SMS yet.
+>
+> **Amended 2026-12-26 by [TASK-0114](../tasks/TASK-0114-staff-deal-task-alerts.md)
+> (alerts for won deals, handed-over deals and assigned tasks built):**
+>
+> - `pipelines.deal_won` goes to the managers of the deal's team (as amended by
+>   TASK-0101) and to the holders of the role `accounts`
+>   (`Platform\Queries\RoleHolders`), as far as they may view the deal. When there
+>   are none, the Owners get it. Who won the deal is never told.
+> - `pipelines.deal_assigned` and `activities.task_assigned` are sent only when a
+>   user gives the deal or task to somebody else. An owner chosen by the
+>   assignment rules gives `leads.new_lead_assigned` alone, and a task created by
+>   an automation rule gives no alert, because one rule can plan several at once.
+> - Both use the id of their queued job as idempotency key: a retry sends nothing
+>   again, but giving a deal back and forth does.
+> - All three also support the channel the table does not name, off by default, so
+>   users can switch it on.
 
 ## Context & goals
 
