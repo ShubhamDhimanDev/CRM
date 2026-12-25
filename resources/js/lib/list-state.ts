@@ -18,6 +18,7 @@ export type ListQuery = {
     filters?: FilterQuery[] | '';
     sort?: string;
     columns?: string;
+    search?: string;
 };
 
 function sortQuery(sort: ListSort | null): string {
@@ -56,6 +57,7 @@ export function listQuery(
     const filters = state.filters.map(filterQuery);
     const sort = sortQuery(state.sort);
     const columns = state.columns.join(',');
+    const search = state.search === '' ? {} : { search: state.search };
 
     if (view !== null) {
         return {
@@ -63,6 +65,7 @@ export function listQuery(
             filters: filters.length > 0 ? filters : '',
             sort,
             columns,
+            ...search,
         };
     }
 
@@ -76,6 +79,7 @@ export function listQuery(
             : {}),
         ...(sort !== sortQuery(schema.defaultSort) ? { sort } : {}),
         ...(columns !== schema.defaultColumns.join(',') ? { columns } : {}),
+        ...search,
     };
 }
 
@@ -85,6 +89,7 @@ export function defaultListState(schema: ListSchema): ListState {
         filters: schema.defaultFilters,
         sort: schema.defaultSort,
         columns: schema.defaultColumns,
+        search: '',
     };
 }
 
@@ -101,16 +106,18 @@ export function stateOfView(view: SavedView, schema: ListSchema): ListState {
         ),
         sort: hasSort ? view.sort : schema.defaultSort,
         columns: columns.length > 0 ? columns : schema.defaultColumns,
+        search: '',
     };
 }
 
+/** Compares what a saved view keeps, so not the search. */
 export function isSameListState(
     first: ListState,
     second: ListState,
     schema: ListSchema,
 ): boolean {
     return (
-        JSON.stringify(listQuery(first, schema, 0)) ===
-        JSON.stringify(listQuery(second, schema, 0))
+        JSON.stringify(listQuery({ ...first, search: '' }, schema, 0)) ===
+        JSON.stringify(listQuery({ ...second, search: '' }, schema, 0))
     );
 }

@@ -23,6 +23,41 @@ export type ProviderField = {
     help: string | null;
 };
 
+/** A field of the client's own developer app at a provider. */
+export type ProviderAppField = ProviderField & {
+    /** Null for a secret, which is never shown again. */
+    value: string | null;
+    isSet: boolean;
+};
+
+export type ProviderSetupPageProps = {
+    provider: { key: string; label: string; description: string };
+    /** What to do in the client's own app, in order. */
+    steps: string[];
+    fields: ProviderAppField[];
+    /** To enter in that app; the sign-in returns here. */
+    redirectUri: string;
+    /** To enter in that app; null when the provider sends no webhooks. */
+    webhookUrl: string | null;
+    /** Every required detail is saved. */
+    canConnect: boolean;
+    connection: {
+        label: string;
+        status: ConnectionStatus;
+        statusLabel: string;
+    } | null;
+};
+
+/** Something the person who signed in can connect, such as a Facebook page. */
+export type ProviderAccount = { id: string; name: string };
+
+export type ProviderAccountsPageProps = {
+    provider: { key: string; label: string };
+    accounts: ProviderAccount[];
+    /** The account that is connected now. */
+    connectedId: string | null;
+};
+
 /** An installed provider the install can connect to. */
 export type IntegrationProvider = {
     key: string;
@@ -34,6 +69,10 @@ export type IntegrationProvider = {
     connectsWithForm: boolean;
     /** It already has an open install-wide connection. */
     isConnected: boolean;
+    /** What to do at the provider before connecting, in order. */
+    setupSteps: string[];
+    /** Where the provider sends its events; null when it sends none. */
+    webhookUrl: string | null;
     fields: ProviderField[];
 };
 

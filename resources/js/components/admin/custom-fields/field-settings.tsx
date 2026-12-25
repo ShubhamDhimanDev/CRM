@@ -1,5 +1,8 @@
 import { FormField } from '@/components/admin/form-field';
+import InputError from '@/components/input-error';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { controlProps, fieldError } from '@/lib/form-errors';
 import type { CustomFieldSummary, CustomFieldTypeSummary } from '@/types';
 
@@ -29,6 +32,13 @@ const boundLabels: Record<string, [forDates: string, forNumbers: string]> = {
     max: ['Latest date', 'Highest value'],
 };
 
+const switchSettings: Record<string, { label: string; description: string }> = {
+    searchable: {
+        label: 'Find records by this field in the search',
+        description: 'The search looks at how the value starts.',
+    },
+};
+
 /**
  * The limits of a field, by its type. Settings of an extension's type that
  * are not known here are not shown; they keep the value they have.
@@ -45,7 +55,10 @@ export function FieldSettings({
     onChange: (config: Config) => void;
 }) {
     const shown = type.settings.filter(
-        (name) => name in countSettings || name in boundLabels,
+        (name) =>
+            name in countSettings ||
+            name in boundLabels ||
+            name in switchSettings,
     );
 
     if (shown.length === 0) {
@@ -57,6 +70,42 @@ export function FieldSettings({
             {shown.map((name) => {
                 const id = `field-${name}`;
                 const error = fieldError(errors, `config.${name}`);
+
+                if (name in switchSettings) {
+                    return (
+                        <div
+                            key={name}
+                            className="flex items-start gap-3 sm:col-span-2"
+                        >
+                            <Checkbox
+                                {...controlProps(id, error)}
+                                checked={Boolean(config[name])}
+                                onCheckedChange={(checked) =>
+                                    onChange({
+                                        ...config,
+                                        [name]: checked === true ? true : null,
+                                    })
+                                }
+                            />
+                            <div className="grid gap-1">
+                                <Label htmlFor={id}>
+                                    {switchSettings[name].label}
+                                </Label>
+                                <p
+                                    id={`${id}-description`}
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    {switchSettings[name].description}
+                                </p>
+                                <InputError
+                                    id={`${id}-error`}
+                                    message={error}
+                                />
+                            </div>
+                        </div>
+                    );
+                }
+
                 const isDate = name in boundLabels && type.input === 'date';
                 const setting: Setting = countSettings[name] ?? {
                     label: boundLabels[name][isDate ? 0 : 1],

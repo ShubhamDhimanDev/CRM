@@ -1,3 +1,4 @@
+import { Money } from '@/components/money';
 import { Badge } from '@/components/ui/badge';
 import { formatDay } from '@/lib/list-filters';
 import type { ListCellValue, ListFieldType } from '@/types';
@@ -67,6 +68,10 @@ export function ListCell({
                 {DAY.test(value) ? formatDay(value) : formatMoment(value)}
             </time>
         );
+    }
+
+    if (type === 'money' && typeof value === 'string') {
+        return <Money amount={value} />;
     }
 
     return type === 'number' ? (

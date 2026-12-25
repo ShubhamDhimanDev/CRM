@@ -189,5 +189,34 @@ export type Brand = {
     themeCss: string;
 };
 
+/**
+ * The shared `currency` prop on signed-in pages (DES-0009): the install's one
+ * currency and the locale its amounts are written in.
+ */
+export type InstallCurrency = {
+    code: string;
+    minorUnits: number;
+    locale: string;
+};
+
 /** A brand image an admin uploads (`BrandImage` enum on the server). */
 export type BrandImageKind = 'logo' | 'logo_dark' | 'icon';
+
+export type DocumentSettingsValues = {
+    /** Null for the usual size of the region. */
+    paper_size: string | null;
+    footer_text: string | null;
+};
+
+/** One kind of document number on the numbering page. */
+export type NumberSequenceRow = {
+    /** For example `billing.invoice`. */
+    key: string;
+    label: string;
+    pattern: string;
+    resetPeriod: string;
+    nextNumber: number;
+    /** The year and month the next number is written with. */
+    year: string;
+    month: string;
+};

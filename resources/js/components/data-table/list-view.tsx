@@ -1,12 +1,16 @@
-import { useMemo } from 'react';
+import { Bookmark } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CursorPagination } from '@/components/cursor-pagination';
 import { ColumnPicker } from '@/components/data-table/column-picker';
 import { DataTable } from '@/components/data-table/data-table';
 import type { CellRenderers } from '@/components/data-table/data-table';
 import { DataTableSkeleton } from '@/components/data-table/data-table-skeleton';
+import { ListSearch } from '@/components/data-table/list-search';
 import { EmptyState } from '@/components/empty-state';
 import { FilterBar } from '@/components/filters/filter-bar';
+import { SaveViewDialog } from '@/components/filters/save-view-dialog';
+import { SavedViewActions } from '@/components/filters/saved-view-actions';
 import { SavedViewPicker } from '@/components/filters/saved-view-picker';
 import { Button } from '@/components/ui/button';
 import { useListNavigation } from '@/hooks/use-list-navigation';
@@ -39,10 +43,14 @@ export function ListView<TRow extends ListRow>({
     views,
     activeView,
     staleFilters,
+    canShareViews,
     renderers,
     actions,
     emptyAction,
 }: Props<TRow>) {
+    const [isSaving, setIsSaving] = useState(false);
+    const saveButton = useRef<HTMLButtonElement>(null);
+    const viewMenuButton = useRef<HTMLButtonElement>(null);
     const { state, isLoading, change, openView } = useListNavigation({
         url,
         listSchema,
@@ -50,6 +58,9 @@ export function ListView<TRow extends ListRow>({
         activeView,
     });
     const view = views.find(({ id }) => id === activeView);
+    const isViewChanged =
+        view !== undefined &&
+        !isSameListState(state, stateOfView(view, listSchema), listSchema);
     const visibleColumns = useMemo(
         () =>
             state.columns
@@ -70,17 +81,34 @@ export function ListView<TRow extends ListRow>({
                     <SavedViewPicker
                         views={views}
                         active={view}
-                        isChanged={
-                            view !== undefined &&
-                            !isSameListState(
-                                state,
-                                stateOfView(view, listSchema),
-                                listSchema,
-                            )
+                        isChanged={isViewChanged}
+                        allLabel={
+                            listSchema.defaultFilters.length > 0
+                                ? 'Default view'
+                                : `All ${recordsLabel}`
                         }
-                        allLabel={`All ${recordsLabel}`}
+                        menuButton={viewMenuButton}
                         onOpen={openView}
                     />
+                    {view &&
+                        (view.visibility === 'personal' || canShareViews) && (
+                            <SavedViewActions
+                                key={view.id}
+                                view={view}
+                                isChanged={isViewChanged}
+                                listSchema={listSchema}
+                                state={state}
+                                viewMenuButton={viewMenuButton}
+                            />
+                        )}
+                    {listSchema.searchable && (
+                        <ListSearch
+                            value={state.search}
+                            label={`Search ${recordsLabel}`}
+                            maxLength={100}
+                            onSearch={(search) => change({ search })}
+                        />
+                    )}
                     <FilterBar
                         filters={listSchema.filters}
                         active={state.filters}
@@ -94,9 +122,29 @@ export function ListView<TRow extends ListRow>({
                         defaults={listSchema.defaultColumns}
                         onChange={(columns) => change({ columns })}
                     />
+                    <Button
+                        ref={saveButton}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setIsSaving(true)}
+                    >
+                        <Bookmark aria-hidden="true" />
+                        Save view
+                    </Button>
                     {actions}
                 </div>
             </div>
+
+            {isSaving && (
+                <SaveViewDialog
+                    url={url}
+                    listSchema={listSchema}
+                    state={state}
+                    canShare={canShareViews}
+                    onClose={() => setIsSaving(false)}
+                    onReturnFocus={() => saveButton.current?.focus()}
+                />
+            )}
 
             {staleFilters.length > 0 && (
                 <p role="status" className="text-sm text-muted-foreground">
@@ -126,16 +174,22 @@ export function ListView<TRow extends ListRow>({
             )}
 
             {rows?.data.length === 0 &&
-                (state.filters.length > 0 ? (
+                (state.filters.length > 0 || state.search !== '' ? (
                     <EmptyState
-                        title={`No ${recordsLabel} match these filters`}
+                        title={
+                            state.search === ''
+                                ? `No ${recordsLabel} match these filters`
+                                : `No ${recordsLabel} found for “${state.search}”`
+                        }
                     >
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => change({ filters: [] })}
+                            onClick={() => change({ filters: [], search: '' })}
                         >
-                            Clear the filters
+                            {state.search === ''
+                                ? 'Clear the filters'
+                                : 'Clear the search and filters'}
                         </Button>
                     </EmptyState>
                 ) : (

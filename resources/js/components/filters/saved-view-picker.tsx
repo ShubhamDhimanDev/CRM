@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react';
-import { Fragment, useRef } from 'react';
+import { Fragment } from 'react';
+import type { RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -21,6 +22,8 @@ type Props = {
     isChanged: boolean;
     /** The plain list, such as "All deals". */
     allLabel: string;
+    /** The menu button, to move the focus to when a view goes away. */
+    menuButton: RefObject<HTMLButtonElement | null>;
     /** Opens a view, or the plain list for null. */
     onOpen: (view: SavedView | null) => void;
 };
@@ -31,9 +34,9 @@ export function SavedViewPicker({
     active,
     isChanged,
     allLabel,
+    menuButton,
     onOpen,
 }: Props) {
-    const menuButton = useRef<HTMLButtonElement>(null);
     const groups = [
         {
             label: 'My views',

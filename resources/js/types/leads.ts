@@ -1,0 +1,162 @@
+import type { ListOption, ListPageProps } from './lists';
+
+export type LeadSourceType = 'form' | 'ad_platform' | 'manual' | 'import';
+
+export type LeadSourceSummary = {
+    id: number;
+    name: string;
+    type: LeadSourceType;
+    typeLabel: string;
+    /** Null means the default pipeline. */
+    pipeline: string | null;
+    /** How many fields are mapped. */
+    fields: number;
+    isActive: boolean;
+    /** Manual entry and import, which are always on. */
+    isBuiltIn: boolean;
+    isArchived: boolean;
+};
+
+export type LeadSourcesPageProps = {
+    /** The names of the connected ad platforms whose forms can be fetched. */
+    adPlatforms: string[];
+    sources: LeadSourceSummary[];
+};
+
+export type FormFieldValues = {
+    /** The name the website posts. */
+    name: string;
+    /** Where it goes, such as `contact.email` or `cf.size`. */
+    target: string;
+    /** Null means the target's own label. */
+    label: string | null;
+    required: boolean;
+};
+
+export type FieldTargetGroup = { label: string; options: ListOption[] };
+
+export type LeadSourceDetails = {
+    id: number;
+    name: string;
+    pipelineId: number | null;
+    isActive: boolean;
+    isArchived: boolean;
+    fields: FormFieldValues[];
+    defaultTags: string[];
+    defaultChannel: string | null;
+    captcha: boolean;
+    honeypot: string;
+    allowedOrigins: string[];
+    successUrl: string | null;
+    submitLabel: string | null;
+};
+
+/** What a form's website needs. */
+export type FormWebsite = {
+    snippet: string;
+    /** Where the website's own form posts to. */
+    address: string;
+};
+
+export type LeadSourcePageProps = {
+    type: LeadSourceType;
+    /** Null on the page that adds a form. */
+    source: LeadSourceDetails | null;
+    website: FormWebsite | null;
+    /** Leads of an ad platform's form that came while it was off. */
+    refusedLeads: number;
+    targets: FieldTargetGroup[];
+    pipelines: ListOption[];
+    channels: ListOption[];
+    isCaptchaConnected: boolean;
+    defaultHoneypot: string;
+};
+
+/** Only the conditions that are set; all of them must hold. */
+export type ChannelConditions = {
+    click_ids?: string[];
+    utm_medium?: string[];
+    utm_source?: string[];
+    referrer_domains?: string[];
+    source_types?: string[];
+    has_referrer?: boolean;
+    has_utm?: boolean;
+};
+
+export type ChannelRuleSummary = {
+    id: number;
+    name: string;
+    conditions: ChannelConditions;
+    channel: string;
+    channelLabel: string;
+    isActive: boolean;
+};
+
+export type ChannelRulesPageProps = {
+    rules: ChannelRuleSummary[];
+    channels: ListOption[];
+    sourceTypes: ListOption[];
+    clickIds: string[];
+};
+
+export type ServiceAreaSummary = {
+    id: number;
+    name: string;
+    postcodes: number;
+    localities: number;
+    isArchived: boolean;
+};
+
+export type ServiceAreasPageProps = { areas: ServiceAreaSummary[] };
+
+/** Postcodes with runs written as ranges, such as "2000-2234". */
+export type ServiceAreaPlaces = { postcodes: string[]; localities: string[] };
+
+export type AssignmentStrategy = 'round_robin' | 'fixed';
+
+/** Archived or deactivated ones are gone: kept where used, not offered. */
+export type AssignmentOption = ListOption & { isGone: boolean };
+
+export type AssignmentChoices = {
+    people: AssignmentOption[];
+    teams: AssignmentOption[];
+    pipelines: AssignmentOption[];
+    sources: AssignmentOption[];
+    serviceAreas: AssignmentOption[];
+    channels: AssignmentOption[];
+};
+
+/** All that are set must hold; an empty one always does. */
+export type AssignmentConditions = {
+    pipelines: string[];
+    sources: string[];
+    service_areas: string[];
+    channels: string[];
+};
+
+export type AssignmentRuleSummary = {
+    id: number;
+    name: string;
+    strategy: AssignmentStrategy;
+    /** User ids in the order they take turns. */
+    users: string[];
+    /** Null means the new owner's primary team. */
+    teamId: string | null;
+    conditions: AssignmentConditions;
+    isActive: boolean;
+    isArchived: boolean;
+};
+
+/** Who gets a lead that no rule matches. */
+export type AssignmentDefaults = {
+    ownerId: string | null;
+    teamId: string | null;
+};
+
+export type AssignmentRulesPageProps = {
+    rules: AssignmentRuleSummary[];
+    defaults: AssignmentDefaults;
+    choices: AssignmentChoices;
+};
+
+export type SubmissionsPageProps = ListPageProps;

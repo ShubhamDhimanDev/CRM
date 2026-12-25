@@ -35,6 +35,7 @@ export type FilterOperator =
 export type ListFieldType =
     | 'text'
     | 'number'
+    | 'money'
     | 'date'
     | 'select'
     | 'multi'
@@ -70,6 +71,8 @@ export type ListSort = { column: string; direction: 'asc' | 'desc' };
 /** What the user may filter and show. */
 export type ListSchema = {
     key: string;
+    /** Whether the list has a search box. */
+    searchable: boolean;
     columns: ListColumnDefinition[];
     filters: ListFilterDefinition[];
     defaultColumns: string[];
@@ -94,16 +97,23 @@ export type ListState = {
     sort: ListSort | null;
     /** Column keys in display order. */
     columns: string[];
+    /** What the search box holds; empty for none. */
+    search: string;
 };
 
-export type SavedView = ListState & {
+export type SavedView = Omit<ListState, 'search'> & {
     id: number;
     name: string;
     visibility: 'personal' | 'shared';
 };
 
 /** A labelled value of a select, multi-select, tag, user or team column. */
-export type ListLabel = { label: string; colour?: string | null };
+export type ListLabel = {
+    label: string;
+    colour?: string | null;
+    /** The key behind the label, where a page needs it. */
+    value?: string;
+};
 
 export type ListCellValue = string | number | boolean | ListLabel[] | null;
 
@@ -122,4 +132,6 @@ export type ListPageProps<TRow extends ListRow = ListRow> = {
     activeView: number | null;
     /** Filter and column keys that no longer exist and were left out. */
     staleFilters: string[];
+    /** Whether the user may save views everyone can open. */
+    canShareViews: boolean;
 };

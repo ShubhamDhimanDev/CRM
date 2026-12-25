@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -11,11 +11,14 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { useFocusInvalid } from '@/hooks/use-focus-invalid';
 
 type Props = {
     title: string;
     description: ReactNode;
     submitLabel: string;
+    /** Where "Cancel" could be taken for the action itself. */
+    closeLabel?: string;
     isDestructive?: boolean;
     isProcessing: boolean;
     /** A server error that belongs to no field. */
@@ -30,10 +33,6 @@ type Props = {
     children?: ReactNode;
 };
 
-/** The first control the server refused, fields and checkbox groups alike. */
-const INVALID_CONTROL =
-    '[aria-invalid="true"], fieldset[data-invalid] [role="checkbox"]';
-
 /**
  * A form or confirmation in a dialog. Mount it only while it is open, so it
  * starts from the current values every time. When the server refuses a
@@ -44,6 +43,7 @@ export function FormDialog({
     title,
     description,
     submitLabel,
+    closeLabel = 'Cancel',
     isDestructive = false,
     isProcessing,
     error,
@@ -53,17 +53,8 @@ export function FormDialog({
     children,
 }: Props) {
     const formElement = useRef<HTMLFormElement>(null);
-    const wasProcessing = useRef(false);
 
-    useEffect(() => {
-        if (wasProcessing.current && !isProcessing) {
-            formElement.current
-                ?.querySelector<HTMLElement>(INVALID_CONTROL)
-                ?.focus();
-        }
-
-        wasProcessing.current = isProcessing;
-    }, [isProcessing]);
+    useFocusInvalid(formElement, isProcessing);
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -100,7 +91,7 @@ export function FormDialog({
                             variant="secondary"
                             onClick={onClose}
                         >
-                            Cancel
+                            {closeLabel}
                         </Button>
                         <Button
                             type="submit"

@@ -1,0 +1,58 @@
+import type { ComponentType } from 'react';
+import { DealInvoicesPanel } from '@/components/billing/deal-invoices-panel';
+import { DealAttributionPanel } from '@/components/leads/deal-attribution-panel';
+import { InvoicePaymentsPanel } from '@/components/payments/invoice-payments-panel';
+import { ContactDealsPanel } from '@/components/pipelines/contact-deals-panel';
+import { DealQuotesPanel } from '@/components/quotes/deal-quotes-panel';
+import type { RecordPanel } from '@/types';
+
+/**
+ * The frontend side of the contact, deal and invoice panel registries: a module that
+ * registers a panel on the server adds its component here under the same
+ * name. A panel without a component here is left out, so an older frontend
+ * never breaks the page.
+ */
+type PanelComponent = ComponentType<Record<string, unknown>>;
+
+/** Each panel's props come from its own module's server code. */
+const components: Record<string, PanelComponent> = {
+    'billing/deal-invoices': DealInvoicesPanel as unknown as PanelComponent,
+    'leads/deal-attribution': DealAttributionPanel as unknown as PanelComponent,
+    'payments/invoice-payments':
+        InvoicePaymentsPanel as unknown as PanelComponent,
+    'pipelines/contact-deals': ContactDealsPanel as unknown as PanelComponent,
+    'quotes/deal-quotes': DealQuotesPanel as unknown as PanelComponent,
+};
+
+/** The panels other modules add to a record page, each in its own section. */
+export function RecordPanels({ panels }: { panels: RecordPanel[] }) {
+    return panels.map((panel) => {
+        const Component = components[panel.component] as
+            | PanelComponent
+            | undefined;
+
+        if (!Component) {
+            return null;
+        }
+
+        return (
+            <section
+                key={panel.key}
+                aria-labelledby={`panel-${panel.key}`}
+                className="space-y-3"
+            >
+                <h2 id={`panel-${panel.key}`} className="text-base font-medium">
+                    {headingOf(panel)}
+                </h2>
+                <Component {...panel.props} />
+            </section>
+        );
+    });
+}
+
+/** A panel may send its own heading as `props.labels.plural`. */
+function headingOf(panel: RecordPanel): string {
+    const labels = panel.props.labels as { plural?: unknown } | undefined;
+
+    return typeof labels?.plural === 'string' ? labels.plural : panel.label;
+}

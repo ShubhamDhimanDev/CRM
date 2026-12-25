@@ -19,17 +19,23 @@ export type UseNavigationReturn = {
     userItems: NavItem[];
 };
 
-function toNavItem(link: NavigationLink): NavItem {
-    return { title: link.label, href: link.href, icon: iconFor(link.icon) };
-}
-
 /**
  * The menus built on the server (`navigation` shared prop, DES-0002), as
  * the `NavItem`s the sidebar, header and user menu render.
  */
 export function useNavigation(): UseNavigationReturn {
     const { navigation } = usePage().props;
-    const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
+
+    // An item stays marked on the pages below its own, such as a board of
+    // `/pipelines` or a contact of `/contacts`.
+    const toNavItem = (link: NavigationLink): NavItem => ({
+        title: link.label,
+        href: link.href,
+        icon: iconFor(link.icon),
+        isActive:
+            isCurrentUrl(link.href) || isCurrentOrParentUrl(`${link.href}/`),
+    });
 
     const groups: NavGroup[] = (navigation?.main ?? []).map((group) => ({
         title: group.label,

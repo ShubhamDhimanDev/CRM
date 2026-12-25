@@ -1,5 +1,5 @@
 import type { Auth } from '@/types/auth';
-import type { Brand, Navigation } from '@/types/platform';
+import type { Brand, InstallCurrency, Navigation } from '@/types/platform';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -18,6 +18,8 @@ declare module '@inertiajs/core' {
             navigation?: Navigation;
             /** Enabled module keys; signed-in pages only. */
             modules?: string[];
+            /** Signed-in pages only; null until the install has one. */
+            currency?: InstallCurrency | null;
             /** Signed-in pages only (DES-0008). */
             notifications?: { unreadCount: number };
             [key: string]: unknown;

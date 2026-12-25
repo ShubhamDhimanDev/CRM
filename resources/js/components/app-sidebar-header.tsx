@@ -1,5 +1,6 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { NotificationBell } from '@/components/notifications/notification-bell';
+import { QuickSearch } from '@/components/quick-search';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
@@ -14,7 +15,10 @@ export function AppSidebarHeader({
                 <SidebarTrigger className="-ml-1 shrink-0" />
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
-            <NotificationBell className="ml-auto shrink-0" />
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+                <QuickSearch />
+                <NotificationBell />
+            </div>
         </header>
     );
 }
