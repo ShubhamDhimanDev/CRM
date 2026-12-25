@@ -11,9 +11,8 @@ use App\Modules\Platform\Enums\DependencyKind;
  * deal (K1).
  *
  * Core: every inbound lead arrives here. DES-0001 also allows hard edges to
- * Automation, Notifications, Contacts, Activities and Communications and an
- * event edge to Pipelines; they are declared when the code that uses them
- * lands.
+ * Automation and Communications and an event edge to Pipelines; they are
+ * declared when the code that uses them lands.
  */
 class LeadsModule implements ModuleDefinition
 {
@@ -49,6 +48,13 @@ class LeadsModule implements ModuleDefinition
 
     public static function dependencies(): array
     {
-        return ['platform' => DependencyKind::Hard, 'pipelines' => DependencyKind::Hard];
+        return [
+            'platform' => DependencyKind::Hard,
+            'notifications' => DependencyKind::Hard,
+            'contacts' => DependencyKind::Hard,
+            'activities' => DependencyKind::Hard,
+            'pipelines' => DependencyKind::Hard,
+            'communications' => DependencyKind::Hard,
+        ];
     }
 }

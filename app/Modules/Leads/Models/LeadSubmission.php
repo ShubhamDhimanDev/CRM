@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * `leads.submission`.
  *
  * `payload` holds the received fields without captcha tokens. Pruned in
- * chunks by `model:prune`: rejected attempts after 30 days, the rest after
+ * chunks by `model:prune` (scheduled by the Leads provider): rejected attempts after 30 days, the rest after
  * 365.
  *
  * @property int $id

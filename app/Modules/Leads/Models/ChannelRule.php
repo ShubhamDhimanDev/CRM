@@ -15,9 +15,9 @@ use Illuminate\Database\Eloquent\Model;
  * `leads.channel_rule`. Active rules are tried by `position`; the first
  * match sets `channel`, a key from the `leads.channels` setting.
  *
- * `conditions` (evaluated in PHP): click id present, `utm_medium` in,
- * `utm_source` in, referrer domain in, source type is, or no referrer and
- * no UTM values.
+ * `conditions` are read by `ChannelConditions`: click id present,
+ * `utm_medium` in, `utm_source` in, referrer domain in, source type in, with
+ * or without a referrer or UTM values. All that are set must hold.
  *
  * @property int $id
  * @property string $key

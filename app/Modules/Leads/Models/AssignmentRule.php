@@ -19,8 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 /**
  * An auto-assignment rule (DES-0007 "Leads", #17). Morph alias
  * `leads.assignment_rule`. Active rules are tried by `position`; the first
- * whose conditions match (pipeline, source, service area and channel ids or
- * keys; empty matches every lead) picks the owner.
+ * whose `conditions` match (`AssignmentConditions`: pipelines, sources,
+ * service areas and channels; empty matches every lead) picks the owner.
  *
  * Round-robin moves `last_assigned_user_id` under a lock on this row, so two
  * leads at once never get the same pointer. `team_id` is the team to set;

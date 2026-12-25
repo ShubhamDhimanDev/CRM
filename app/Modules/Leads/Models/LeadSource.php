@@ -18,8 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * `field_map` maps incoming field names to targets (`contact.first_name`,
  * `deal.title`, `cf.<key>`, `attribution.utm_source`, `message`); `options`
- * holds captcha, honeypot, allowed origins, success page, default tags and
- * default channel. An inactive or archived source accepts no submissions;
+ * holds captcha, honeypot, allowed origins, success page, the fields as the
+ * embedded form shows them, default tags and default channel. An inactive or archived source accepts no submissions;
  * `public_key` is the rotatable form key.
  *
  * @property int $id
@@ -46,6 +46,11 @@ class LeadSource extends Model
     public const string ALIAS = 'leads.source';
 
     /**
+     * The key of the source of leads entered by hand.
+     */
+    public const string MANUAL = 'manual';
+
+    /**
      * The pipeline new leads go to; null means the default pipeline.
      *
      * @return BelongsTo<Pipeline, $this>
@@ -61,6 +66,14 @@ class LeadSource extends Model
     public function acceptsSubmissions(): bool
     {
         return $this->is_active && $this->archived_at === null;
+    }
+
+    /**
+     * The manual and import sources, which are always on (K18).
+     */
+    public function isBuiltIn(): bool
+    {
+        return in_array($this->type, [SourceType::Manual, SourceType::Import], true);
     }
 
     /**
