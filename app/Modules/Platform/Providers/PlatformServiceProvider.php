@@ -3,7 +3,10 @@
 namespace App\Modules\Platform\Providers;
 
 use App\Models\User;
+use App\Modules\Platform\Actions\UpdateNumberSequence;
 use App\Modules\Platform\Console\Commands\InstallCommand;
+use App\Modules\Platform\Console\Commands\PruneExportsCommand;
+use App\Modules\Platform\Console\Commands\PruneImportsCommand;
 use App\Modules\Platform\Console\Commands\SyncPermissionsCommand;
 use App\Modules\Platform\Console\Commands\UpgradeCommand;
 use App\Modules\Platform\Contracts\CustomFields;
@@ -14,15 +17,21 @@ use App\Modules\Platform\Contracts\CustomFieldTypes\MultiSelectType;
 use App\Modules\Platform\Contracts\CustomFieldTypes\NumberType;
 use App\Modules\Platform\Contracts\CustomFieldTypes\SelectType;
 use App\Modules\Platform\Contracts\CustomFieldTypes\TextType;
+use App\Modules\Platform\Contracts\DocumentRegistry;
+use App\Modules\Platform\Contracts\ImporterRegistry;
 use App\Modules\Platform\Contracts\ListRegistry;
 use App\Modules\Platform\Contracts\ModuleRegistry;
+use App\Modules\Platform\Contracts\MoneyFormatter;
 use App\Modules\Platform\Contracts\MoneyValueRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
+use App\Modules\Platform\Contracts\NumberSequenceRegistry;
 use App\Modules\Platform\Contracts\PackRegistry;
 use App\Modules\Platform\Contracts\PackSectionRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
+use App\Modules\Platform\Contracts\PublicLinkRegistry;
 use App\Modules\Platform\Contracts\RecordTypeRegistry;
 use App\Modules\Platform\Contracts\RecordVisibility;
+use App\Modules\Platform\Contracts\SearchProviderRegistry;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Contracts\SettingsSectionRegistry;
 use App\Modules\Platform\Contracts\UpgradeStepRegistry;
@@ -32,6 +41,7 @@ use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Data\Settings\BrandSettings;
 use App\Modules\Platform\Data\Settings\BusinessSettings;
+use App\Modules\Platform\Data\Settings\DocumentSettings;
 use App\Modules\Platform\Data\Settings\EmailSettings;
 use App\Modules\Platform\Data\Settings\PaymentTermsSettings;
 use App\Modules\Platform\Data\Settings\RegionalSettings;
@@ -40,18 +50,22 @@ use App\Modules\Platform\Data\SettingsSection;
 use App\Modules\Platform\Database\PackSeeders\CustomFieldsSeeder;
 use App\Modules\Platform\Database\PackSeeders\ModulesSeeder;
 use App\Modules\Platform\Database\PackSeeders\RolesSeeder;
+use App\Modules\Platform\Database\PackSeeders\SequencesSeeder;
 use App\Modules\Platform\Database\PackSeeders\SettingsSeeder;
 use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DateFormat;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\NavigationArea;
+use App\Modules\Platform\Enums\PaperSize;
 use App\Modules\Platform\Enums\QueueName;
 use App\Modules\Platform\Enums\TaxRounding;
 use App\Modules\Platform\Enums\TimeFormat;
+use App\Modules\Platform\Http\Controllers\Admin\NumberingController;
 use App\Modules\Platform\Http\Middleware\ApplyBrandConfig;
 use App\Modules\Platform\Http\Middleware\CaptureRequestContext;
 use App\Modules\Platform\Http\Middleware\EnsureModuleEnabled;
 use App\Modules\Platform\Http\Middleware\EnsureUserIsActive;
+use App\Modules\Platform\Http\Middleware\OpenPublicLink;
 use App\Modules\Platform\Http\Middleware\ShareAdminNavigation;
 use App\Modules\Platform\Models\CustomField;
 use App\Modules\Platform\Models\CustomFieldMultiValue;
@@ -59,7 +73,9 @@ use App\Modules\Platform\Models\CustomFieldValue;
 use App\Modules\Platform\Models\ExportRun;
 use App\Modules\Platform\Models\ImportRun;
 use App\Modules\Platform\Models\Invitation;
+use App\Modules\Platform\Models\NumberSequence;
 use App\Modules\Platform\Models\Permission;
+use App\Modules\Platform\Models\PublicLink;
 use App\Modules\Platform\Models\Role;
 use App\Modules\Platform\Models\SavedView;
 use App\Modules\Platform\Models\Setting;
@@ -68,6 +84,7 @@ use App\Modules\Platform\Models\Team;
 use App\Modules\Platform\PlatformModule;
 use App\Modules\Platform\Policies\PermissionGate;
 use App\Modules\Platform\Queries\CustomFieldDefinitions;
+use App\Modules\Platform\Queries\IntlMoneyFormatter;
 use App\Modules\Platform\Queries\RecordVisibilityResolver;
 use App\Modules\Platform\Queries\SettingsReader;
 use App\Modules\Platform\Queries\TeamTree;
@@ -100,6 +117,9 @@ class PlatformServiceProvider extends ServiceProvider
         $this->app->singleton(NavigationRegistry::class);
         $this->registerVisibility();
         $this->app->singleton(SettingsSectionRegistry::class);
+        $this->app->singleton(NumberSequenceRegistry::class);
+        $this->app->singleton(DocumentRegistry::class);
+        $this->app->singleton(PublicLinkRegistry::class);
         $this->registerCustomFields();
         $this->registerInstall();
     }
@@ -133,6 +153,7 @@ class PlatformServiceProvider extends ServiceProvider
         $this->bootModules();
         $this->bootCustomFields();
         $this->bootImportsAndExports();
+        $this->bootDocuments();
         $this->bootInstall();
 
         $this->app->booted($this->assertRegistrationsFit(...));
@@ -143,6 +164,8 @@ class PlatformServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('queue:prune-failed --hours=720')->daily()->onOneServer();
+            $schedule->command('platform:prune-exports')->dailyAt('03:00')->onOneServer();
+            $schedule->command('platform:prune-imports')->dailyAt('03:00')->onOneServer();
         });
     }
 
@@ -187,7 +210,7 @@ class PlatformServiceProvider extends ServiceProvider
     private function bootInstall(): void
     {
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
-            $sections->register(RolesSeeder::class, ModulesSeeder::class, SettingsSeeder::class, CustomFieldsSeeder::class);
+            $sections->register(RolesSeeder::class, ModulesSeeder::class, SettingsSeeder::class, CustomFieldsSeeder::class, SequencesSeeder::class);
             $sections->registerSettingsGroups(
                 BrandSettings::class,
                 BusinessSettings::class,
@@ -195,6 +218,7 @@ class PlatformServiceProvider extends ServiceProvider
                 EmailSettings::class,
                 TaxSettings::class,
                 PaymentTermsSettings::class,
+                DocumentSettings::class,
             );
         });
 
@@ -213,6 +237,7 @@ class PlatformServiceProvider extends ServiceProvider
     private function registerSettings(): void
     {
         $this->app->scoped(Settings::class, SettingsReader::class);
+        $this->app->bind(MoneyFormatter::class, IntlMoneyFormatter::class);
         $this->app->singleton(MoneyValueRegistry::class);
 
         config([BrandSettings::FALLBACK_NAME_CONFIG_KEY => config('app.name')]);
@@ -227,6 +252,8 @@ class PlatformServiceProvider extends ServiceProvider
     {
         $this->app->singleton(RecordTypeRegistry::class);
         $this->app->singleton(ListRegistry::class);
+        $this->app->singleton(SearchProviderRegistry::class);
+        $this->app->singleton(ImporterRegistry::class);
         $this->app->singleton(CustomFieldTypeRegistry::class);
         $this->app->scoped(CustomFields::class, CustomFieldDefinitions::class);
     }
@@ -244,6 +271,22 @@ class PlatformServiceProvider extends ServiceProvider
             ImportRun::ALIAS => ImportRun::class,
             ExportRun::ALIAS => ExportRun::class,
         ]);
+    }
+
+    /**
+     * The morph aliases of the number sequences and of the public links to
+     * documents (DES-0009), and the route middleware and rate limiter of
+     * every address under `/p/{token}`.
+     */
+    private function bootDocuments(): void
+    {
+        Relation::enforceMorphMap([
+            NumberSequence::ALIAS => NumberSequence::class,
+            PublicLink::ALIAS => PublicLink::class,
+        ]);
+
+        $this->app->make(Router::class)->aliasMiddleware(OpenPublicLink::ALIAS, OpenPublicLink::class);
+        RateLimiter::for('public-links', fn (Request $request): Limit => Limit::perMinute(60)->by((string) $request->ip()));
     }
 
     /**
@@ -302,7 +345,7 @@ class PlatformServiceProvider extends ServiceProvider
         Gate::before(fn (?User $user, string $ability, array $arguments = []): ?bool => $this->app->make(PermissionGate::class)->before($user, $ability, $arguments));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SyncPermissionsCommand::class]);
+            $this->commands([SyncPermissionsCommand::class, PruneExportsCommand::class, PruneImportsCommand::class]);
         }
     }
 
@@ -387,6 +430,17 @@ class PlatformServiceProvider extends ServiceProvider
                 props: fn (Settings $settings): array => ['brandName' => $settings->get(BrandSettings::class)->name()],
             ),
             new SettingsSection(
+                key: DocumentSettings::group(), module: $module, label: 'Documents', group: AdminGroup::General, order: 50,
+                page: 'platform/admin/settings/documents', permission: 'platform.settings.update', settingsClass: DocumentSettings::class,
+                description: 'The paper size and the footer of quotes, invoices and other PDF documents.',
+                props: fn (Settings $settings): array => [
+                    'paperSizes' => array_map(fn (PaperSize $size): array => ['value' => $size->value, 'label' => $size->label()], PaperSize::cases()),
+                    'usualPaperSize' => (new DocumentSettings(null, null))
+                        ->paperSize($settings->get(RegionalSettings::class), $settings->get(BusinessSettings::class))
+                        ->label(),
+                ],
+            ),
+            new SettingsSection(
                 key: TaxSettings::group(), module: $module, label: 'Tax', group: AdminGroup::Commerce, order: 10,
                 page: 'platform/admin/settings/tax', permission: 'platform.commerce_settings.update', settingsClass: TaxSettings::class,
                 description: 'The tax name, the tax rates and how prices and rounding work.',
@@ -394,6 +448,11 @@ class PlatformServiceProvider extends ServiceProvider
                     ...$moneyValuesStored($money),
                     'roundingOptions' => array_map(fn (TaxRounding $rounding): string => $rounding->value, TaxRounding::cases()),
                 ],
+            ),
+            new SettingsSection(
+                key: NumberingController::SECTION, module: $module, label: 'Numbering', group: AdminGroup::Commerce, order: 20,
+                page: 'platform/admin/numbering', permission: UpdateNumberSequence::PERMISSION, route: 'platform.numbering.index',
+                description: 'What the numbers of your quotes, invoices and other documents look like.',
             ),
             new SettingsSection(
                 key: PaymentTermsSettings::group(), module: $module, label: 'Payment terms', group: AdminGroup::Commerce, order: 30,
@@ -442,11 +501,11 @@ class PlatformServiceProvider extends ServiceProvider
         );
 
         return [
-            $permission('platform.settings.update', 'Edit settings', 'Change brand, business, regional and email settings.', 'Settings'),
+            $permission('platform.settings.update', 'Edit settings', 'Change brand, business, regional, email and document settings.', 'Settings'),
             new PermissionDefinition(
                 name: 'platform.commerce_settings.update',
                 label: 'Edit commerce settings',
-                description: 'Change tax rates, payment terms, bank details and numbering.',
+                description: 'Change tax rates, payment terms, bank details, numbering and what new quotes start with.',
                 group: 'Settings',
                 defaultRoles: [DefaultRole::Admin->value, DefaultRole::Accounts->value],
             ),

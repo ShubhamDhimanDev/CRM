@@ -42,7 +42,7 @@ final readonly class ListSchema
      * Filter options include the labels of the values the state's filters
      * name, for filters whose options are searched for (tags, users).
      *
-     * @return array{key: string, columns: list<array{key: string, label: string, type: string, sortable: bool}>, filters: list<array{key: string, label: string, type: string, operators: list<string>, options: list<array{value: string, label: string}>|null}>, defaultColumns: list<string>, defaultSort: array{column: string, direction: 'asc'|'desc'}|null, defaultFilters: list<array{filter: string, operator: string, value?: string|list<string>}>}
+     * @return array{key: string, searchable: bool, columns: list<array{key: string, label: string, type: string, sortable: bool}>, filters: list<array{key: string, label: string, type: string, operators: list<string>, options: list<array{value: string, label: string}>|null}>, defaultColumns: list<string>, defaultSort: array{column: string, direction: 'asc'|'desc'}|null, defaultFilters: list<array{filter: string, operator: string, value?: string|list<string>}>}
      */
     public function toArray(?ListState $state = null): array
     {
@@ -56,6 +56,7 @@ final readonly class ListSchema
 
         return [
             'key' => $this->key(),
+            'searchable' => $this->definition->searchProvider !== null,
             'columns' => array_values(array_map(fn (ListColumn $column): array => $column->toArray(), $this->columns)),
             'filters' => array_values(array_map(fn (ListFilter $filter): array => $filter->toArray($activeValues[$filter->key] ?? []), $this->filters)),
             'defaultColumns' => $this->defaultColumns,

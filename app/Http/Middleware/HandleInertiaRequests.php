@@ -5,6 +5,9 @@ namespace App\Http\Middleware;
 use App\Models\User;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
+use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Data\Currency;
+use App\Modules\Platform\Data\Settings\RegionalSettings;
 use App\Modules\Platform\Queries\BrandAssets;
 use App\Modules\Platform\Queries\PermissionNames;
 use Illuminate\Http\Request;
@@ -28,6 +31,7 @@ class HandleInertiaRequests extends Middleware
         private readonly ModuleRegistry $modules,
         private readonly PermissionNames $permissionNames,
         private readonly BrandAssets $brandAssets,
+        private readonly Settings $settings,
     ) {}
 
     /**
@@ -51,7 +55,8 @@ class HandleInertiaRequests extends Middleware
      * module keys and, as a once prop keyed by the user and the authorization
      * version, the user's permission names (ADR-0009 section 5, DES-0002,
      * DES-0003 A10), plus the unread notification count, one indexed count
-     * per request (DES-0008 "Notification centre"). Guests get none of them.
+     * per request (DES-0008 "Notification centre"), and the currency that
+     * amounts are shown in (DES-0009 M7). Guests get none of them.
      *
      * @see https://inertiajs.com/shared-data
      *
@@ -71,9 +76,26 @@ class HandleInertiaRequests extends Middleware
             ...($user instanceof User ? [
                 'navigation' => fn (): array => $this->navigation->forUser($user)->toArray(),
                 'modules' => fn (): array => $this->modules->enabled(),
+                'currency' => $this->currency(...),
                 'notifications' => fn (): array => ['unreadCount' => $user->unreadNotifications()->count()],
             ] : []),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * Null until the install has a currency.
+     *
+     * @return array{code: string, minorUnits: int, locale: string}|null
+     */
+    private function currency(): ?array
+    {
+        $regional = $this->settings->get(RegionalSettings::class);
+
+        return $regional->currency === null ? null : [
+            'code' => $regional->currency,
+            'minorUnits' => Currency::of($regional->currency)->minorUnits(),
+            'locale' => $regional->locale,
         ];
     }
 

@@ -44,6 +44,7 @@ final class NavigationRegistry
         private readonly ModuleRegistry $modules,
         private readonly UrlGenerator $url,
         private readonly SettingsSectionRegistry $sections,
+        private readonly RecordVisibility $visibility,
     ) {}
 
     /**
@@ -84,9 +85,9 @@ final class NavigationRegistry
     public function forUser(User $user): NavigationTree
     {
         $visible = array_filter($this->items, fn (NavigationItem $item): bool => $this->modules->isEnabled($item->module)
-            && ($item->permission === null || $user->can($item->permission)));
+            && ($item->permission === null || $this->visibility->permits($user, $item->permission)));
 
-        usort($visible, fn (NavigationItem $a, NavigationItem $b): int => [$a->order, $a->label] <=> [$b->order, $b->label]);
+        usort($visible, fn (NavigationItem $a, NavigationItem $b): int => [$a->order, $a->displayLabel()] <=> [$b->order, $b->displayLabel()]);
 
         /** @var array<string, Group> $groups */
         $groups = [];
@@ -131,14 +132,14 @@ final class NavigationRegistry
         foreach ($this->items as $item) {
             if ($item->area !== NavigationArea::Admin
                 || ! $this->modules->isEnabled($item->module)
-                || ($item->permission !== null && ! $user->can($item->permission))) {
+                || ($item->permission !== null && ! $this->visibility->permits($user, $item->permission))) {
                 continue;
             }
 
             $group = AdminGroup::tryFrom($item->group ?? '') ?? AdminGroup::General;
             $entries[$group->value][] = ['order' => $item->order, 'link' => [
                 'key' => $item->key,
-                'label' => $item->label,
+                'label' => $item->displayLabel(),
                 'href' => $this->url->route($item->route, absolute: false),
                 'confirmsPassword' => false,
             ]];
@@ -187,7 +188,7 @@ final class NavigationRegistry
     {
         return [
             'key' => $item->key,
-            'label' => $item->label,
+            'label' => $item->displayLabel(),
             'href' => $this->url->route($item->route, absolute: false),
             'icon' => $item->icon,
         ];

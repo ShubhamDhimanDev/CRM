@@ -54,11 +54,13 @@ class RecordAudit
     public const int MAX_VALUE_LENGTH = 1000;
 
     /**
-     * Attribute names containing one of these words (case-insensitive) are redacted.
+     * Attribute names containing one of these words are redacted. Case,
+     * underscores, dashes and spaces do not count: `x-api-key` and `apiKey`
+     * both hold `apikey`.
      *
      * @var list<string>
      */
-    public const array SECRET_NAME_WORDS = ['password', 'secret', 'token', 'api_key', 'credentials'];
+    public const array SECRET_NAME_WORDS = ['password', 'passphrase', 'secret', 'token', 'apikey', 'accesskey', 'privatekey', 'authorization', 'credentials'];
 
     /**
      * The width of the `event` and `subject_type` columns.
@@ -72,12 +74,42 @@ class RecordAudit
      */
     public function handle(AuditEntry $entry): AuditLog
     {
+        $auditLog = $this->logFor($entry, $this->resolveActor($entry));
+        $auditLog->save();
+
+        return $auditLog;
+    }
+
+    /**
+     * Writes the entries of one bulk change with one insert, for changes that
+     * do not save each model. They have one actor: that of the first entry.
+     *
+     * @param  list<AuditEntry>  $entries
+     *
+     * @throws LogicException when an event or a subject cannot be stored as given
+     */
+    public function many(array $entries): void
+    {
+        if ($entries === []) {
+            return;
+        }
+
+        $actor = $this->resolveActor($entries[0]);
+
+        AuditLog::query()->insert(array_map(fn (AuditEntry $entry): array => $this->logFor($entry, $actor)->getAttributes(), $entries));
+    }
+
+    /**
+     * @param  array{ActorType, int|null, string|null}  $actor
+     */
+    private function logFor(AuditEntry $entry, array $actor): AuditLog
+    {
         $this->assertFits('Audit event', $entry->event);
 
         $subject = $entry->subject;
         $subjectType = $subject === null ? null : $this->morphAliasOf($subject);
 
-        [$actorType, $actorId, $actorLabel] = $this->resolveActor($entry);
+        [$actorType, $actorId, $actorLabel] = $actor;
 
         $subjectRedactions = $subject === null ? [] : self::redactedAttributesOf($subject);
 
@@ -102,7 +134,6 @@ class RecordAudit
         ]);
 
         $auditLog->occurred_at = CarbonImmutable::now('UTC');
-        $auditLog->save();
 
         return $auditLog;
     }
@@ -137,7 +168,7 @@ class RecordAudit
      */
     public static function hasSecretName(string $key): bool
     {
-        return Str::contains(Str::lower($key), self::SECRET_NAME_WORDS);
+        return Str::contains(str_replace(['_', '-', ' '], '', Str::lower($key)), self::SECRET_NAME_WORDS);
     }
 
     /**

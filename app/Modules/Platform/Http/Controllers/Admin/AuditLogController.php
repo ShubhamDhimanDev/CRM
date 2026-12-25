@@ -4,6 +4,7 @@ namespace App\Modules\Platform\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Platform\Actions\RecordAudit;
 use App\Modules\Platform\Contracts\RecordTypeRegistry;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Data\Settings\RegionalSettings;
@@ -45,7 +46,7 @@ class AuditLogController extends Controller
         )->withQueryString();
 
         return Inertia::render('platform/admin/audit-log', [
-            'entries' => $entries->through(fn (AuditLog $entry): array => $this->entryProps($entry)),
+            'entries' => $entries->through(fn (AuditLog $entry): array => $this->entryProps($entry, $request->user())),
             'filters' => [
                 'user' => $actorId,
                 'type' => $type,
@@ -69,7 +70,7 @@ class AuditLogController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function entryProps(AuditLog $entry): array
+    private function entryProps(AuditLog $entry, ?User $viewer): array
     {
         return [
             'id' => $entry->id,
@@ -83,12 +84,32 @@ class AuditLogController extends Controller
                 'id' => $entry->subject_id,
                 'label' => $entry->subject_label,
             ],
-            'before' => (object) ($entry->diff['before'] ?? []),
-            'after' => (object) ($entry->diff['after'] ?? []),
+            'before' => (object) $this->visibleValues($entry, $entry->diff['before'] ?? [], $viewer),
+            'after' => (object) $this->visibleValues($entry, $entry->diff['after'] ?? [], $viewer),
             'context' => (object) ($entry->context ?? []),
             'source' => $entry->source->value,
             'ipAddress' => $entry->ip_address,
         ];
+    }
+
+    /**
+     * The values with those the viewer may not see replaced, such as cost
+     * prices (`RecordType::$restrictedAttributes`).
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function visibleValues(AuditLog $entry, array $values, ?User $viewer): array
+    {
+        $restricted = $entry->subject_type === null ? [] : $this->recordTypes->get($entry->subject_type)->restrictedAttributes ?? [];
+
+        foreach ($restricted as $attribute => $permission) {
+            if (isset($values[$attribute]) && $viewer?->can($permission) !== true) {
+                $values[$attribute] = RecordAudit::REDACTED;
+            }
+        }
+
+        return $values;
     }
 
     /**

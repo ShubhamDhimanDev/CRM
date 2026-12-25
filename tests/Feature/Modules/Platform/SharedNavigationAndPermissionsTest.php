@@ -19,6 +19,19 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 const DASHBOARD_GROUP = ['label' => null, 'items' => [['key' => 'platform.dashboard', 'label' => 'Dashboard', 'href' => '/dashboard', 'icon' => 'layout-grid']]];
 
+/** Real modules' items: the Owner passes every permission, so they show. */
+const BOARD_LINK = ['key' => 'pipelines.board', 'label' => 'Board', 'href' => '/pipelines', 'icon' => 'kanban'];
+
+const DEALS_LINK = ['key' => 'pipelines.deals', 'label' => 'Deals', 'href' => '/deals', 'icon' => 'handshake'];
+
+const QUOTES_LINK = ['key' => 'quotes.quotes', 'label' => 'Quotes', 'href' => '/quotes', 'icon' => 'file-text'];
+
+const BILLING_LINK = ['key' => 'billing.invoices', 'label' => 'Invoices', 'href' => '/invoices', 'icon' => 'receipt'];
+
+const CONTACTS_LINK = ['key' => 'contacts.contacts', 'label' => 'Contacts', 'href' => '/contacts', 'icon' => 'contact'];
+
+const TASKS_LINK = ['key' => 'activities.tasks', 'label' => 'Tasks', 'href' => '/tasks', 'icon' => 'list-checks'];
+
 const USER_MENU = [['key' => 'platform.settings', 'label' => 'Settings', 'href' => '/settings/profile', 'icon' => 'settings']];
 
 const ENTRIES_LINK = ['key' => 'ledger.entries', 'label' => 'Entries', 'href' => '/testing/entries', 'icon' => 'book'];
@@ -106,7 +119,10 @@ it('leaves out items of disabled modules, even for the Owner', function () {
 
     $this->actingAs(userWithRole(DefaultRole::Owner))->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('navigation.main', [DASHBOARD_GROUP, ['label' => 'Finance', 'items' => [ENTRIES_LINK]]])
+            ->where('navigation.main', [
+                ['label' => null, 'items' => [...DASHBOARD_GROUP['items'], BOARD_LINK, DEALS_LINK, QUOTES_LINK, BILLING_LINK, CONTACTS_LINK, TASKS_LINK]],
+                ['label' => 'Finance', 'items' => [ENTRIES_LINK]],
+            ])
             ->where('navigation.hasAdmin', true)
             ->where('modules', fn (Collection $modules): bool => array_values(array_intersect($modules->all(), ['platform', 'ledger', 'invoicing', 'insights', 'directory'])) === ['platform', 'ledger', 'directory']));
 });

@@ -6,6 +6,7 @@ use App\Modules\Platform\Data\Currency;
 use App\Modules\Platform\Data\Money;
 use BcMath\Number;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use Illuminate\Contracts\Database\Eloquent\ComparesCastableAttributes;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
@@ -23,7 +24,7 @@ use InvalidArgumentException;
  *
  * @implements CastsAttributes<Money, Money|Number|numeric-string|int>
  */
-final readonly class AsMoney implements CastsAttributes
+final readonly class AsMoney implements CastsAttributes, ComparesCastableAttributes
 {
     private const string MINOR_UNITS = 'minor';
 
@@ -75,5 +76,17 @@ final readonly class AsMoney implements CastsAttributes
         }
 
         return $value->storageValue();
+    }
+
+    /**
+     * Whether two stored values are the same amount: SQLite's `40` and the
+     * `40.0000` being written are, so an unchanged price is not a change.
+     */
+    public function compare(Model $model, string $key, mixed $firstValue, mixed $secondValue): bool
+    {
+        $first = $this->get($model, $key, $firstValue, []);
+        $second = $this->get($model, $key, $secondValue, []);
+
+        return $first === null || $second === null ? $first === $second : $first->equals($second);
     }
 }

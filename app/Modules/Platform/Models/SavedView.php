@@ -45,6 +45,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[UseFactory(SavedViewFactory::class)]
 class SavedView extends Model
 {
+    /**
+     * The ability to create shared views (DES-0005 "Saved views").
+     */
+    public const string SHARE_PERMISSION = 'platform.saved_view.share';
+
     /** @use HasFactory<SavedViewFactory> */
     use HasFactory;
 

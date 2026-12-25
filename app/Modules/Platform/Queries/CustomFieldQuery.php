@@ -6,6 +6,7 @@ use App\Modules\Platform\Contracts\Concerns\HasCustomFields;
 use App\Modules\Platform\Contracts\CustomFields;
 use App\Modules\Platform\Contracts\CustomFieldTypes\DateType;
 use App\Modules\Platform\Contracts\CustomFieldTypes\NumberType;
+use App\Modules\Platform\Contracts\CustomFieldTypes\TextType;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Data\Settings\RegionalSettings;
 use App\Modules\Platform\Enums\CustomFieldStorage;
@@ -236,6 +237,34 @@ class CustomFieldQuery
         }
 
         return $type->fromStorage($stored, $field);
+    }
+
+    /**
+     * The ids of the entity's records with a value that starts with the text
+     * in a text field marked searchable (`config.searchable`, DES-0007 K12),
+     * as an `id` column for `FullTextSearch`; null when no field is, or the
+     * text is empty.
+     */
+    public function searchableIds(string $entity, string $text): ?QueryBuilder
+    {
+        $fieldIds = [];
+
+        foreach ($this->customFields->definitions($entity) as $field) {
+            if ($field->type === TextType::KEY && (bool) $field->configValue(TextType::SEARCHABLE)) {
+                $fieldIds[] = $field->id;
+            }
+        }
+
+        $text = trim($text);
+
+        if ($fieldIds === [] || $text === '') {
+            return null;
+        }
+
+        $rows = CustomFieldValue::query()->toBase()->select('entity_id as id')->whereIn('field_id', $fieldIds);
+        $this->like($this->escapeLike($text).'%')($rows);
+
+        return $rows;
     }
 
     /**

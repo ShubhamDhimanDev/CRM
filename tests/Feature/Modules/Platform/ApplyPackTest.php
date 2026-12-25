@@ -235,11 +235,7 @@ it('refuses a second industry pack on the same install', function () {
         ->and(packState())->toBe($before);
 });
 
-it('creates every custom field of the first pack once deals and catalogue items exist', function () {
-    app(RecordTypeRegistry::class)->register(
-        new RecordType('catalogue.item', 'Item', 'Items', Site::class, customFields: true),
-    );
-
+it('creates every custom field of the first pack for deals and catalogue items', function () {
     app(ApplyPack::class)->handle('mobile-service');
 
     $keysOf = fn (string $entity): array => CustomField::query()->where('entity', $entity)->orderBy('position')->pluck('key')->all();

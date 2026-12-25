@@ -2,8 +2,7 @@
 
 /**
  * Custom field definitions (DES-0006 "First pack", DES-0005), record key
- * `<entity>:<key>`. Items wait until their record type exists: deals come
- * with Pipelines (M1), catalogue items with Catalogue (M2).
+ * `<entity>:<key>`: deals of Pipelines and items of Catalogue.
  */
 $vehicleText = fn (string $key, string $label): array => [
     'key' => $key,
@@ -22,7 +21,7 @@ $itemText = fn (string $key, string $label): array => [
 ];
 
 return [
-    $vehicleText('vehicle_registration', 'Vehicle registration'),
+    [...$vehicleText('vehicle_registration', 'Vehicle registration'), 'config' => ['searchable' => true]],
     $vehicleText('vehicle_make', 'Vehicle make'),
     $vehicleText('vehicle_model', 'Vehicle model'),
     $vehicleText('tyre_size', 'Tyre size'),
@@ -48,7 +47,7 @@ return [
     ],
     $itemText('brand', 'Brand'),
     $itemText('model', 'Model'),
-    $itemText('tyre_size', 'Tyre size'),
+    [...$itemText('tyre_size', 'Tyre size'), 'config' => ['searchable' => true]],
     $itemText('load_rating', 'Load rating'),
     $itemText('speed_rating', 'Speed rating'),
 ];

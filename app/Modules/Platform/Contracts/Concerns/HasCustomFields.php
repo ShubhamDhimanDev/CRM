@@ -110,12 +110,13 @@ trait HasCustomFields
      * `Actions\SaveCustomFieldValues`; keys left out keep their values.
      *
      * @param  array<string, mixed>  $values
+     * @param  bool  $requiresAll  Whether required fields must hold a value after the save
      *
      * @throws ValidationException keyed `custom_fields.<key>`
      */
-    public function saveCustomFields(array $values, ?User $actor = null): void
+    public function saveCustomFields(array $values, ?User $actor = null, bool $requiresAll = true): void
     {
-        app(SaveCustomFieldValues::class)->handle($this, $values, $actor);
+        app(SaveCustomFieldValues::class)->handle($this, $values, $actor, $requiresAll);
     }
 
     /**

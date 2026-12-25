@@ -2,6 +2,7 @@
 
 namespace App\Modules\Platform\Data;
 
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -20,6 +21,9 @@ final readonly class RecordType
      * @param  bool  $tags  Whether records may be tagged; the model then uses `Contracts\Concerns\HasTags`
      * @param  bool  $onDocuments  Whether its fields may print on quotes and invoices (`CustomFields::documentValues()`)
      * @param  string|null  $updatePermission  The scoped permission that edits a record, for example `pipelines.deal.update`; editing its custom values and tags needs it on that record
+     * @param  array<string, string>  $restrictedAttributes  Attributes only some users may see, each with the permission it needs; the audit log hides their values from everyone else
+     * @param  (Closure(Model): string)|null  $title  How a record is called, for a mention of it elsewhere
+     * @param  (Closure(Model): string)|null  $url  The page of a record, as a path
      */
     public function __construct(
         public string $alias,
@@ -30,5 +34,8 @@ final readonly class RecordType
         public bool $tags = false,
         public bool $onDocuments = false,
         public ?string $updatePermission = null,
+        public array $restrictedAttributes = [],
+        public ?Closure $title = null,
+        public ?Closure $url = null,
     ) {}
 }

@@ -17,14 +17,21 @@ use App\Modules\Platform\Http\Controllers\Admin\AuditLogController;
 use App\Modules\Platform\Http\Controllers\Admin\CustomFieldController;
 use App\Modules\Platform\Http\Controllers\Admin\InvitationController;
 use App\Modules\Platform\Http\Controllers\Admin\ModuleController;
+use App\Modules\Platform\Http\Controllers\Admin\NumberingController;
 use App\Modules\Platform\Http\Controllers\Admin\RoleController;
+use App\Modules\Platform\Http\Controllers\Admin\SampleDocumentController;
 use App\Modules\Platform\Http\Controllers\Admin\SettingsSectionController;
 use App\Modules\Platform\Http\Controllers\Admin\TeamController;
 use App\Modules\Platform\Http\Controllers\Admin\UserController;
 use App\Modules\Platform\Http\Controllers\BrandImageController;
+use App\Modules\Platform\Http\Controllers\ExportDownloadController;
+use App\Modules\Platform\Http\Controllers\ImportController;
+use App\Modules\Platform\Http\Controllers\PublicLinkController;
+use App\Modules\Platform\Http\Controllers\QuickSearchController;
 use App\Modules\Platform\Http\Controllers\SavedViewController;
 use App\Modules\Platform\Http\Controllers\TagSuggestionController;
 use App\Modules\Platform\Http\Controllers\WebManifestController;
+use App\Modules\Platform\Http\Middleware\OpenPublicLink;
 use App\Modules\Platform\Http\Middleware\ResolveSettingsSection;
 use App\Modules\Platform\Http\Middleware\ShareAdminNavigation;
 use Illuminate\Support\Facades\Route;
@@ -95,6 +102,19 @@ Route::middleware(['auth', 'verified', ShareAdminNavigation::class])->prefix('ad
         Route::post('platform/custom-fields/{customField}/restore', [CustomFieldController::class, 'restore'])->name('platform.custom_fields.restore');
     });
 
+    /*
+    | Settings pages that are more than a settings group (DES-0002 P6,
+    | TASK-0113): the document numbers, and a sample PDF.
+    */
+    Route::middleware('can:platform.commerce_settings.update')->group(function (): void {
+        Route::get('platform/numbering', [NumberingController::class, 'index'])->name('platform.numbering.index');
+        Route::put('platform/numbering/{sequence}', [NumberingController::class, 'update'])->name('platform.numbering.update');
+    });
+
+    Route::get('platform/settings/documents/sample', SampleDocumentController::class)
+        ->middleware('can:platform.settings.update')
+        ->name('platform.documents.sample');
+
     Route::middleware(ResolveSettingsSection::class)->group(function (): void {
         Route::get('{module}/settings/{section}', [SettingsSectionController::class, 'edit'])->name('admin.settings.edit');
         Route::put('{module}/settings/{section}', [SettingsSectionController::class, 'update'])->name('admin.settings.update');
@@ -115,6 +135,11 @@ Route::middleware(['auth', 'verified'])->prefix('admin/platform/settings/brand/i
 | without a session, so it can be cached.
 */
 Route::get('manifest.webmanifest', WebManifestController::class)->withoutMiddleware('web')->name('platform.web_manifest');
+
+/*
+| The top-bar search (DES-0007 "Quick search", TASK-0057).
+*/
+Route::get('search', QuickSearchController::class)->middleware(['auth', 'verified'])->name('platform.search');
 
 /*
 | Tag suggestions for the tag input and the tag filter (DES-0005 "Tags").
@@ -139,3 +164,34 @@ Route::middleware(['guest', 'throttle:invitations'])->group(function (): void {
     Route::get('invitations/{token}', [AcceptInvitationController::class, 'show'])->name('platform.invitations.show');
     Route::post('invitations/{token}', [AcceptInvitationController::class, 'store'])->name('platform.invitations.accept');
 });
+
+/*
+| Files of queued CSV exports (DES-0007 "Exporters", TASK-0066). The link
+| comes with the notification and works for the requester only.
+*/
+Route::get('exports/{exportRun}', ExportDownloadController::class)
+    ->whereNumber('exportRun')
+    ->middleware(['auth', 'verified', 'signed:relative'])
+    ->name('platform.exports.download');
+
+/*
+| CSV imports (DES-0007 "Importers", TASK-0065). The controller authorises
+| the importer; a run and its report are there only for who started it.
+*/
+Route::middleware(['auth', 'verified'])->prefix('imports')->whereNumber('importRun')->name('platform.imports.')->group(function (): void {
+    Route::get('/', [ImportController::class, 'index'])->name('index');
+    Route::post('/', [ImportController::class, 'store'])->middleware('throttle:10,1,list-import')->name('store');
+    Route::get('{importRun}', [ImportController::class, 'show'])->name('show');
+    Route::put('{importRun}', [ImportController::class, 'start'])->name('start');
+    Route::post('{importRun}/resume', [ImportController::class, 'resume'])->name('resume');
+    Route::post('{importRun}/cancel', [ImportController::class, 'cancel'])->name('cancel');
+    Route::get('{importRun}/report', [ImportController::class, 'report'])->middleware('signed:relative')->name('report');
+});
+
+/*
+| Documents a customer opens without signing in (DES-0009 "Public links").
+| Modules add their own addresses under `/p/{token}/` with the same middleware.
+*/
+Route::get('p/{token}', PublicLinkController::class)
+    ->middleware(['throttle:public-links', OpenPublicLink::ALIAS])
+    ->name('platform.public_links.show');

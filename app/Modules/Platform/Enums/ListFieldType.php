@@ -10,6 +10,7 @@ enum ListFieldType: string
 {
     case Text = 'text';
     case Number = 'number';
+    case Money = 'money';
     case Date = 'date';
     case Select = 'select';
     case Multi = 'multi';

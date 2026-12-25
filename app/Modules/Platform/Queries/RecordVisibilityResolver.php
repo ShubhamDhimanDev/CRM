@@ -57,6 +57,15 @@ class RecordVisibilityResolver implements RecordVisibility
         ));
     }
 
+    public function permits(User $user, string $permission): bool
+    {
+        if ($this->permissions->get($permission)?->scoped === true) {
+            return $this->scopeFor($user, $permission) !== null;
+        }
+
+        return $user->can($permission);
+    }
+
     public function allows(User $user, string $permission, Model&HasVisibility $record): bool
     {
         return match ($this->scopeFor($user, $permission)) {

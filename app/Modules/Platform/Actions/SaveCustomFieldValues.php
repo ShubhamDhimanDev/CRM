@@ -56,12 +56,13 @@ class SaveCustomFieldValues
      * @param  Model  $record  A saved record whose model uses `HasCustomFields`
      * @param  array<string, mixed>  $values  PHP values keyed by field key; null, '' or [] empties a field
      * @param  User|null  $actor  The user making the change; null for system work such as an import job without a user
+     * @param  bool  $requiresAll  Whether required fields must hold a value after the save; false for captured leads, which nobody can correct
      * @return list<string> The keys whose values changed
      *
      * @throws ValidationException keyed `custom_fields.<key>`
      * @throws LogicException when the record cannot hold custom fields or a type breaks its storage contract
      */
-    public function handle(Model $record, array $values, ?User $actor = null): array
+    public function handle(Model $record, array $values, ?User $actor = null, bool $requiresAll = true): array
     {
         if (! in_array(HasCustomFields::class, class_uses_recursive($record), true)) {
             throw new LogicException('['.$record::class.'] does not use '.HasCustomFields::class.'.');
@@ -71,7 +72,7 @@ class SaveCustomFieldValues
             throw new LogicException('Save the record before its custom field values.');
         }
 
-        return DB::transaction(function () use ($record, $values, $actor): array {
+        return DB::transaction(function () use ($record, $values, $actor, $requiresAll): array {
             $entity = $record->getMorphClass();
             $fields = $this->customFields->definitions($entity, withArchived: true)->keyBy('key');
             $active = $fields->reject(fn (CustomField $field): bool => $field->isArchived());
@@ -79,7 +80,7 @@ class SaveCustomFieldValues
 
             $submitted = array_intersect_key($values, $active->all());
 
-            $this->validate($submitted, array_diff_key($values, $fields->all()), $active, $current);
+            $this->validate($submitted, array_diff_key($values, $fields->all()), $active, $current, $requiresAll);
 
             $changes = $this->write($record, $submitted, $active, $current);
 
@@ -107,7 +108,7 @@ class SaveCustomFieldValues
      *
      * @throws ValidationException
      */
-    private function validate(array $submitted, array $unknown, Collection $active, array $current): void
+    private function validate(array $submitted, array $unknown, Collection $active, array $current, bool $requiresAll): void
     {
         $rules = [];
         $attributes = [];
@@ -122,7 +123,7 @@ class SaveCustomFieldValues
 
         $validator = Validator::make(['custom_fields' => $submitted], $rules, [], $attributes);
 
-        $validator->after(function (ValidatorInstance $validator) use ($submitted, $unknown, $active, $current): void {
+        $validator->after(function (ValidatorInstance $validator) use ($submitted, $unknown, $active, $current, $requiresAll): void {
             foreach (array_keys($unknown) as $key) {
                 $validator->errors()->add('custom_fields.'.$key, __('There is no custom field with this key.'));
             }
@@ -130,7 +131,7 @@ class SaveCustomFieldValues
             foreach ($active as $key => $field) {
                 $value = array_key_exists($key, $submitted) ? $submitted[$key] : ($current[$key] ?? null);
 
-                if ($field->is_required && self::isEmpty($value) && ! $validator->errors()->has('custom_fields.'.$key)) {
+                if ($requiresAll && $field->is_required && self::isEmpty($value) && ! $validator->errors()->has('custom_fields.'.$key)) {
                     $validator->errors()->add('custom_fields.'.$key, __('validation.required', ['attribute' => $field->label]));
                 }
             }

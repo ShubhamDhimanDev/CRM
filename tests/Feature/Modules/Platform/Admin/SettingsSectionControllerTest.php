@@ -81,12 +81,17 @@ it('shows a section with its values and the admin menu from the registry', funct
             ['key' => 'platform.business', 'label' => 'Business details', 'href' => '/admin/platform/settings/business', 'confirmsPassword' => false],
             ['key' => 'platform.regional', 'label' => 'Locale and formats', 'href' => '/admin/platform/settings/regional', 'confirmsPassword' => false],
             ['key' => 'platform.email', 'label' => 'Email', 'href' => '/admin/platform/settings/email', 'confirmsPassword' => false],
+            ['key' => 'platform.documents', 'label' => 'Documents', 'href' => '/admin/platform/settings/documents', 'confirmsPassword' => false],
             ['key' => 'platform.custom_fields', 'label' => 'Custom fields', 'href' => '/admin/platform/custom-fields', 'confirmsPassword' => false],
         ])
         ->and($menu['modules']['items'])->toContain(['key' => 'platform.modules', 'label' => 'Modules', 'href' => '/admin/platform/modules', 'confirmsPassword' => false])
         ->and($menu['commerce']['items'])->toBe([
             ['key' => 'platform.tax', 'label' => 'Tax', 'href' => '/admin/platform/settings/tax', 'confirmsPassword' => false],
+            ['key' => 'platform.numbering', 'label' => 'Numbering', 'href' => '/admin/platform/numbering', 'confirmsPassword' => false],
             ['key' => 'platform.payment_terms', 'label' => 'Payment terms', 'href' => '/admin/platform/settings/payment-terms', 'confirmsPassword' => true],
+            ['key' => 'quotes.defaults', 'label' => 'Quotes', 'href' => '/admin/quotes/settings/defaults', 'confirmsPassword' => false],
+            ['key' => 'billing.invoicing', 'label' => 'Invoices', 'href' => '/admin/billing/settings/invoicing', 'confirmsPassword' => false],
+            ['key' => 'payments.online', 'label' => 'Online payments', 'href' => '/admin/payments/settings/online', 'confirmsPassword' => false],
         ]);
 });
 
@@ -124,7 +129,7 @@ it('lets Accounts edit the commerce sections but not the general ones', function
     $menu = adminMenu($this->actingAs($accounts)->get(sectionUrl('tax'))->assertOk());
 
     expect($menu)->not->toHaveKey('general')
-        ->and(array_column($menu['commerce']['items'], 'key'))->toBe(['platform.tax', 'platform.payment_terms']);
+        ->and(array_column($menu['commerce']['items'], 'key'))->toBe(['platform.tax', 'platform.numbering', 'platform.payment_terms', 'quotes.defaults']);
 
     $this->actingAs($accounts)->get(sectionUrl('brand'))->assertForbidden();
 });

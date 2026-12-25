@@ -64,7 +64,7 @@ class ListQuery
      * state, the page of rows, the views the user may open, the open view
      * and the stale keys.
      *
-     * @return array{listSchema: array<string, mixed>, listState: array<string, mixed>, rows: array{data: list<array{id: int|string, cells: array<string, mixed>}>, prev_page_url: string|null, next_page_url: string|null}, views: list<array<string, mixed>>, activeView: int|null, staleFilters: list<string>}
+     * @return array{listSchema: array<string, mixed>, listState: array<string, mixed>, rows: array{data: list<array{id: int|string, cells: array<string, mixed>}>, prev_page_url: string|null, next_page_url: string|null}, views: list<array<string, mixed>>, activeView: int|null, staleFilters: list<string>, canShareViews: bool}
      *
      * @throws ValidationException when the address names something the list does not have
      */
@@ -88,13 +88,14 @@ class ListQuery
             'views' => SavedView::query()->scopes(['openableBy' => [$user, $listKey]])->get()->map(fn (SavedView $saved): array => $saved->toListProps())->values()->all(),
             'activeView' => $view?->id,
             'staleFilters' => $resolved->staleKeys,
+            'canShareViews' => $user->can(SavedView::SHARE_PERMISSION),
         ];
     }
 
     /**
      * Reads the list state from an address, on top of a saved view.
      *
-     * @param  array<array-key, mixed>  $input  `filters`, `sort` and `columns` as the address has them
+     * @param  array<array-key, mixed>  $input  `filters`, `sort`, `columns` and `search` as the address has them
      *
      * @throws ValidationException
      */
@@ -142,11 +143,13 @@ class ListQuery
             $columns = $schema->defaultColumns;
         }
 
+        $search = $schema->definition->searchProvider !== null && is_string($input['search'] ?? null) ? FullTextSearch::clean($input['search']) : '';
+
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
 
-        return new ResolvedListState(new ListState($filters, $sort, $columns), array_values(array_unique($stale)));
+        return new ResolvedListState(new ListState($filters, $sort, $columns, $search), array_values(array_unique($stale)));
     }
 
     /**
@@ -169,6 +172,10 @@ class ListQuery
 
         if ($definition->scope !== null) {
             ($definition->scope)($query);
+        }
+
+        if ($state->search !== '' && $definition->searchProvider !== null) {
+            app($definition->searchProvider)->constrain($query, $state->search);
         }
 
         foreach ($state->filters as $filter) {
@@ -247,7 +254,7 @@ class ListQuery
     /**
      * The saved view named by `?view=`, if the user may open it.
      */
-    private function openView(mixed $id, User $user, string $listKey): ?SavedView
+    public function openView(mixed $id, User $user, string $listKey): ?SavedView
     {
         if ($id === null || $id === '') {
             return null;

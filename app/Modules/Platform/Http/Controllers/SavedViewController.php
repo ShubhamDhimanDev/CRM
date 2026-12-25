@@ -15,6 +15,7 @@ use App\Modules\Platform\Models\SavedView;
 use App\Modules\Platform\Queries\ListQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 /**
@@ -26,7 +27,7 @@ use Inertia\Inertia;
  */
 class SavedViewController extends Controller
 {
-    public const string SHARE_PERMISSION = 'platform.saved_view.share';
+    public const string SHARE_PERMISSION = SavedView::SHARE_PERMISSION;
 
     public function __construct(
         private readonly ListRegistry $lists,
@@ -77,7 +78,21 @@ class SavedViewController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':view deleted.', ['view' => $savedView->name])]);
 
-        return back();
+        return $this->backWithout($savedView);
+    }
+
+    /**
+     * Back to the page the user came from; to the plain list when that page
+     * showed the deleted view, whose address no longer exists.
+     */
+    private function backWithout(SavedView $deleted): RedirectResponse
+    {
+        $previous = url()->previous();
+        parse_str((string) parse_url($previous, PHP_URL_QUERY), $query);
+
+        return ($query['view'] ?? null) === (string) $deleted->id
+            ? redirect()->to(Str::before($previous, '?'))
+            : back();
     }
 
     /**

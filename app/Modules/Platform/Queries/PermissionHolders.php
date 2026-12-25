@@ -26,15 +26,16 @@ class PermissionHolders
 
     /**
      * @param  string  $permission  A permission name without a scope, for example `automation.rule.update`
+     * @param  VisibilityScope|null  $scope  Of a scoped permission: only those who hold it with this scope
      * @return Collection<int, User> Ordered by id
      */
-    public function activeUsersWith(string $permission): Collection
+    public function activeUsersWith(string $permission, ?VisibilityScope $scope = null): Collection
     {
         $names = [$permission];
         $definition = $this->permissions->get($permission);
 
         if ($definition !== null && $definition->scoped) {
-            $names = array_map(fn (VisibilityScope $scope): string => $definition->nameFor($scope), VisibilityScope::cases());
+            $names = array_map(fn (VisibilityScope $scope): string => $definition->nameFor($scope), $scope === null ? VisibilityScope::cases() : [$scope]);
         }
 
         return User::query()

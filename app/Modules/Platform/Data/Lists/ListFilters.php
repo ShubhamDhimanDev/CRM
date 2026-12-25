@@ -89,6 +89,48 @@ final class ListFilters
     }
 
     /**
+     * An amount in a `decimal(19, 4)` column, as a plain decimal such as
+     * `12.50`; `between` includes both amounts.
+     *
+     * @param  literal-string  $column
+     */
+    public static function money(string $key, string $label, string $column, bool $nullable = false, ?string $permission = null): ListFilter
+    {
+        $amount = function (mixed $value): string {
+            if (! is_string($value) || preg_match('/^-?\d{1,15}(\.\d{1,4})?$/D', $value) !== 1) {
+                throw new InvalidArgumentException('An amount filter needs a plain decimal.');
+            }
+
+            return $value;
+        };
+
+        return new ListFilter(
+            key: $key,
+            label: $label,
+            type: ListFieldType::Money,
+            operators: [
+                FilterOperator::GreaterThanOrEqual,
+                FilterOperator::LessThanOrEqual,
+                FilterOperator::Between,
+                ...($nullable ? [FilterOperator::Empty, FilterOperator::NotEmpty] : []),
+            ],
+            apply: function (Builder $query, FilterOperator $operator, string|array|null $value) use ($column, $amount): Builder {
+                $qualified = $query->qualifyColumn($column);
+
+                return match ($operator) {
+                    FilterOperator::GreaterThanOrEqual => $query->where($qualified, '>=', $amount($value)),
+                    FilterOperator::LessThanOrEqual => $query->where($qualified, '<=', $amount($value)),
+                    FilterOperator::Between => $query->whereBetween($qualified, [$amount(((array) $value)[0] ?? null), $amount(((array) $value)[1] ?? null)]),
+                    FilterOperator::Empty => $query->whereNull($qualified),
+                    FilterOperator::NotEmpty => $query->whereNotNull($qualified),
+                    default => throw new InvalidArgumentException("The [{$operator->value}] operator does not apply to amounts."),
+                };
+            },
+            permission: $permission,
+        );
+    }
+
+    /**
      * Records with any of the given ids in a foreign key column, or with none.
      *
      * @param  list<array{value: string, label: string}>|Closure(list<string>): list<array{value: string, label: string}>|null  $options
@@ -163,40 +205,55 @@ final class ListFilters
     }
 
     /**
+     * A yes-or-no column that is never NULL.
+     */
+    public static function boolean(string $key, string $label, string $column): ListFilter
+    {
+        return new ListFilter(
+            key: $key,
+            label: $label,
+            type: ListFieldType::Boolean,
+            operators: [FilterOperator::IsTrue, FilterOperator::IsFalse],
+            apply: fn (Builder $query, FilterOperator $operator): Builder => $query->where($query->qualifyColumn($column), $operator === FilterOperator::IsTrue),
+        );
+    }
+
+    /**
+     * A column that holds a day without a time, such as the day an invoice is
+     * due.
+     */
+    public static function day(string $key, string $label, string $column): ListFilter
+    {
+        return new ListFilter(
+            key: $key,
+            label: $label,
+            type: ListFieldType::Date,
+            operators: [FilterOperator::Today, FilterOperator::LastDays, FilterOperator::NextDays, FilterOperator::On, FilterOperator::Before, FilterOperator::After, FilterOperator::Between],
+            apply: function (Builder $query, FilterOperator $operator, string|array|null $value) use ($column): Builder {
+                [$from, $until] = self::dayRange($operator, $value);
+                $qualified = $query->qualifyColumn($column);
+
+                if ($from !== null) {
+                    $query->where($qualified, '>=', $from->toDateString());
+                }
+
+                if ($until !== null) {
+                    $query->where($qualified, '<', $until->toDateString());
+                }
+
+                return $query;
+            },
+        );
+    }
+
+    /**
      * @param  Builder<Model>  $query
      * @param  string|list<string>|null  $value
      * @return Builder<Model>
      */
     private static function applyDate(Builder $query, string $column, FilterOperator $operator, string|array|null $value): Builder
     {
-        $timezone = app(Settings::class)->get(RegionalSettings::class)->timezone;
-        $day = function (mixed $date) use ($timezone): CarbonImmutable {
-            if (! is_string($date) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1 || ! checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4))) {
-                throw new InvalidArgumentException('A date filter needs a `Y-m-d` date.');
-            }
-
-            return CarbonImmutable::createFromFormat('Y-m-d', $date, $timezone)?->startOfDay() ?? throw new InvalidArgumentException('A date filter needs a `Y-m-d` date.');
-        };
-        $today = CarbonImmutable::now($timezone)->startOfDay();
-
-        [$from, $until] = match ($operator) {
-            FilterOperator::Today => [$today, $today->addDay()],
-            FilterOperator::LastDays => (function () use ($value, $today): array {
-                $days = is_string($value) && ctype_digit($value) ? (int) $value : 0;
-
-                if ($days < 1 || $days > self::MAX_DAYS) {
-                    throw new InvalidArgumentException('A last-days filter needs 1 to '.self::MAX_DAYS.' days.');
-                }
-
-                return [$today->subDays($days - 1), $today->addDay()];
-            })(),
-            FilterOperator::On => [$day($value), $day($value)->addDay()],
-            FilterOperator::Before => [null, $day($value)],
-            FilterOperator::After => [$day($value)->addDay(), null],
-            FilterOperator::Between => [$day(((array) $value)[0] ?? null), $day(((array) $value)[1] ?? null)->addDay()],
-            default => throw new InvalidArgumentException("The [{$operator->value}] operator does not apply to dates."),
-        };
-
+        [$from, $until] = self::dayRange($operator, $value);
         $qualified = $query->qualifyColumn($column);
 
         if ($from !== null) {
@@ -208,6 +265,51 @@ final class ListFilters
         }
 
         return $query;
+    }
+
+    /**
+     * The days an operator means, in the install's timezone: from the start of
+     * the first to the start of the day after the last. Null is open.
+     *
+     * @param  string|list<string>|null  $value
+     * @return array{CarbonImmutable|null, CarbonImmutable|null}
+     */
+    private static function dayRange(FilterOperator $operator, string|array|null $value): array
+    {
+        $timezone = app(Settings::class)->get(RegionalSettings::class)->timezone;
+        $day = function (mixed $date) use ($timezone): CarbonImmutable {
+            if (! is_string($date) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1 || ! checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4))) {
+                throw new InvalidArgumentException('A date filter needs a `Y-m-d` date.');
+            }
+
+            return CarbonImmutable::createFromFormat('Y-m-d', $date, $timezone)?->startOfDay() ?? throw new InvalidArgumentException('A date filter needs a `Y-m-d` date.');
+        };
+        $today = CarbonImmutable::now($timezone)->startOfDay();
+
+        return match ($operator) {
+            FilterOperator::Today => [$today, $today->addDay()],
+            FilterOperator::LastDays => [$today->subDays(self::days($value) - 1), $today->addDay()],
+            FilterOperator::NextDays => [$today, $today->addDays(self::days($value))],
+            FilterOperator::On => [$day($value), $day($value)->addDay()],
+            FilterOperator::Before => [null, $day($value)],
+            FilterOperator::After => [$day($value)->addDay(), null],
+            FilterOperator::Between => [$day(((array) $value)[0] ?? null), $day(((array) $value)[1] ?? null)->addDay()],
+            default => throw new InvalidArgumentException("The [{$operator->value}] operator does not apply to dates."),
+        };
+    }
+
+    /**
+     * The number of days, today included.
+     */
+    private static function days(mixed $value): int
+    {
+        $days = is_string($value) && ctype_digit($value) ? (int) $value : 0;
+
+        if ($days < 1 || $days > self::MAX_DAYS) {
+            throw new InvalidArgumentException('This filter needs 1 to '.self::MAX_DAYS.' days.');
+        }
+
+        return $days;
     }
 
     /**

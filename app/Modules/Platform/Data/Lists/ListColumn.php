@@ -115,7 +115,7 @@ final readonly class ListColumn
         return function (Builder $query, string $direction) use ($attribute, $type): Builder {
             $column = $query->getQuery()->getGrammar()->wrap($query->qualifyColumn($attribute));
             $fallback = match ($type) {
-                ListFieldType::Number, ListFieldType::Boolean => '0',
+                ListFieldType::Number, ListFieldType::Money, ListFieldType::Boolean => '0',
                 ListFieldType::Date => "'0001-01-01'",
                 default => "''",
             };

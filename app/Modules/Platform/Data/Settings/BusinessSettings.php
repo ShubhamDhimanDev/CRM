@@ -151,6 +151,16 @@ final class BusinessSettings implements SettingsGroup
     }
 
     /**
+     * How a customer reaches the business, for the pages they open from a link.
+     *
+     * @return array{phone: string|null, email: string|null}
+     */
+    public function contact(): array
+    {
+        return ['phone' => $this->phone, 'email' => $this->email];
+    }
+
+    /**
      * The identifiers to print on quotes and invoices.
      *
      * @return list<Identifier>

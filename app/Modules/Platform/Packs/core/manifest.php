@@ -7,9 +7,9 @@
  * industry pack.
  *
  * Platform's own defaults (role templates, settings defaults) come from code,
- * so the core pack has no sections yet. Modules add theirs when they are
- * built: attribution channel rules (Leads), default numbering patterns
- * (Platform, M2) and notification types.
+ * so the sections are the modules' own: `lead_sources` and `channel_rules`
+ * (Leads), and `sequences`, how documents are numbered. Notification types
+ * come later with their modules.
  */
 return [
     'key' => 'core',
@@ -17,5 +17,5 @@ return [
     'description' => 'Module defaults applied to every install.',
     'version' => '1.0.0',
     'core_majors' => [1],
-    'sections' => [],
+    'sections' => ['lead_sources', 'channel_rules', 'sequences'],
 ];

@@ -31,6 +31,15 @@ interface RecordVisibility
     public function scopeFor(User $user, string $permission): ?VisibilityScope;
 
     /**
+     * Whether the user holds the ability without a record in mind, for a
+     * menu item, a button or a page panel: a scoped ability at any scope,
+     * any other through the gate. `$user->can()` with a scoped ability's
+     * name is always false, because only `.own`, `.team` and `.all` are
+     * stored.
+     */
+    public function permits(User $user, string $permission): bool;
+
+    /**
      * Whether the user reaches the record for the scoped ability: `all`
      * reaches every record, `own` the records where an owner column holds
      * the user's id, `team` also the records whose team is one of

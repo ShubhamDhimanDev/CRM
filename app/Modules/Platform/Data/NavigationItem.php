@@ -3,6 +3,7 @@
 namespace App\Modules\Platform\Data;
 
 use App\Modules\Platform\Enums\NavigationArea;
+use Closure;
 
 /**
  * One menu entry a module registers with `Contracts\NavigationRegistry`
@@ -15,7 +16,7 @@ final readonly class NavigationItem
 {
     /**
      * @param  string  $key  Unique, `<module-key>.<name>`, for example `pipelines.board`
-     * @param  string  $label  Display text
+     * @param  string|Closure(): string  $label  Display text; a closure when it comes from a setting, read for each request
      * @param  string  $route  Route name; the URL is built on the server with `route()`
      * @param  string  $icon  Lucide icon name from the frontend icon map; unknown names fall back to a default icon
      * @param  string  $module  The owning module key; the item is hidden while the module is disabled
@@ -26,7 +27,7 @@ final readonly class NavigationItem
      */
     public function __construct(
         public string $key,
-        public string $label,
+        public string|Closure $label,
         public string $route,
         public string $icon,
         public string $module,
@@ -35,4 +36,9 @@ final readonly class NavigationItem
         public ?string $group = null,
         public int $order = 100,
     ) {}
+
+    public function displayLabel(): string
+    {
+        return is_string($this->label) ? $this->label : ($this->label)();
+    }
 }
