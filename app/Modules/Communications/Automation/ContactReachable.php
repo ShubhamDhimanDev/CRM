@@ -4,7 +4,9 @@ namespace App\Modules\Communications\Automation;
 
 use App\Modules\Automation\Contracts\Condition;
 use App\Modules\Communications\CommunicationsModule;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Queries\ContactReachability;
+use App\Modules\Communications\Queries\MessageChannels;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -13,7 +15,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ContactReachable implements Condition
 {
-    public function __construct(private readonly ContactReachability $reachability) {}
+    public function __construct(
+        private readonly ContactReachability $reachability,
+        private readonly MessageChannels $channels,
+    ) {}
 
     public function key(): string
     {
@@ -22,7 +27,9 @@ class ContactReachable implements Condition
 
     public function label(): string
     {
-        return __('The customer has an email address');
+        return $this->channels->has(ChannelType::Sms)
+            ? __('The customer has an email address or phone number')
+            : __('The customer has an email address');
     }
 
     public function module(): string

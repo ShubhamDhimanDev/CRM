@@ -2,9 +2,7 @@
 
 namespace App\Modules\Communications\Jobs;
 
-use App\Modules\Activities\Actions\RecordTimelineEntry;
-use App\Modules\Activities\Data\TimelineEntry;
-use App\Modules\Communications\Actions\SendCustomerMessage;
+use App\Modules\Communications\Actions\MarkMessageFailed;
 use App\Modules\Communications\Data\MessageNotDelivered;
 use App\Modules\Communications\Enums\MessageStatus;
 use App\Modules\Communications\Mail\CustomerEmail;
@@ -14,7 +12,6 @@ use App\Modules\Platform\Enums\QueueName;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -86,25 +83,6 @@ class SendCustomerEmail implements ShouldQueue
      */
     public function failed(?Throwable $exception): void
     {
-        $reason = $exception instanceof MessageNotDelivered ? $exception->getMessage() : __('The email could not be sent.');
-
-        DB::transaction(function () use ($reason): void {
-            $message = CustomerMessage::query()->lockForUpdate()->find($this->messageId);
-
-            if ($message === null || $message->status !== MessageStatus::Queued) {
-                return;
-            }
-
-            $message->update(['status' => MessageStatus::Failed, 'error' => Str::limit($reason, CustomerMessage::MAX_ERROR_LENGTH - 3)]);
-
-            app(RecordTimelineEntry::class)->handle(new TimelineEntry(
-                type: SendCustomerMessage::EMAIL_NOT_SENT,
-                subject: $message,
-                summary: __('Email not delivered: :subject. :reason', ['subject' => $message->subject, 'reason' => $reason]),
-                context: $message->context,
-                contactId: $message->contact_id,
-                properties: ['template' => $message->template_key],
-            ));
-        });
+        app(MarkMessageFailed::class)->handle($this->messageId, $exception);
     }
 }

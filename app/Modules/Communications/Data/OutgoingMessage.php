@@ -17,10 +17,10 @@ final readonly class OutgoingMessage
      * @param  Contact  $contact  Who gets it
      * @param  Model|null  $context  Whose timeline shows it, usually the deal
      * @param  array<string, object>  $records  Merge records the subject does not give, for example `payment`
-     * @param  list<MessageAttachment>  $attachments
+     * @param  list<MessageAttachment>  $attachments  Email only
      * @param  string|null  $idempotencyKey  The same key is never sent twice; at most 191 characters
      * @param  User|null  $sender  Null when the system sends it
-     * @param  string|null  $note  What the sender wrote for this customer, as plain text; it goes above the template
+     * @param  string|null  $note  What the sender wrote for this customer, as plain text; it goes above the template, in the email only
      */
     public function __construct(
         public string $template,

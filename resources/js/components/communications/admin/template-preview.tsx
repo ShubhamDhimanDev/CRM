@@ -2,6 +2,7 @@ import { SelectField } from '@/components/admin/select-field';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import type { UseTemplatePreviewReturn } from '@/hooks/use-template-preview';
+import { smsLength } from '@/lib/sms-segments';
 import type { ListOption } from '@/types';
 
 type Props = {
@@ -12,6 +13,20 @@ type Props = {
     onRecordChange: (record: string | null) => void;
     onRetry: () => void;
 };
+
+/** How many SMS the text takes, because the provider charges each. */
+function SmsLengthNote({ text }: { text: string }) {
+    const { characters, segments, unusual } = smsLength(text);
+
+    return (
+        <p className="border-t p-3 text-sm text-muted-foreground">
+            {characters} characters, sent as {segments} SMS. The number changes
+            with the values that are filled in.
+            {unusual.length > 0 &&
+                ` These characters make each SMS shorter: ${unusual.slice(0, 10).join(' ')}`}
+        </p>
+    );
+}
 
 /**
  * The message as the customer gets it. The email stands in a frame without
@@ -78,9 +93,12 @@ export function TemplatePreview({
                         </p>
                     )}
                     {preview.html === null ? (
-                        <p className="p-3 text-sm break-words whitespace-pre-wrap">
-                            {preview.text}
-                        </p>
+                        <>
+                            <p className="p-3 text-sm break-words whitespace-pre-wrap">
+                                {preview.text}
+                            </p>
+                            <SmsLengthNote text={preview.text} />
+                        </>
                     ) : (
                         <iframe
                             title="Preview of the email"

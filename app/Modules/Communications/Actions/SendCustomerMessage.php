@@ -10,10 +10,11 @@ use App\Modules\Communications\Data\OutgoingMessage;
 use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Enums\MessageStatus;
 use App\Modules\Communications\Jobs\SendCustomerEmail;
+use App\Modules\Communications\Jobs\SendCustomerSms;
 use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Communications\Models\MessageTemplate;
-use App\Modules\Communications\Queries\ActiveTemplate;
 use App\Modules\Communications\Queries\ContactReachability;
+use App\Modules\Communications\Queries\MessageRoutes;
 use App\Modules\Communications\Queries\RenderTemplate;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -23,9 +24,12 @@ use InvalidArgumentException;
  * keeps it, puts it on the timeline and hands it to the queue after the
  * caller's transaction. The caller checks that the sender may send it.
  *
+ * It goes by email, and by SMS as well when an SMS service is connected, the
+ * template has an SMS text and the contact a phone number; by SMS alone
+ * without an email address. Each is a message of its own.
+ *
  * A customer who cannot be reached is no error: the returned message is
- * `skipped` and says why. Email only until the SMS adapter exists (plan
- * row 91).
+ * `skipped` and says why.
  */
 class SendCustomerMessage
 {
@@ -36,105 +40,180 @@ class SendCustomerMessage
 
     public const string EMAIL_NOT_SENT = 'communications.email_not_sent';
 
+    public const string SMS_SENT = 'communications.sms_sent';
+
+    public const string SMS_NOT_SENT = 'communications.sms_not_sent';
+
+    /**
+     * The width of `customer_messages.idempotency_key`.
+     */
+    private const int KEY_MAX = 191;
+
     public function __construct(
         private readonly TemplateRegistry $templates,
-        private readonly ActiveTemplate $activeTemplate,
+        private readonly MessageRoutes $routes,
         private readonly ContactReachability $reachability,
         private readonly RenderTemplate $renderTemplate,
         private readonly RecordTimelineEntry $recordTimelineEntry,
     ) {}
 
     /**
-     * @return CustomerMessage The message with this idempotency key when there is one already
+     * @return CustomerMessage The email, or the SMS when there is no email; the one already sent when the idempotency key was used before
      *
      * @throws InvalidArgumentException when no module registered the template, or a record it needs is missing
      */
     public function handle(OutgoingMessage $message): CustomerMessage
     {
-        $sent = $message->idempotencyKey === null ? null : CustomerMessage::query()->where('idempotency_key', $message->idempotencyKey)->first();
+        $sent = $this->sentBefore($message->idempotencyKey);
 
         if ($sent !== null) {
             return $sent;
         }
 
         $label = $this->templates->get($message->template)->label;
-        $text = $this->activeTemplate->find($message->template, ChannelType::Email);
-        $refusal = match (true) {
-            $text === null => __('The message template is switched off or has no text.'),
-            ! $this->reachability->isReachable($message->contact) => __('The contact has no email address.'),
-            default => null,
-        };
+        $texts = $this->routes->to($message->template, $message->contact);
+        $contents = array_map(fn (MessageTemplate $text): array => $this->content($message, $text), $texts);
 
-        $content = $text === null || $refusal !== null
-            ? ['subject' => null, 'body' => '', 'to_address' => null, 'status' => MessageStatus::Skipped, 'error' => $refusal]
-            : $this->content($message, $text);
+        if ($contents === []) {
+            $contents[] = $this->skipped($message);
+        }
 
-        return DB::transaction(function () use ($message, $content, $label): CustomerMessage {
-            $attributes = [
-                ...$content,
-                'template_key' => $message->template,
-                'channel' => ChannelType::Email,
-                'contact_id' => $message->contact->id,
-                'context_type' => $message->context?->getMorphClass(),
-                'context_id' => $message->context?->getKey(),
-                'about_type' => $message->subject->getMorphClass(),
-                'about_id' => $message->subject->getKey(),
-                'sent_by' => $message->sender?->id,
-            ];
+        return DB::transaction(function () use ($message, $contents, $label): CustomerMessage {
+            $stored = array_map(fn (array $content): CustomerMessage => $this->store($message, $content, $label), $contents);
 
-            // Two callers with the same key at once: the second gets the message of the first.
-            $stored = $message->idempotencyKey === null
-                ? CustomerMessage::query()->create($attributes)
-                : CustomerMessage::query()->createOrFirst(['idempotency_key' => $message->idempotencyKey], $attributes);
-
-            if (! $stored->wasRecentlyCreated) {
-                return $stored;
-            }
-
-            $this->recordOnTimeline($message, $stored, $label);
-
-            if ($stored->status === MessageStatus::Queued) {
-                SendCustomerEmail::dispatch($stored->id)->afterCommit();
-            }
-
-            return $stored;
+            return $stored[array_key_last($stored)];
         });
     }
 
+    private function sentBefore(?string $idempotencyKey): ?CustomerMessage
+    {
+        if ($idempotencyKey === null) {
+            return null;
+        }
+
+        return CustomerMessage::query()
+            ->whereIn('idempotency_key', array_map(fn (ChannelType $channel): string => $this->keyFor($idempotencyKey, $channel), ChannelType::cases()))
+            ->latest('id')
+            ->first();
+    }
+
     /**
-     * @return array<string, mixed>
+     * The key of the email is the caller's own; each other channel has one
+     * derived from it.
+     */
+    private function keyFor(string $idempotencyKey, ChannelType $channel): string
+    {
+        if ($channel === ChannelType::Email) {
+            return $idempotencyKey;
+        }
+
+        $key = "{$idempotencyKey}:{$channel->value}";
+
+        return strlen($key) <= self::KEY_MAX ? $key : "{$channel->value}:".hash('sha256', $idempotencyKey);
+    }
+
+    /**
+     * @param  array{channel: ChannelType, status: MessageStatus, ...}  $content
+     */
+    private function store(OutgoingMessage $message, array $content, string $label): CustomerMessage
+    {
+        $attributes = [
+            ...$content,
+            'template_key' => $message->template,
+            'contact_id' => $message->contact->id,
+            'context_type' => $message->context?->getMorphClass(),
+            'context_id' => $message->context?->getKey(),
+            'about_type' => $message->subject->getMorphClass(),
+            'about_id' => $message->subject->getKey(),
+            'sent_by' => $message->sender?->id,
+        ];
+
+        // Two callers with the same key at once: the second gets the message of the first.
+        $stored = $message->idempotencyKey === null
+            ? CustomerMessage::query()->create($attributes)
+            : CustomerMessage::query()->createOrFirst(['idempotency_key' => $this->keyFor($message->idempotencyKey, $content['channel'])], $attributes);
+
+        if (! $stored->wasRecentlyCreated) {
+            return $stored;
+        }
+
+        $this->recordOnTimeline($message, $stored, $label);
+
+        if ($stored->status === MessageStatus::Queued) {
+            match ($stored->channel) {
+                ChannelType::Email => SendCustomerEmail::dispatch($stored->id)->afterCommit(),
+                ChannelType::Sms => SendCustomerSms::dispatch($stored->id)->afterCommit(),
+            };
+        }
+
+        return $stored;
+    }
+
+    /**
+     * @return array{channel: ChannelType, status: MessageStatus, to_address: string|null, body: string, ...}
      */
     private function content(OutgoingMessage $message, MessageTemplate $text): array
     {
-        $rendered = $this->renderTemplate->handle($message->template, ChannelType::Email, $text->subject, $text->body, [
+        $rendered = $this->renderTemplate->handle($message->template, $text->channel, $text->subject, $text->body, [
             ...$this->templates->get($message->template)->recordsFor($message->subject),
             ...$message->records,
             'contact' => $message->contact,
         ], note: $message->note);
 
-        return [
-            'to_address' => trim((string) $message->contact->email),
-            'subject' => mb_substr((string) $rendered->subject, 0, MessageTemplateRules::SUBJECT_MAX),
+        $content = [
+            'channel' => $text->channel,
+            'status' => MessageStatus::Queued,
+            'to_address' => $this->reachability->addressFor($message->contact, $text->channel),
             'body' => $rendered->text,
+        ];
+
+        if ($text->channel !== ChannelType::Email) {
+            return $content;
+        }
+
+        return [
+            ...$content,
+            'subject' => mb_substr((string) $rendered->subject, 0, MessageTemplateRules::SUBJECT_MAX),
             'html' => $rendered->html,
             'attachments' => $message->attachments === [] ? null : array_map(fn (MessageAttachment $file): array => ['path' => $file->path, 'name' => $file->name], $message->attachments),
-            'status' => MessageStatus::Queued,
         ];
     }
 
     /**
-     * Only an email a person sent counts as contacting the customer (K7).
+     * @return array{channel: ChannelType, status: MessageStatus, body: string, error: string}
+     */
+    private function skipped(OutgoingMessage $message): array
+    {
+        return [
+            'channel' => ChannelType::Email,
+            'status' => MessageStatus::Skipped,
+            'body' => '',
+            'error' => $this->routes->hasText($message->template)
+                ? __('The contact has no email address.')
+                : __('The message template is switched off or has no text.'),
+        ];
+    }
+
+    /**
+     * Only a message a person sent counts as contacting the customer (K7).
      */
     private function recordOnTimeline(OutgoingMessage $message, CustomerMessage $stored, string $label): void
     {
         $isSkipped = $stored->status === MessageStatus::Skipped;
+        $isEmail = $stored->channel === ChannelType::Email;
 
         $this->recordTimelineEntry->handle(new TimelineEntry(
-            type: $isSkipped ? self::EMAIL_NOT_SENT : self::EMAIL_SENT,
+            type: match (true) {
+                $isSkipped => self::EMAIL_NOT_SENT,
+                $isEmail => self::EMAIL_SENT,
+                default => self::SMS_SENT,
+            },
             subject: $stored,
-            summary: $isSkipped
-                ? __(':message not sent. :reason', ['message' => $label, 'reason' => $stored->error])
-                : __('Email sent: :subject', ['subject' => $stored->subject]),
+            summary: match (true) {
+                $isSkipped => __(':message not sent. :reason', ['message' => $label, 'reason' => $stored->error]),
+                $isEmail => __('Email sent: :subject', ['subject' => $stored->subject]),
+                default => __('SMS sent: :message', ['message' => $label]),
+            },
             context: $message->context,
             contactId: $stored->contact_id,
             actor: $message->sender,

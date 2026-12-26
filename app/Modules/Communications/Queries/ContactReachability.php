@@ -2,18 +2,34 @@
 
 namespace App\Modules\Communications\Queries;
 
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Contacts\Models\Contact;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * Whether messages can reach a customer (DES-0008 "Sending"): the contact
- * has an email address. SMS joins with its adapter (plan row 91).
+ * has an email address or, while an SMS service is connected, a phone number.
  */
 class ContactReachability
 {
+    public function __construct(private readonly MessageChannels $channels) {}
+
     public function isReachable(Contact $contact): bool
     {
-        return trim((string) $contact->email) !== '';
+        return array_any(ChannelType::cases(), fn (ChannelType $channel): bool => $this->addressFor($contact, $channel) !== null);
+    }
+
+    /**
+     * Where messages of a channel go for this contact, or null when they cannot.
+     */
+    public function addressFor(Contact $contact, ChannelType $channel): ?string
+    {
+        $address = trim((string) match ($channel) {
+            ChannelType::Email => $contact->email,
+            ChannelType::Sms => $contact->phone_e164,
+        });
+
+        return $address !== '' && $this->channels->has($channel) ? $address : null;
     }
 
     /**

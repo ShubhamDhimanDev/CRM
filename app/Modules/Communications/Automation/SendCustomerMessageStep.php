@@ -12,8 +12,8 @@ use App\Modules\Communications\Contracts\TemplateRegistry;
 use App\Modules\Communications\Data\OutgoingMessage;
 use App\Modules\Communications\Data\TemplateDefinition;
 use App\Modules\Communications\Enums\ChannelType;
-use App\Modules\Communications\Queries\ActiveTemplate;
-use App\Modules\Communications\Queries\ContactReachability;
+use App\Modules\Communications\Queries\MessageChannels;
+use App\Modules\Communications\Queries\MessageRoutes;
 use App\Modules\Contacts\Models\Contact;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
@@ -29,8 +29,8 @@ class SendCustomerMessageStep implements Action
 {
     public function __construct(
         private readonly TemplateRegistry $templates,
-        private readonly ActiveTemplate $activeTemplate,
-        private readonly ContactReachability $reachability,
+        private readonly MessageRoutes $routes,
+        private readonly MessageChannels $channels,
         private readonly SendCustomerMessage $sendCustomerMessage,
     ) {}
 
@@ -41,7 +41,9 @@ class SendCustomerMessageStep implements Action
 
     public function label(): string
     {
-        return __('Send an email to the customer');
+        return $this->channels->has(ChannelType::Sms)
+            ? __('Send an email and SMS to the customer')
+            : __('Send an email to the customer');
     }
 
     public function module(): string
@@ -72,8 +74,7 @@ class SendCustomerMessageStep implements Action
         $template = $this->templates->get($params['template']);
 
         return $subject instanceof $template->subject
-            && $this->activeTemplate->find($template->key, ChannelType::Email) !== null
-            && $this->reachability->isReachable($this->contactOf($template, $subject));
+            && $this->routes->to($template->key, $this->contactOf($template, $subject)) !== [];
     }
 
     public function handle(Model $subject, array $params, ActionContext $context): void
