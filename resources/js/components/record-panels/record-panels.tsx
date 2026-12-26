@@ -1,9 +1,11 @@
 import type { ComponentType } from 'react';
+import { ScheduledStepsPanel } from '@/components/automation/scheduled-steps-panel';
 import { DealInvoicesPanel } from '@/components/billing/deal-invoices-panel';
 import { DealAttributionPanel } from '@/components/leads/deal-attribution-panel';
 import { InvoicePaymentsPanel } from '@/components/payments/invoice-payments-panel';
 import { ContactDealsPanel } from '@/components/pipelines/contact-deals-panel';
 import { DealQuotesPanel } from '@/components/quotes/deal-quotes-panel';
+import { DealBookingsPanel } from '@/components/scheduling/deal-bookings-panel';
 import type { RecordPanel } from '@/types';
 
 /**
@@ -16,12 +18,15 @@ type PanelComponent = ComponentType<Record<string, unknown>>;
 
 /** Each panel's props come from its own module's server code. */
 const components: Record<string, PanelComponent> = {
+    'automation/scheduled-steps':
+        ScheduledStepsPanel as unknown as PanelComponent,
     'billing/deal-invoices': DealInvoicesPanel as unknown as PanelComponent,
     'leads/deal-attribution': DealAttributionPanel as unknown as PanelComponent,
     'payments/invoice-payments':
         InvoicePaymentsPanel as unknown as PanelComponent,
     'pipelines/contact-deals': ContactDealsPanel as unknown as PanelComponent,
     'quotes/deal-quotes': DealQuotesPanel as unknown as PanelComponent,
+    'scheduling/deal-bookings': DealBookingsPanel as unknown as PanelComponent,
 };
 
 /** The panels other modules add to a record page, each in its own section. */

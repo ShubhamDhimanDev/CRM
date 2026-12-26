@@ -1,0 +1,213 @@
+import type {
+    CustomFieldFormValues,
+    CustomFieldLayoutItem,
+} from './custom-fields';
+import type { ListOption } from './lists';
+
+export type BookingStatus = 'scheduled' | 'completed' | 'cancelled';
+
+/** Times are texts of the server, in the timezone of the business. */
+export type BookingWindow = {
+    /** `HH:MM`, which names the window on its day. */
+    start: string;
+    startLabel: string;
+    endLabel: string;
+};
+
+export type BookingDay = {
+    date: string;
+    label: string;
+    isToday: boolean;
+    /** Empty on a closed day. */
+    windows: BookingWindow[];
+};
+
+/** A free window, by its place in the windows of its day. */
+export type FreeWindow = { technicianId: number; date: string; index: number };
+
+export type WindowChoices = {
+    /** The first day shown. */
+    from: string;
+    /** Null while the first day is today. */
+    previous: string | null;
+    next: string;
+    days: BookingDay[];
+    free: FreeWindow[];
+    technicians: { id: number; name: string }[];
+    maxWindows: number;
+};
+
+/** A technician and time in a form. */
+export type BookingSlotValues = {
+    technician_id: number | null;
+    date: string;
+    /** The start of the first window. */
+    window: string;
+    windows: number;
+};
+
+export type BookingDetailValues = {
+    address_line1: string | null;
+    address_line2: string | null;
+    locality: string | null;
+    postcode: string | null;
+    notes: string | null;
+};
+
+export type BookJobPageProps = {
+    deal: { id: number; title: string; customer: string };
+    details: BookingDetailValues;
+    choices: WindowChoices;
+    /** What was picked in the calendar. */
+    chosen: { technicianId: number; date: string; start: string } | null;
+};
+
+export type MoveJobPageProps = {
+    booking: {
+        id: number;
+        title: string;
+        time: string;
+        technician: { id: number; name: string };
+    };
+    choices: WindowChoices;
+};
+
+/** A job in a list of jobs. */
+export type JobRow = {
+    id: number;
+    title: string;
+    status: BookingStatus;
+    day: string;
+    date: string;
+    window: string;
+    address: string | null;
+    customer: string;
+    phone: string | null;
+    notes: string | null;
+    canComplete: boolean;
+};
+
+export type MyJobsPageProps = {
+    today: string;
+    jobs: JobRow[];
+    /** Jobs of earlier days that are neither done nor cancelled. */
+    late: JobRow[];
+};
+
+export type BookingPageData = JobRow & {
+    technician: { id: number; name: string };
+    owner: string | null;
+    deal: { id: number; title: string; canView: boolean };
+    contact: {
+        id: number;
+        displayName: string;
+        phone: string | null;
+        canView: boolean;
+    };
+    details: BookingDetailValues;
+    /** How often it was moved. */
+    moves: number;
+    createdAt: string | null;
+    createdBy: string | null;
+    completedAt: string | null;
+    completedBy: string | null;
+    completionNote: string | null;
+    cancelledAt: string | null;
+    cancelledBy: string | null;
+    cancelReason: string | null;
+    customFields: CustomFieldFormValues;
+};
+
+export type BookingPageProps = {
+    booking: BookingPageData;
+    customFieldLayout: CustomFieldLayoutItem[];
+    can: { update: boolean; complete: boolean };
+};
+
+type CalendarEntry = {
+    technicianId: number;
+    date: string;
+    startsAt: string;
+    /** Null for the whole day. */
+    window: string | null;
+};
+
+export type CalendarBooking = CalendarEntry & {
+    id: number;
+    status: BookingStatus;
+    title: string;
+    contact: string;
+    locality: string | null;
+};
+
+export type CalendarBlock = CalendarEntry & { reason: string | null };
+
+export type CalendarTechnician = {
+    id: number;
+    name: string;
+    colour: string | null;
+};
+
+export type Calendar = {
+    view: 'day' | 'week';
+    date: string;
+    today: string;
+    previous: string;
+    next: string;
+    label: string;
+    days: BookingDay[];
+    technicians: CalendarTechnician[];
+    /** The ids of the technicians that are not filtered out. */
+    shown: number[];
+    withCancelled: boolean;
+    bookings: CalendarBooking[];
+    /** Jobs the user cannot see. */
+    busy: CalendarEntry[];
+    blocks: CalendarBlock[];
+    free: FreeWindow[];
+};
+
+export type CalendarPageProps = { calendar: Calendar; canBook: boolean };
+
+export type TechnicianBlock = {
+    id: number;
+    label: string;
+    reason: string | null;
+    isAllDay: boolean;
+    startsOn: string;
+    startsTime: string;
+    endsOn: string;
+    endsTime: string;
+};
+
+export type TechnicianSummary = {
+    /** The id of the technician, not of the user. */
+    id: number;
+    name: string;
+    email: string;
+    colour: string | null;
+    isActive: boolean;
+    isUserActive: boolean;
+    blocks: TechnicianBlock[];
+};
+
+export type TechniciansPageProps = {
+    technicians: TechnicianSummary[];
+    /** Active users who are no technicians yet. */
+    users: ListOption[];
+};
+
+export type BusinessHoursValues = {
+    /** Monday (1) first. */
+    days: { weekday: number; is_open: boolean; open: string; close: string }[];
+};
+
+export type BookingWindowsValues = {
+    length_minutes: number;
+    capacity_per_technician: number;
+    max_windows_per_booking: number;
+    lead_time_minutes: number;
+    closed_dates: string[];
+};
+
+export type TechnicianDigestValues = { enabled: boolean; send_at: string };

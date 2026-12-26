@@ -16,6 +16,7 @@ export type * from './pipelines';
 export type * from './platform';
 export type * from './quotes';
 export type * from './reporting';
+export type * from './scheduling';
 export type * from './search';
 export type * from './tasks';
 export type * from './templates';
