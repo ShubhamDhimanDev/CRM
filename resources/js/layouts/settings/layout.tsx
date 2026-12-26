@@ -1,5 +1,6 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
+import { show as showMailbox } from '@/actions/App/Modules/Communications/Http/Controllers/MailboxController';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -10,6 +11,13 @@ import { edit as editNotifications } from '@/routes/notifications/preferences';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
+
+/** Shown only to users who may connect a mailbox (`ConnectMailbox`). */
+const mailboxItem: NavItem = {
+    title: 'Mailbox',
+    href: showMailbox(),
+    icon: null,
+};
 
 const sidebarNavItems: NavItem[] = [
     {
@@ -36,6 +44,10 @@ const sidebarNavItems: NavItem[] = [
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { auth } = usePage().props;
+    const items = auth.permissions?.includes('communications.mailbox.connect')
+        ? [...sidebarNavItems, mailboxItem]
+        : sidebarNavItems;
 
     return (
         <div className="px-4 py-6">
@@ -50,7 +62,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                         className="flex flex-col space-y-1 space-x-0"
                         aria-label="Settings"
                     >
-                        {sidebarNavItems.map((item, index) => (
+                        {items.map((item, index) => (
                             <Button
                                 key={`${toUrl(item.href)}-${index}`}
                                 size="sm"

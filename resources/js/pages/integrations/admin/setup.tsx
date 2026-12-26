@@ -22,6 +22,7 @@ export default function ProviderSetup({
     redirectUri,
     webhookUrl,
     canConnect,
+    connectedUsers,
     connection,
 }: ProviderSetupPageProps) {
     const title = `Set up ${provider.label}`;
@@ -91,7 +92,9 @@ export default function ProviderSetup({
                             id="setup-connection"
                             className="font-medium break-words"
                         >
-                            {connection?.label ?? 'Connection'}
+                            {connectedUsers === null
+                                ? (connection?.label ?? 'Connection')
+                                : 'Connected users'}
                         </h3>
                         {connection && (
                             <ConnectionStatusBadge
@@ -101,10 +104,16 @@ export default function ProviderSetup({
                         )}
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        {connectionText(provider.label, canConnect, connection)}
+                        {connectedUsers === null
+                            ? connectionText(
+                                  provider.label,
+                                  canConnect,
+                                  connection,
+                              )
+                            : usersText(canConnect, connectedUsers)}
                     </p>
                 </div>
-                {canConnect && (
+                {canConnect && connectedUsers === null && (
                     <Button
                         variant={connection ? 'outline' : 'default'}
                         asChild
@@ -120,6 +129,20 @@ export default function ProviderSetup({
             </section>
         </>
     );
+}
+
+/** For a provider each user connects for themselves, such as a mailbox. */
+function usersText(canConnect: boolean, connectedUsers: number): string {
+    if (!canConnect) {
+        return 'Save the app details first.';
+    }
+
+    const count =
+        connectedUsers === 1
+            ? '1 user is connected.'
+            : `${connectedUsers} users are connected.`;
+
+    return `${count} Each user connects their own under Settings, Mailbox.`;
 }
 
 function connectionText(

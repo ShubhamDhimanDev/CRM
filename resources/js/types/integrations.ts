@@ -41,6 +41,8 @@ export type ProviderSetupPageProps = {
     webhookUrl: string | null;
     /** Every required detail is saved. */
     canConnect: boolean;
+    /** How many users connected their own account; null for one shared connection. */
+    connectedUsers: number | null;
     connection: {
         label: string;
         status: ConnectionStatus;

@@ -17,6 +17,7 @@ import {
     show,
 } from '@/actions/App/Modules/Pipelines/Http/Controllers/DealController';
 import { FormDialog } from '@/components/admin/form-dialog';
+import { RecordEmails } from '@/components/communications/record-emails';
 import { CustomFieldValues } from '@/components/custom-fields/custom-field-values';
 import { ListCell } from '@/components/data-table/list-cell';
 import Heading from '@/components/heading';
@@ -317,6 +318,11 @@ export default function DealShow({
                         title: deal.title,
                         detail: null,
                     }}
+                />
+
+                <RecordEmails
+                    key={`emails-${deal.id}`}
+                    record={{ type: 'pipelines.deal', id: deal.id }}
                 />
 
                 <Section id="deal-stage-history" title="Stage history">
