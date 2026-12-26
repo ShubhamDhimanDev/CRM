@@ -7,6 +7,7 @@ use App\Modules\Platform\Actions\UpdateNumberSequence;
 use App\Modules\Platform\Console\Commands\InstallCommand;
 use App\Modules\Platform\Console\Commands\PruneExportsCommand;
 use App\Modules\Platform\Console\Commands\PruneImportsCommand;
+use App\Modules\Platform\Console\Commands\ResetTwoFactorCommand;
 use App\Modules\Platform\Console\Commands\SyncPermissionsCommand;
 use App\Modules\Platform\Console\Commands\UpgradeCommand;
 use App\Modules\Platform\Contracts\CustomFields;
@@ -66,6 +67,7 @@ use App\Modules\Platform\Http\Controllers\Admin\NumberingController;
 use App\Modules\Platform\Http\Middleware\ApplyBrandConfig;
 use App\Modules\Platform\Http\Middleware\CaptureRequestContext;
 use App\Modules\Platform\Http\Middleware\EnsureModuleEnabled;
+use App\Modules\Platform\Http\Middleware\EnsureTwoFactorIsSetUp;
 use App\Modules\Platform\Http\Middleware\EnsureUserIsActive;
 use App\Modules\Platform\Http\Middleware\OpenPublicLink;
 use App\Modules\Platform\Http\Middleware\ShareAdminNavigation;
@@ -143,6 +145,7 @@ class PlatformServiceProvider extends ServiceProvider
             if ($kernel instanceof Kernel) {
                 $kernel->appendMiddlewareToGroup('web', CaptureRequestContext::class);
                 $kernel->appendMiddlewareToGroup('web', EnsureUserIsActive::class);
+                $kernel->appendMiddlewareToGroup('web', EnsureTwoFactorIsSetUp::class);
                 $kernel->prependMiddlewareToGroup('web', ApplyBrandConfig::class);
                 // A page of a disabled module answers 404, never 403, whatever order the route lists them in.
                 $kernel->addToMiddlewarePriorityBefore(Authorize::class, EnsureModuleEnabled::class);
@@ -349,7 +352,7 @@ class PlatformServiceProvider extends ServiceProvider
         Gate::before(fn (?User $user, string $ability, array $arguments = []): ?bool => $this->app->make(PermissionGate::class)->before($user, $ability, $arguments));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SyncPermissionsCommand::class, PruneExportsCommand::class, PruneImportsCommand::class]);
+            $this->commands([SyncPermissionsCommand::class, ResetTwoFactorCommand::class, PruneExportsCommand::class, PruneImportsCommand::class]);
         }
     }
 

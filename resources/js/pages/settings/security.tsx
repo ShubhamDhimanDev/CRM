@@ -1,9 +1,11 @@
 import { Form, Head } from '@inertiajs/react';
+import { ShieldAlert } from 'lucide-react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/security';
@@ -21,12 +23,27 @@ type Props = {
 export default function Security(props: Props) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
+    const mustSetUpTwoFactor =
+        props.twoFactorRequired === true && !props.twoFactorEnabled;
 
     return (
         <>
             <Head title="Security settings" />
 
             <h1 className="sr-only">Security settings</h1>
+
+            {mustSetUpTwoFactor && (
+                <Alert>
+                    <ShieldAlert aria-hidden="true" />
+                    <AlertTitle>Set up two-factor login to go on</AlertTitle>
+                    <AlertDescription>
+                        Your role requires it. You need an authenticator app on
+                        your phone. Press &ldquo;Enable 2FA&rdquo; below, and
+                        keep the recovery codes in a safe place: they let you in
+                        when you lose your phone.
+                    </AlertDescription>
+                </Alert>
+            )}
 
             <div className="space-y-6">
                 <Heading
@@ -128,6 +145,7 @@ export default function Security(props: Props) {
                 canManageTwoFactor={props.canManageTwoFactor}
                 requiresConfirmation={props.requiresConfirmation}
                 twoFactorEnabled={props.twoFactorEnabled}
+                twoFactorRequired={props.twoFactorRequired}
             />
 
             <ManagePasskeys

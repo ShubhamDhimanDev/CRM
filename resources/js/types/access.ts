@@ -108,10 +108,18 @@ export type RoleSummary = RoleLabel & {
     isSystem: boolean;
     /** It manages users, roles or teams, so only an Owner changes it. */
     privileged: boolean;
+    /** Its users must set up two-factor login before they can go on. */
+    requiresTwoFactor: boolean;
     userCount: number;
     /** Keyed by permission name. */
     grants: Record<string, PermissionGrant>;
-    can: { update: boolean; updatePermissions: boolean; delete: boolean };
+    can: {
+        update: boolean;
+        updatePermissions: boolean;
+        delete: boolean;
+        /** Only an Owner. */
+        setTwoFactor: boolean;
+    };
     /** Why the role cannot be changed by this user. */
     blockedReason: string | null;
 };

@@ -89,6 +89,7 @@ Route::middleware(['auth', 'verified', ShareAdminNavigation::class])->prefix('ad
         Route::post('platform/roles', [RoleController::class, 'store'])->name('platform.roles.store');
         Route::put('platform/roles/{role}', [RoleController::class, 'update'])->name('platform.roles.update');
         Route::put('platform/roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->name('platform.roles.permissions.update');
+        Route::put('platform/roles/{role}/two-factor', [RoleController::class, 'updateTwoFactor'])->name('platform.roles.two_factor.update');
         Route::delete('platform/roles/{role}', [RoleController::class, 'destroy'])->name('platform.roles.destroy');
     });
 

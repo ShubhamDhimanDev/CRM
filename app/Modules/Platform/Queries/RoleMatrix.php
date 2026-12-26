@@ -98,6 +98,7 @@ class RoleMatrix
                     'description' => $role->description,
                     'isSystem' => $role->is_system,
                     'privileged' => $role->is_system || array_intersect($held, $accessManagement) !== [],
+                    'requiresTwoFactor' => $role->requires_two_factor,
                     'userCount' => $userCount,
                     'grants' => array_map(
                         fn (PermissionDefinition $definition): bool|string|null => $this->grantOf($definition, $held, $isOwner),
@@ -107,6 +108,7 @@ class RoleMatrix
                         'update' => $canUpdate,
                         'updatePermissions' => $canUpdate && ! $isOwner,
                         'delete' => $canUpdate && ! $role->is_system && $userCount === 0,
+                        'setTwoFactor' => $actor !== null && $actor->isOwner,
                     ],
                     'blockedReason' => $refusal,
                 ];

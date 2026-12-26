@@ -85,6 +85,7 @@ class SyncPermissions
                 'label' => $template->label(),
                 'description' => $template->description(),
                 'is_system' => $template->isSystem(),
+                'requires_two_factor' => $template->requiresTwoFactor(),
             ]);
             $created[] = $template->value;
         }

@@ -65,6 +65,15 @@ enum DefaultRole: string
     }
 
     /**
+     * Whether its users must sign in with a second factor to begin with
+     * (user decision 2026-12-26, TASK-0141). An Owner can change it per role.
+     */
+    public function requiresTwoFactor(): bool
+    {
+        return $this === self::Owner || $this === self::Admin;
+    }
+
+    /**
      * Whether the user holds the Owner role and is not deactivated. The Owner
      * passes every authorization check (DES-0003 A1).
      *

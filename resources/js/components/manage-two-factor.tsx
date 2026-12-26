@@ -12,11 +12,14 @@ export type Props = {
     canManageTwoFactor?: boolean;
     requiresConfirmation?: boolean;
     twoFactorEnabled?: boolean;
+    /** A role of the user requires it. */
+    twoFactorRequired?: boolean;
 };
 
 export default function ManageTwoFactor(props: Props) {
     const requiresConfirmation = props.requiresConfirmation ?? false;
     const twoFactorEnabled = props.twoFactorEnabled ?? false;
+    const twoFactorRequired = props.twoFactorRequired ?? false;
 
     const {
         qrCodeSvg,
@@ -59,15 +62,29 @@ export default function ManageTwoFactor(props: Props) {
                         application on your phone.
                     </p>
 
+                    {twoFactorRequired && (
+                        <p className="text-sm text-muted-foreground">
+                            Your role requires it. To use another phone, set it
+                            up again: until that is done, you cannot open other
+                            pages.
+                        </p>
+                    )}
+
                     <div className="relative inline">
                         <Form {...disable.form()}>
                             {({ processing }) => (
                                 <Button
-                                    variant="destructive"
+                                    variant={
+                                        twoFactorRequired
+                                            ? 'outline'
+                                            : 'destructive'
+                                    }
                                     type="submit"
                                     disabled={processing}
                                 >
-                                    Disable 2FA
+                                    {twoFactorRequired
+                                        ? 'Set up again'
+                                        : 'Disable 2FA'}
                                 </Button>
                             )}
                         </Form>

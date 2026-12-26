@@ -24,10 +24,11 @@ use Spatie\Permission\Models\Role as SpatieRole;
  * @property string $label
  * @property string|null $description
  * @property bool $is_system
+ * @property bool $requires_two_factor
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'guard_name', 'label', 'description', 'is_system'])]
+#[Fillable(['name', 'guard_name', 'label', 'description', 'is_system', 'requires_two_factor'])]
 #[UseFactory(RoleFactory::class)]
 class Role extends SpatieRole
 {
@@ -43,6 +44,7 @@ class Role extends SpatieRole
     {
         return [
             'is_system' => 'boolean',
+            'requires_two_factor' => 'boolean',
         ];
     }
 }

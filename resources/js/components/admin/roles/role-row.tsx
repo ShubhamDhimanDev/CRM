@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { destroy } from '@/actions/App/Modules/Platform/Http/Controllers/Admin/RoleController';
 import { FormDialog } from '@/components/admin/form-dialog';
 import { RoleFormDialog } from '@/components/admin/roles/role-form-dialog';
+import { RoleTwoFactorDialog } from '@/components/admin/roles/role-two-factor-dialog';
 import { RowActions } from '@/components/admin/row-actions';
 import type { RowAction } from '@/components/admin/row-actions';
 import { Badge } from '@/components/ui/badge';
@@ -25,7 +26,9 @@ function peopleCount(count: number): string {
 
 /** One role with its details, to rename or delete. */
 export function RoleRow({ role, onGone }: Props) {
-    const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null);
+    const [dialog, setDialog] = useState<
+        'edit' | 'two-factor' | 'delete' | null
+    >(null);
     const menuButton = useRef<HTMLButtonElement>(null);
     const deleteForm = useForm({});
 
@@ -35,6 +38,15 @@ export function RoleRow({ role, onGone }: Props) {
         actions.push({
             label: 'Edit name and description',
             onSelect: () => setDialog('edit'),
+        });
+    }
+
+    if (role.can.setTwoFactor) {
+        actions.push({
+            label: role.requiresTwoFactor
+                ? 'Stop requiring two-factor login'
+                : 'Require two-factor login',
+            onSelect: () => setDialog('two-factor'),
         });
     }
 
@@ -67,6 +79,11 @@ export function RoleRow({ role, onGone }: Props) {
                     {role.privileged && (
                         <Badge variant="outline">Manages access</Badge>
                     )}
+                    {role.requiresTwoFactor && (
+                        <Badge variant="outline">
+                            Two-factor login required
+                        </Badge>
+                    )}
                 </div>
                 {role.description && (
                     <p className="break-words">{role.description}</p>
@@ -85,6 +102,14 @@ export function RoleRow({ role, onGone }: Props) {
 
             {dialog === 'edit' && (
                 <RoleFormDialog
+                    role={role}
+                    onClose={() => setDialog(null)}
+                    onReturnFocus={returnFocus}
+                />
+            )}
+
+            {dialog === 'two-factor' && (
+                <RoleTwoFactorDialog
                     role={role}
                     onClose={() => setDialog(null)}
                     onReturnFocus={returnFocus}

@@ -32,7 +32,18 @@ class RoleFactory extends Factory
             'label' => mb_substr(fake()->jobTitle(), 0, 100),
             'description' => fake()->sentence(),
             'is_system' => false,
+            'requires_two_factor' => false,
         ];
+    }
+
+    /**
+     * A role whose users must sign in with a second factor.
+     */
+    public function requiresTwoFactor(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'requires_two_factor' => true,
+        ]);
     }
 
     /**
@@ -46,7 +57,9 @@ class RoleFactory extends Factory
     }
 
     /**
-     * One of the six default role templates, with its key, label and system flag.
+     * One of the six default role templates, with its key, label and system
+     * flag. Two-factor login is not required, so tests can open pages; add
+     * `requiresTwoFactor()` for that.
      */
     public function template(DefaultRole $template): static
     {

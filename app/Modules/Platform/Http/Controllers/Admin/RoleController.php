@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Platform\Actions\CreateRole;
 use App\Modules\Platform\Actions\DeleteRole;
+use App\Modules\Platform\Actions\SetRoleTwoFactor;
 use App\Modules\Platform\Actions\UpdateRole;
 use App\Modules\Platform\Actions\UpdateRolePermissions;
 use App\Modules\Platform\Data\RoleData;
@@ -67,6 +68,18 @@ class RoleController extends Controller
         $updateRolePermissions->handle($this->actor($request), $role, $request->grants());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Permissions of :role saved.', ['role' => $role->label])]);
+
+        return back();
+    }
+
+    public function updateTwoFactor(Request $request, Role $role, SetRoleTwoFactor $setRoleTwoFactor): RedirectResponse
+    {
+        $request->validate(['is_required' => ['required', 'boolean']]);
+        $role = $setRoleTwoFactor->handle($this->actor($request), $role, $request->boolean('is_required'));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $role->requires_two_factor
+            ? __(':role now requires two-factor login.', ['role' => $role->label])
+            : __(':role no longer requires two-factor login.', ['role' => $role->label])]);
 
         return back();
     }
