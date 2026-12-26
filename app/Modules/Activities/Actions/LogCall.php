@@ -8,6 +8,7 @@ use App\Modules\Activities\Data\TimelineTarget;
 use App\Modules\Activities\Enums\CallDirection;
 use App\Modules\Activities\Enums\CallOutcome;
 use App\Modules\Activities\Models\Activity;
+use App\Modules\Contacts\Actions\EnsureContactNotErased;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,7 @@ class LogCall
     public function __construct(
         private readonly ManualEntryRules $rules,
         private readonly RecordTimelineEntry $recordTimelineEntry,
+        private readonly EnsureContactNotErased $ensureNotErased,
     ) {}
 
     /**
@@ -56,16 +58,20 @@ class LogCall
             ? __(':direction call: :outcome (:minutes min)', ['direction' => $direction->label(), 'outcome' => $outcome->label(), 'minutes' => $durationMinutes])
             : __(':direction call: :outcome', ['direction' => $direction->label(), 'outcome' => $outcome->label()]);
 
-        return DB::transaction(fn (): Activity => $this->recordTimelineEntry->handle(new TimelineEntry(
-            type: ManualEntryRules::CALL,
-            subject: $record,
-            summary: $summary,
-            context: $record,
-            contactId: $target->contactIdOf($record),
-            actor: $author,
-            body: $body,
-            properties: ['direction' => $direction->value, 'outcome' => $outcome->value, 'duration_minutes' => $durationMinutes],
-            occurredAt: $occurredAt,
-        )));
+        return DB::transaction(function () use ($author, $target, $record, $direction, $outcome, $durationMinutes, $body, $occurredAt, $summary): Activity {
+            $this->ensureNotErased->handle($target->contactIdOf($record), 'body');
+
+            return $this->recordTimelineEntry->handle(new TimelineEntry(
+                type: ManualEntryRules::CALL,
+                subject: $record,
+                summary: $summary,
+                context: $record,
+                contactId: $target->contactIdOf($record),
+                actor: $author,
+                body: $body,
+                properties: ['direction' => $direction->value, 'outcome' => $outcome->value, 'duration_minutes' => $durationMinutes],
+                occurredAt: $occurredAt,
+            ));
+        });
     }
 }

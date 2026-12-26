@@ -8,8 +8,8 @@
  *
  * Platform's own defaults (role templates, settings defaults) come from code,
  * so the sections are the modules' own: `lead_sources` and `channel_rules`
- * (Leads), and `sequences`, how documents are numbered. Notification types
- * come later with their modules.
+ * (Leads), `sequences`, how documents are numbered, and the customer emails
+ * (`templates`) and rules (`automation`) that fit any business.
  */
 return [
     'key' => 'core',
@@ -17,5 +17,5 @@ return [
     'description' => 'Module defaults applied to every install.',
     'version' => '1.0.0',
     'core_majors' => [1],
-    'sections' => ['lead_sources', 'channel_rules', 'sequences'],
+    'sections' => ['lead_sources', 'channel_rules', 'sequences', 'templates', 'automation'],
 ];

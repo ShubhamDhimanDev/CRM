@@ -8,6 +8,7 @@ use App\Modules\Activities\Data\Settings\TaskTypesSettings;
 use App\Modules\Activities\Data\TaskData;
 use App\Modules\Activities\Enums\TaskStatus;
 use App\Modules\Activities\Models\Task;
+use App\Modules\Contacts\Actions\EnsureContactNotErased;
 use App\Modules\Platform\Contracts\Settings;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -26,6 +27,7 @@ class TaskRules
         private readonly Settings $settings,
         private readonly TaskSchedule $schedule,
         private readonly TimelineTargetRegistry $targets,
+        private readonly EnsureContactNotErased $ensureNotErased,
     ) {}
 
     /**
@@ -77,6 +79,7 @@ class TaskRules
             $attributes['context_type'] = $record?->getMorphClass();
             $attributes['context_id'] = $record?->getKey();
             $attributes['contact_id'] = $record === null ? null : $this->targets->forRecord($record)?->contactIdOf($record);
+            $this->ensureNotErased->handle($attributes['contact_id'], 'context_id');
         }
 
         if ($changesRecord || $owner->id !== $task->owner_id) {

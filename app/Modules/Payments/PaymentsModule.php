@@ -51,6 +51,7 @@ class PaymentsModule implements ModuleDefinition
         return [
             'platform' => DependencyKind::Hard,
             'billing' => DependencyKind::Hard,
+            'contacts' => DependencyKind::Hard,
             'activities' => DependencyKind::Hard,
             'notifications' => DependencyKind::Hard,
         ];

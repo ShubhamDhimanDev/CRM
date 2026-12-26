@@ -2,22 +2,30 @@
 
 namespace App\Modules\Activities\Providers;
 
+use App\Modules\Activities\Access\ActivitiesOfErasedContact;
 use App\Modules\Activities\Access\TasksOfMergedContact;
 use App\Modules\Activities\Access\TimelineOfMergedContact;
 use App\Modules\Activities\Actions\CompleteTask;
 use App\Modules\Activities\Actions\ManualEntryRules;
 use App\Modules\Activities\ActivitiesModule;
+use App\Modules\Activities\Automation\CreateTaskStep;
+use App\Modules\Activities\Automation\DailyAgendaTrigger;
+use App\Modules\Activities\Automation\SendDailyAgendasStep;
 use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
 use App\Modules\Activities\Contracts\TimelineTargetRegistry;
+use App\Modules\Activities\Data\Settings\AgendaSettings;
 use App\Modules\Activities\Data\Settings\TaskTypesSettings;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Activities\Data\TimelineTarget;
+use App\Modules\Activities\Jobs\SendDailyAgenda;
 use App\Modules\Activities\Listeners\NotifyTaskAssignee;
 use App\Modules\Activities\Models\Activity;
 use App\Modules\Activities\Models\Task;
 use App\Modules\Activities\Policies\ActivityPolicy;
 use App\Modules\Activities\Policies\TaskPolicy;
 use App\Modules\Activities\Queries\TaskList;
+use App\Modules\Automation\Contracts\AutomationRegistry;
+use App\Modules\Contacts\Contracts\ContactErasureParticipants;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
@@ -28,8 +36,12 @@ use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PackSectionRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
+use App\Modules\Platform\Contracts\RecordTraceErasers;
+use App\Modules\Platform\Contracts\SettingsSectionRegistry;
 use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
+use App\Modules\Platform\Data\SettingsSection;
+use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\VisibilityScope;
 use Illuminate\Database\Eloquent\Model;
@@ -78,6 +90,14 @@ class ActivitiesServiceProvider extends ServiceProvider
             );
         });
 
+        $this->callAfterResolving(ContactErasureParticipants::class, function (ContactErasureParticipants $participants): void {
+            $participants->register(ActivitiesOfErasedContact::class);
+        });
+
+        $this->callAfterResolving(RecordTraceErasers::class, function (RecordTraceErasers $erasers): void {
+            $erasers->register(ActivitiesOfErasedContact::class);
+        });
+
         $this->callAfterResolving(ContactMergeParticipants::class, function (ContactMergeParticipants $participants): void {
             $participants->register(TimelineOfMergedContact::class);
             $participants->register(TasksOfMergedContact::class);
@@ -101,11 +121,35 @@ class ActivitiesServiceProvider extends ServiceProvider
                 description: 'Edit anyone\'s notes and delete anyone\'s notes and call logs.',
                 group: 'Activities',
                 defaultRoles: [DefaultRole::Admin->value],
+            ), new PermissionDefinition(
+                name: 'activities.settings.update',
+                label: 'Change task settings',
+                description: 'Change the types of task, and whether and when users get their daily agenda.',
+                group: 'Activities',
+                defaultRoles: [DefaultRole::Admin->value],
             ));
         });
 
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
-            $sections->registerSettingsGroups(TaskTypesSettings::class);
+            $sections->registerSettingsGroups(TaskTypesSettings::class, AgendaSettings::class);
+        });
+
+        $this->callAfterResolving(AutomationRegistry::class, function (AutomationRegistry $automation): void {
+            $automation->addRecurringTrigger($this->app->make(DailyAgendaTrigger::class));
+            $automation->addAction($this->app->make(CreateTaskStep::class), $this->app->make(SendDailyAgendasStep::class));
+        });
+
+        $this->callAfterResolving(SettingsSectionRegistry::class, function (SettingsSectionRegistry $sections): void {
+            $sections->add(new SettingsSection(
+                key: TaskTypesSettings::group(), module: ActivitiesModule::key(), label: 'Task types', group: AdminGroup::Sales, order: 69,
+                page: 'activities/admin/settings/task-types', permission: 'activities.settings.update', settingsClass: TaskTypesSettings::class,
+                description: 'The kinds of task people choose from.',
+            ));
+            $sections->add(new SettingsSection(
+                key: AgendaSettings::group(), module: ActivitiesModule::key(), label: 'Daily agenda', group: AdminGroup::Sales, order: 70,
+                page: 'activities/admin/settings/agenda', permission: 'activities.settings.update', settingsClass: AgendaSettings::class,
+                description: 'The email with the tasks of the day.',
+            ));
         });
 
         $this->callAfterResolving(NotificationTypeRegistry::class, function (NotificationTypeRegistry $types): void {
@@ -115,6 +159,12 @@ class ActivitiesServiceProvider extends ServiceProvider
                 description: 'When somebody else gives you a task.',
                 channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
                 defaults: [NotificationChannel::Push],
+            ), new NotificationType(
+                key: SendDailyAgenda::TYPE,
+                label: 'Daily agenda',
+                description: 'Every business day, your tasks that are due today or overdue.',
+                channels: [NotificationChannel::Mail],
+                defaults: [NotificationChannel::Mail],
             ));
         });
 

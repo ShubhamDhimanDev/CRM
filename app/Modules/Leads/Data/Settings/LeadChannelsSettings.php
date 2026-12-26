@@ -2,15 +2,18 @@
 
 namespace App\Modules\Leads\Data\Settings;
 
+use App\Modules\Leads\Queries\ChannelUses;
 use App\Modules\Platform\Contracts\Concerns\ReadsSettingsValues;
+use App\Modules\Platform\Contracts\GuardsSettingsChanges;
 use App\Modules\Platform\Contracts\SettingsGroup;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Group `leads.channels` (DES-0007 K10): the marketing channels leads are
  * reported by. Deals store the key, so a label can be renamed; a deal keeps
  * the key of a channel that was removed later.
  */
-final class LeadChannelsSettings implements SettingsGroup
+final class LeadChannelsSettings implements GuardsSettingsChanges, SettingsGroup
 {
     use ReadsSettingsValues;
 
@@ -50,6 +53,31 @@ final class LeadChannelsSettings implements SettingsGroup
             'channels.*.label' => ['required', 'string', 'max:'.self::LABEL_MAX],
             'channels.*.group' => ['required', 'string', 'in:'.implode(',', self::GROUPS)],
         ];
+    }
+
+    /**
+     * Refuses to remove the channel for everything no rule matches, and one
+     * that a rule or a source still uses.
+     *
+     * @throws ValidationException keyed `channels`
+     */
+    public static function guardChanges(array $before, array $after): void
+    {
+        $labels = array_column(self::fromArray($before)->channels, 'label', 'key');
+        $kept = array_column(self::fromArray($after)->channels, 'key');
+
+        if (! in_array(self::OTHER, $kept, true)) {
+            throw ValidationException::withMessages(['channels' => __('The channel ":channel" has to stay: leads that no rule matches get it.', ['channel' => $labels[self::OTHER] ?? 'Other'])]);
+        }
+
+        $removed = array_values(array_diff(array_keys($labels), $kept));
+
+        foreach ($removed === [] ? [] : app(ChannelUses::class)->of($removed) as $channel => $names) {
+            throw ValidationException::withMessages(['channels' => __('The channel ":channel" is still used by: :names. Choose another channel there first.', [
+                'channel' => $labels[$channel] ?? $channel,
+                'names' => implode(', ', $names),
+            ])]);
+        }
     }
 
     public static function fromArray(array $values): static

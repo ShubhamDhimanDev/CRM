@@ -4,15 +4,28 @@ namespace App\Modules\Leads\Providers;
 
 use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
 use App\Modules\Activities\Data\TimelineEntryType;
+use App\Modules\Automation\Contracts\AutomationRegistry;
 use App\Modules\Communications\Contracts\MergeFieldProviderRegistry;
+use App\Modules\Communications\Contracts\TemplateRegistry;
+use App\Modules\Communications\Data\TemplateDefinition;
+use App\Modules\Communications\Enums\ChannelType;
+use App\Modules\Contacts\Contracts\ContactErasureParticipants;
+use App\Modules\Leads\Access\LeadsOfErasedContact;
 use App\Modules\Leads\Actions\CaptureLead;
+use App\Modules\Leads\Actions\EscalateLead;
 use App\Modules\Leads\Actions\LeadImporter;
+use App\Modules\Leads\Automation\EscalateResponseStep;
+use App\Modules\Leads\Automation\LeadCapturedTrigger;
+use App\Modules\Leads\Automation\LeadChannelIs;
+use App\Modules\Leads\Automation\LeadSentByCustomer;
 use App\Modules\Leads\Console\Commands\RetryLeadSubmissionsCommand;
 use App\Modules\Leads\Data\Settings\LeadAssignmentSettings;
 use App\Modules\Leads\Data\Settings\LeadCaptureSettings;
 use App\Modules\Leads\Data\Settings\LeadChannelsSettings;
+use App\Modules\Leads\Data\Settings\LeadEscalationSettings;
 use App\Modules\Leads\Database\PackSeeders\ChannelRulesSeeder;
 use App\Modules\Leads\Database\PackSeeders\LeadSourcesSeeder;
+use App\Modules\Leads\Enums\SourceType;
 use App\Modules\Leads\LeadsModule;
 use App\Modules\Leads\Listeners\NotifyNewLeadOwner;
 use App\Modules\Leads\MergeFields\DealMergeFields;
@@ -39,8 +52,10 @@ use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PackSectionRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
+use App\Modules\Platform\Contracts\SettingsSectionRegistry;
 use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
+use App\Modules\Platform\Data\SettingsSection;
 use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\NavigationArea;
@@ -73,6 +88,10 @@ class LeadsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        $this->callAfterResolving(ContactErasureParticipants::class, function (ContactErasureParticipants $participants): void {
+            $participants->register(LeadsOfErasedContact::class);
+        });
 
         Route::middleware('web')->group(function (): void {
             $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
@@ -109,6 +128,57 @@ class LeadsServiceProvider extends ServiceProvider
                 description: 'When a new lead comes in and is given to you.',
                 channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
                 defaults: [NotificationChannel::Mail, NotificationChannel::Push],
+            ), new NotificationType(
+                key: EscalateLead::TYPE,
+                label: 'Lead not contacted in time',
+                description: 'When nobody contacted a new lead of a team you manage in time.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
+                defaults: [NotificationChannel::Mail, NotificationChannel::Push],
+            ));
+        });
+
+        $this->callAfterResolving(AutomationRegistry::class, function (AutomationRegistry $automation): void {
+            $automation->addTrigger(new LeadCapturedTrigger);
+            $automation->addCondition(new LeadSentByCustomer, new LeadChannelIs);
+            $automation->addAction($this->app->make(EscalateResponseStep::class));
+        });
+
+        $this->callAfterResolving(TemplateRegistry::class, function (TemplateRegistry $templates): void {
+            $templates->register(new TemplateDefinition(
+                key: 'lead_acknowledgement',
+                label: 'Enquiry received',
+                module: LeadsModule::key(),
+                channels: [ChannelType::Email, ChannelType::Sms],
+                namespaces: ['brand', 'contact', 'deal', 'lead'],
+                subject: Deal::class,
+                records: fn (Deal $deal): array => ['contact' => $deal->contact, 'deal' => $deal, 'lead' => $deal],
+            ));
+        });
+
+        $this->callAfterResolving(SettingsSectionRegistry::class, function (SettingsSectionRegistry $sections): void {
+            $sections->add(new SettingsSection(
+                key: LeadCaptureSettings::group(), module: LeadsModule::key(), label: 'Repeat leads', group: AdminGroup::Sales, order: 51,
+                page: 'leads/admin/settings/capture', permission: 'leads.settings.update', settingsClass: LeadCaptureSettings::class,
+                description: 'What happens when somebody writes again, and the source of leads entered by hand.',
+                props: fn (): array => ['manualSources' => LeadSource::query()
+                    ->where('type', SourceType::Manual)
+                    ->whereNull('archived_at')
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                    ->map(fn (LeadSource $source): array => ['value' => (string) $source->id, 'label' => $source->name])
+                    ->values()
+                    ->all()],
+            ));
+            $sections->add(new SettingsSection(
+                key: LeadChannelsSettings::group(), module: LeadsModule::key(), label: 'Channels', group: AdminGroup::Sales, order: 52,
+                page: 'leads/admin/settings/channels', permission: 'leads.settings.update', settingsClass: LeadChannelsSettings::class,
+                description: 'The channels leads are sorted into. The channel rules decide which lead gets which.',
+                props: fn (): array => ['fixedChannel' => LeadChannelsSettings::OTHER],
+            ));
+            $sections->add(new SettingsSection(
+                key: LeadEscalationSettings::group(), module: LeadsModule::key(), label: 'Lead response', group: AdminGroup::Sales, order: 53,
+                page: 'leads/admin/settings/escalation', permission: 'leads.settings.update', settingsClass: LeadEscalationSettings::class,
+                description: 'What happens when nobody contacts a new lead in time.',
             ));
         });
 
@@ -200,13 +270,14 @@ class LeadsServiceProvider extends ServiceProvider
             $types->register(
                 new TimelineEntryType(CaptureLead::CAPTURED, __('Lead captured'), 'inbox', component: 'leads/captured'),
                 new TimelineEntryType(CaptureLead::RESUBMITTED, __('Another enquiry'), 'inbox', component: 'leads/captured'),
+                new TimelineEntryType(EscalateLead::TYPE, __('Not contacted in time'), 'clock-alert'),
             );
         });
 
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
             $sections->register(LeadSourcesSeeder::class);
             $sections->register(ChannelRulesSeeder::class);
-            $sections->registerSettingsGroups(LeadCaptureSettings::class, LeadChannelsSettings::class, LeadAssignmentSettings::class);
+            $sections->registerSettingsGroups(LeadCaptureSettings::class, LeadChannelsSettings::class, LeadAssignmentSettings::class, LeadEscalationSettings::class);
         });
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
@@ -291,6 +362,13 @@ class LeadsServiceProvider extends ServiceProvider
                 name: 'leads.assignment_rule.update',
                 label: 'Manage assignment rules',
                 description: 'Add, change, order and archive the rules that give new leads an owner.',
+                group: 'Leads',
+                defaultRoles: [DefaultRole::Admin->value],
+            ),
+            new PermissionDefinition(
+                name: 'leads.settings.update',
+                label: 'Change lead settings',
+                description: 'Change the channels, how repeat leads are handled and what happens when nobody contacts a new lead in time.',
                 group: 'Leads',
                 defaultRoles: [DefaultRole::Admin->value],
             ),

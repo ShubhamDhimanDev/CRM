@@ -10,8 +10,7 @@ use App\Modules\Platform\Enums\DependencyKind;
  * captured lead is a deal, K1), lost reasons, the board, stage moves and
  * won, lost and reopen.
  *
- * Core: every lead lives here. DES-0001 also allows a hard edge to
- * Automation; it is declared when the code that uses it lands.
+ * Core: every lead lives here.
  */
 class PipelinesModule implements ModuleDefinition
 {
@@ -47,6 +46,12 @@ class PipelinesModule implements ModuleDefinition
 
     public static function dependencies(): array
     {
-        return ['platform' => DependencyKind::Hard, 'contacts' => DependencyKind::Hard, 'activities' => DependencyKind::Hard, 'notifications' => DependencyKind::Hard];
+        return [
+            'platform' => DependencyKind::Hard,
+            'automation' => DependencyKind::Hard,
+            'contacts' => DependencyKind::Hard,
+            'activities' => DependencyKind::Hard,
+            'notifications' => DependencyKind::Hard,
+        ];
     }
 }

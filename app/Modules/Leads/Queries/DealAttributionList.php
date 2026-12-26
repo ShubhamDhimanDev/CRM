@@ -64,13 +64,15 @@ class DealAttributionList
                 ...$textColumns,
                 $this->column('leads.service_area', __('Service area'), ListFieldType::Select, fn (LeadAttribution $attribution): ?array => $attribution->serviceArea === null ? null : [['label' => $attribution->serviceArea->name]], 'serviceArea'),
                 $this->column('leads.out_of_area', __('Out of area'), ListFieldType::Boolean, fn (LeadAttribution $attribution): bool => $attribution->out_of_area),
+                $this->column('leads.escalated', __('Not contacted in time'), ListFieldType::Boolean, fn (LeadAttribution $attribution): bool => $attribution->escalated_at !== null),
             ],
             filters: [
                 $this->onAttribution(ListFilters::ids('leads.source', __('Source'), ListFieldType::Select, 'source_id', $this->sourceOptions(...), nullable: false)),
                 $this->channelFilter(),
                 ...$textFilters,
                 $this->onAttribution(ListFilters::ids('leads.service_area', __('Service area'), ListFieldType::Select, 'service_area_id', $this->areaOptions(...))),
-                $this->outOfAreaFilter(),
+                $this->flagFilter('leads.out_of_area', __('Out of area'), fn (Builder $query): Builder => $query->where($query->qualifyColumn('out_of_area'), true)),
+                $this->flagFilter('leads.escalated', __('Not contacted in time'), fn (Builder $query): Builder => $query->whereNotNull($query->qualifyColumn('escalated_at'))),
             ],
         );
     }
@@ -137,18 +139,19 @@ class DealAttributionList
         ));
     }
 
-    private function outOfAreaFilter(): ListFilter
+    /**
+     * @param  Closure(Builder<Model>): Builder<Model>  $isSet
+     */
+    private function flagFilter(string $key, string $label, Closure $isSet): ListFilter
     {
-        $isOut = fn (Builder $query): Builder => $query->where($query->qualifyColumn('out_of_area'), true);
-
         return new ListFilter(
-            key: 'leads.out_of_area',
-            label: __('Out of area'),
+            key: $key,
+            label: $label,
             type: ListFieldType::Boolean,
             operators: [FilterOperator::IsTrue, FilterOperator::IsFalse],
             apply: fn (Builder $deals, FilterOperator $operator): Builder => $operator === FilterOperator::IsTrue
-                ? $deals->whereHas(self::RELATION, $isOut)
-                : $deals->whereDoesntHave(self::RELATION, $isOut),
+                ? $deals->whereHas(self::RELATION, $isSet)
+                : $deals->whereDoesntHave(self::RELATION, $isSet),
         );
     }
 

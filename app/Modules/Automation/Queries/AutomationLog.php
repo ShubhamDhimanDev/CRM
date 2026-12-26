@@ -3,6 +3,7 @@
 namespace App\Modules\Automation\Queries;
 
 use App\Models\User;
+use App\Modules\Automation\Contracts\RecordSubjects;
 use App\Modules\Automation\Enums\RunOutcome;
 use App\Modules\Automation\Enums\ScheduledActionStatus;
 use App\Modules\Automation\Models\AutomationRun;
@@ -11,6 +12,7 @@ use App\Modules\Automation\Models\ScheduledAction;
 use App\Modules\Platform\Queries\RecordReferences;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
@@ -41,6 +43,7 @@ class AutomationLog
     public function __construct(
         private readonly RuleWords $words,
         private readonly RecordReferences $recordReferences,
+        private readonly RecordSubjects $recordSubjects,
     ) {}
 
     /**
@@ -83,16 +86,59 @@ class AutomationLog
      */
     public function waiting(User $user, ?int $ruleId): array
     {
-        $page = ScheduledAction::query()
-            ->with('rule:id,name')
-            ->whereIn('status', [ScheduledActionStatus::Pending, ScheduledActionStatus::Queued, ScheduledActionStatus::Running])
+        $page = $this->unfinished()
             ->when($ruleId !== null, fn (Builder $steps): Builder => $steps->where('rule_id', $ruleId))
-            ->orderBy('due_at')
-            ->orderBy('id')
             ->cursorPaginate(self::PER_PAGE)
             ->withQueryString();
 
-        return $this->page($page, $this->references($user, $page->items()), fn (ScheduledAction $step, ?array $record): array => [
+        return $this->page($page, $this->references($user, $page->items()), $this->waitingRow(...));
+    }
+
+    /**
+     * The next steps that wait for a record or for what belongs to it, such
+     * as the quotes of a deal.
+     *
+     * @return list<LogRow>
+     */
+    public function waitingFor(User $user, Model $record): array
+    {
+        $subjects = $this->recordSubjects->of($record);
+        $steps = $this->unfinished()
+            ->where(function (Builder $query) use ($subjects): void {
+                foreach ($subjects as $type => $ids) {
+                    $query->orWhere(fn (Builder $subject): Builder => $subject->where('subject_type', $type)->whereIn('subject_id', $ids));
+                }
+            })
+            ->limit(self::PER_PAGE)
+            ->get();
+        $references = $this->references($user, $steps->all());
+
+        return array_values($steps->map(fn (ScheduledAction $step): array => $this->waitingRow(
+            $step,
+            // The page is about the record, so it need not be named again.
+            $step->subject_type === $record->getMorphClass() ? null : $references["{$step->subject_type}:{$step->subject_id}"] ?? null,
+        ))->all());
+    }
+
+    /**
+     * @return Builder<ScheduledAction>
+     */
+    private function unfinished(): Builder
+    {
+        return ScheduledAction::query()
+            ->with('rule:id,name')
+            ->whereIn('status', [ScheduledActionStatus::Pending, ScheduledActionStatus::Queued, ScheduledActionStatus::Running])
+            ->orderBy('due_at')
+            ->orderBy('id');
+    }
+
+    /**
+     * @param  array{type: string, title: string|null, url: string|null}|null  $record
+     * @return LogRow
+     */
+    private function waitingRow(ScheduledAction $step, ?array $record): array
+    {
+        return [
             'id' => $step->id,
             'rule' => $step->rule->name,
             'step' => $this->words->action($step->action),
@@ -106,7 +152,7 @@ class AutomationLog
                 default => 'waiting',
             },
             'explanation' => null,
-        ]);
+        ];
     }
 
     /**

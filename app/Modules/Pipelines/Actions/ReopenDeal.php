@@ -3,6 +3,7 @@
 namespace App\Modules\Pipelines\Actions;
 
 use App\Models\User;
+use App\Modules\Contacts\Actions\EnsureContactNotErased;
 use App\Modules\Pipelines\Enums\DealStatus;
 use App\Modules\Pipelines\Events\DealReopened;
 use App\Modules\Pipelines\Models\Deal;
@@ -29,6 +30,7 @@ class ReopenDeal
         private readonly DealPlacement $placement,
         private readonly DealTimeline $timeline,
         private readonly RecordAudit $recordAudit,
+        private readonly EnsureContactNotErased $ensureNotErased,
     ) {}
 
     /**
@@ -44,6 +46,8 @@ class ReopenDeal
                     ? __('A won deal cannot be reopened.')
                     : __(':deal is already open.', ['deal' => $deal->title])]);
             }
+
+            $this->ensureNotErased->handle($deal->contact_id, 'deal');
 
             // Locked, so the pipeline cannot be archived while the deal reopens in it.
             if (Pipeline::query()->sharedLock()->findOrFail($deal->pipeline_id)->isArchived()) {

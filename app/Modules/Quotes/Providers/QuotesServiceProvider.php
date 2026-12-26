@@ -4,13 +4,16 @@ namespace App\Modules\Quotes\Providers;
 
 use App\Models\User;
 use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
+use App\Modules\Activities\Contracts\TimelineTargetRegistry;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Automation\Contracts\AutomationRegistry;
+use App\Modules\Automation\Contracts\RecordSubjects;
 use App\Modules\Communications\Contracts\MergeFieldProviderRegistry;
 use App\Modules\Communications\Contracts\TemplateRegistry;
 use App\Modules\Communications\Data\TemplateDefinition;
 use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
+use App\Modules\Contacts\Contracts\ContactErasureParticipants;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
@@ -40,11 +43,13 @@ use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\VisibilityScope;
 use App\Modules\Quotes\Access\ContactsWithQuotes;
+use App\Modules\Quotes\Access\QuotesOfErasedContact;
 use App\Modules\Quotes\Access\QuotesOfMergedContact;
 use App\Modules\Quotes\Actions\AcceptQuote;
 use App\Modules\Quotes\Actions\EmailQuote;
 use App\Modules\Quotes\Actions\QuoteTimeline;
 use App\Modules\Quotes\Actions\SendQuote;
+use App\Modules\Quotes\Automation\QuoteIsOpen;
 use App\Modules\Quotes\Automation\QuoteSentTrigger;
 use App\Modules\Quotes\Data\Settings\QuoteDefaultsSettings;
 use App\Modules\Quotes\Documents\QuoteDocument;
@@ -119,6 +124,10 @@ class QuotesServiceProvider extends ServiceProvider
             $providers->register(QuoteSearch::class);
         });
 
+        $this->callAfterResolving(RecordSubjects::class, function (RecordSubjects $subjects): void {
+            $subjects->register(Deal::ALIAS, Quote::ALIAS, fn (Model $deal): array => array_values(Quote::query()->where('deal_id', $deal->getKey())->pluck('id')->all()));
+        });
+
         $this->callAfterResolving(DealPanelRegistry::class, function (DealPanelRegistry $panels): void {
             $panels->register(new DealPanel(
                 key: 'quotes.deal_quotes',
@@ -167,6 +176,11 @@ class QuotesServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(AutomationRegistry::class, function (AutomationRegistry $automation): void {
             $automation->addTrigger(new QuoteSentTrigger);
+            $automation->addCondition(new QuoteIsOpen);
+        });
+
+        $this->callAfterResolving(TimelineTargetRegistry::class, function (TimelineTargetRegistry $targets): void {
+            $targets->registerPart(Quote::ALIAS, fn (Model $quote): ?Model => $quote instanceof Quote ? $quote->deal : null);
         });
 
         $this->callAfterResolving(DocumentRegistry::class, function (DocumentRegistry $documents): void {
@@ -214,6 +228,10 @@ class QuotesServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(ContactDeletionGuards::class, function (ContactDeletionGuards $guards): void {
             $guards->register(ContactsWithQuotes::class);
+        });
+
+        $this->callAfterResolving(ContactErasureParticipants::class, function (ContactErasureParticipants $participants): void {
+            $participants->register(QuotesOfErasedContact::class);
         });
 
         $this->callAfterResolving(ContactMergeParticipants::class, function (ContactMergeParticipants $participants): void {

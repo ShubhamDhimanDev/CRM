@@ -3,6 +3,7 @@
 namespace App\Modules\Activities\Contracts;
 
 use App\Modules\Activities\Data\TimelineTarget;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use InvalidArgumentException;
@@ -17,6 +18,9 @@ final class TimelineTargetRegistry
     /** @var array<string, TimelineTarget> */
     private array $targets = [];
 
+    /** @var array<string, Closure(Model): ?Model> */
+    private array $parts = [];
+
     public function register(TimelineTarget ...$targets): void
     {
         foreach ($targets as $target) {
@@ -26,6 +30,63 @@ final class TimelineTargetRegistry
 
             $this->targets[$target->alias] = $target;
         }
+    }
+
+    /**
+     * Registers a record without a timeline whose work belongs to one that
+     * has: a quote's tasks are the deal's.
+     *
+     * @param  string  $alias  Its morph alias, such as `quotes.quote`
+     * @param  Closure(Model): ?Model  $record  The record with the timeline
+     */
+    public function registerPart(string $alias, Closure $record): void
+    {
+        $this->parts[$alias] = $record;
+    }
+
+    /**
+     * The record with a timeline that the given one is, or is a part of.
+     */
+    public function recordOf(Model $subject): ?Model
+    {
+        if ($this->forRecord($subject) !== null) {
+            return $subject;
+        }
+
+        $record = ($this->parts[$subject->getMorphClass()] ?? null)?->__invoke($subject);
+
+        return $record instanceof Model && $this->forRecord($record) !== null ? $record : null;
+    }
+
+    /**
+     * What is still worked on for these contacts, such as their open deals.
+     *
+     * @param  list<int>  $contactIds
+     * @return list<Model>
+     */
+    public function openRecordsOf(array $contactIds): array
+    {
+        $records = [];
+
+        foreach ($contactIds === [] ? [] : $this->targets as $target) {
+            if ($target->openOf !== null) {
+                array_push($records, ...($target->openOf)($contactIds));
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * The morph aliases of the records somebody has, and of their parts.
+     *
+     * @return list<string>
+     */
+    public function ownedAliases(): array
+    {
+        $owned = array_filter($this->targets, fn (TimelineTarget $target): bool => $target->ownerId !== null);
+
+        return [...array_keys($owned), ...array_keys($this->parts)];
     }
 
     /**

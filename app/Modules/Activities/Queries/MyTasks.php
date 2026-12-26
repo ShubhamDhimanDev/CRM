@@ -8,6 +8,7 @@ use App\Modules\Activities\Enums\TaskStatus;
 use App\Modules\Activities\Models\Task;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * The open tasks a user has to do, soonest first (DES-0007 "Timeline and
@@ -54,6 +55,50 @@ class MyTasks
         }
 
         return $groups;
+    }
+
+    /**
+     * What a user has to do by the end of today, for the daily agenda.
+     *
+     * @return array{overdue: array{total: int, tasks: Collection<int, Task>}, today: array{total: int, tasks: Collection<int, Task>}}
+     */
+    public function agenda(User $user, int $limit): array
+    {
+        $now = CarbonImmutable::now();
+
+        return [
+            'overdue' => $this->first($limit, $this->openTasksOf($user)->where('due_at', '<', $now)),
+            'today' => $this->first($limit, $this->openTasksOf($user)->where('due_at', '>=', $now)->where('due_at', '<=', $this->schedule->endOfDay($now))),
+        ];
+    }
+
+    /**
+     * @param  Builder<Task>  $tasks
+     * @return array{total: int, tasks: Collection<int, Task>}
+     */
+    private function first(int $limit, Builder $tasks): array
+    {
+        return [
+            'total' => $tasks->count(),
+            'tasks' => $tasks->clone()->orderBy('due_at')->orderBy('id')->limit($limit)->get(),
+        ];
+    }
+
+    /**
+     * The users with an open task that is overdue or due today.
+     *
+     * @return list<int>
+     */
+    public function ownersWithWorkToday(): array
+    {
+        $ownerIds = Task::query()
+            ->where('status', TaskStatus::Open)
+            ->where('due_at', '<=', $this->schedule->endOfDay(CarbonImmutable::now()))
+            ->distinct()
+            ->orderBy('owner_id')
+            ->pluck('owner_id');
+
+        return array_values($ownerIds->all());
     }
 
     /**

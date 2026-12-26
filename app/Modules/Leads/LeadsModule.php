@@ -50,6 +50,7 @@ class LeadsModule implements ModuleDefinition
     {
         return [
             'platform' => DependencyKind::Hard,
+            'automation' => DependencyKind::Hard,
             'notifications' => DependencyKind::Hard,
             'contacts' => DependencyKind::Hard,
             'activities' => DependencyKind::Hard,

@@ -49,7 +49,7 @@ class CreateDeal
 
         return DB::transaction(function () use ($actor, $data, $contact, $title, $value, $ownership): Deal {
             // The contact may have been merged or deleted since it was read.
-            if (Contact::query()->whereKey($contact->id)->sharedLock()->first(['id']) === null) {
+            if (Contact::query()->whereKey($contact->id)->whereNull('erased_at')->sharedLock()->first(['id']) === null) {
                 throw ValidationException::withMessages(['contact_id' => __('Choose a contact.')]);
             }
 

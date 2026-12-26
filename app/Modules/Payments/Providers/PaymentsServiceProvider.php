@@ -9,9 +9,11 @@ use App\Modules\Billing\Contracts\InvoicePanelRegistry;
 use App\Modules\Billing\Contracts\InvoicePaymentOptions;
 use App\Modules\Billing\Data\InvoicePanel;
 use App\Modules\Billing\Models\Invoice;
+use App\Modules\Contacts\Contracts\ContactErasureParticipants;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
+use App\Modules\Payments\Access\CheckoutsOfErasedContact;
 use App\Modules\Payments\Actions\PaymentTimeline;
 use App\Modules\Payments\Actions\RecordRefund;
 use App\Modules\Payments\Data\Settings\OnlinePaymentSettings;
@@ -54,6 +56,10 @@ class PaymentsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        $this->callAfterResolving(ContactErasureParticipants::class, function (ContactErasureParticipants $participants): void {
+            $participants->register(CheckoutsOfErasedContact::class);
+        });
 
         Route::middleware('web')->group(function (): void {
             $this->loadRoutesFrom(__DIR__.'/../routes/web.php');

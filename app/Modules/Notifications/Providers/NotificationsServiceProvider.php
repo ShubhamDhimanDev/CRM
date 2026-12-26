@@ -2,6 +2,7 @@
 
 namespace App\Modules\Notifications\Providers;
 
+use App\Modules\Notifications\Access\AlertsOfErasedRecords;
 use App\Modules\Notifications\Console\Commands\GenerateVapidKeysCommand;
 use App\Modules\Notifications\Contracts\NotificationChannelRegistry;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
@@ -13,6 +14,7 @@ use App\Modules\Notifications\Models\Notification;
 use App\Modules\Notifications\Notifications\WebPushChannel;
 use App\Modules\Notifications\NotificationsModule;
 use App\Modules\Platform\Contracts\ModuleRegistry;
+use App\Modules\Platform\Contracts\RecordTraceErasers;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
 use Illuminate\Console\Scheduling\Schedule;
@@ -65,6 +67,10 @@ class NotificationsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        $this->callAfterResolving(RecordTraceErasers::class, function (RecordTraceErasers $erasers): void {
+            $erasers->register(AlertsOfErasedRecords::class);
+        });
 
         Route::middleware('web')->group(function (): void {
             $this->loadRoutesFrom(__DIR__.'/../routes/web.php');

@@ -2,8 +2,10 @@
 
 namespace App\Modules\Leads\Data\Settings;
 
+use App\Modules\Leads\Enums\SourceType;
 use App\Modules\Platform\Contracts\Concerns\ReadsSettingsValues;
 use App\Modules\Platform\Contracts\SettingsGroup;
+use Illuminate\Validation\Rule;
 
 /**
  * Group `leads.capture` (DES-0007 "Settings groups"): for how many hours a
@@ -38,7 +40,7 @@ final class LeadCaptureSettings implements SettingsGroup
     {
         return [
             'dedupe_window_hours' => ['required', 'integer', 'between:0,'.self::DEDUPE_WINDOW_MAX],
-            'manual_source_id' => ['nullable', 'integer', 'min:1'],
+            'manual_source_id' => ['nullable', 'integer', Rule::exists('lead_sources', 'id')->where('type', SourceType::Manual->value)],
         ];
     }
 

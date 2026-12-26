@@ -148,7 +148,15 @@ final class Clock
      */
     public function isBusinessDay(CarbonInterface|string $date): bool
     {
-        return in_array($this->weekday($this->localDate($date)), $this->businessDays, true);
+        return in_array($this->weekdayOf($date), $this->businessDays, true);
+    }
+
+    /**
+     * The ISO weekday of the local date, 1 (Monday) to 7 (Sunday).
+     */
+    public function weekdayOf(CarbonInterface|string $date): int
+    {
+        return $this->weekday($this->localDate($date));
     }
 
     /**

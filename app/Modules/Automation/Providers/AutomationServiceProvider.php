@@ -2,10 +2,12 @@
 
 namespace App\Modules\Automation\Providers;
 
+use App\Modules\Automation\Access\StepsOfErasedRecords;
 use App\Modules\Automation\AutomationModule;
 use App\Modules\Automation\Console\Commands\SweepAutomationCommand;
 use App\Modules\Automation\Contracts\AutomationRegistry;
 use App\Modules\Automation\Contracts\Clock;
+use App\Modules\Automation\Contracts\RecordSubjects;
 use App\Modules\Automation\Database\PackSeeders\AutomationSeeder;
 use App\Modules\Automation\Listeners\NotifyRuleFailed;
 use App\Modules\Automation\Models\AutomationRule;
@@ -20,6 +22,7 @@ use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PackSectionRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
+use App\Modules\Platform\Contracts\RecordTraceErasers;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
@@ -40,6 +43,7 @@ class AutomationServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(AutomationRegistry::class);
+        $this->app->singleton(RecordSubjects::class);
 
         /*
          * Built per resolution from the current regional settings, so a
@@ -54,6 +58,10 @@ class AutomationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        $this->callAfterResolving(RecordTraceErasers::class, function (RecordTraceErasers $erasers): void {
+            $erasers->register(StepsOfErasedRecords::class);
+        });
 
         Route::middleware('web')->group(function (): void {
             $this->loadRoutesFrom(__DIR__.'/../routes/web.php');

@@ -9,8 +9,7 @@ use App\Modules\Platform\Enums\DependencyKind;
  * Activities (DES-0001, DES-0007): timeline entries, notes, logged calls and
  * tasks.
  *
- * Core: Pipelines needs it for every deal's timeline. DES-0001 also allows
- * a hard edge to Automation; it is declared when the code that uses it lands.
+ * Core: Pipelines needs it for every deal's timeline.
  */
 class ActivitiesModule implements ModuleDefinition
 {
@@ -46,6 +45,11 @@ class ActivitiesModule implements ModuleDefinition
 
     public static function dependencies(): array
     {
-        return ['platform' => DependencyKind::Hard, 'contacts' => DependencyKind::Hard, 'notifications' => DependencyKind::Hard];
+        return [
+            'platform' => DependencyKind::Hard,
+            'automation' => DependencyKind::Hard,
+            'contacts' => DependencyKind::Hard,
+            'notifications' => DependencyKind::Hard,
+        ];
     }
 }

@@ -33,7 +33,27 @@ foreach ([3, 7, 14] as $days) {
     ];
 }
 
+$followUps = [];
+
+foreach ([1, 3, 7] as $days) {
+    $followUps[] = [
+        'key' => "call_day_{$days}",
+        'action' => 'activities.create_task',
+        'params' => ['title' => 'Call about the quote', 'type' => 'call', 'due_days' => 0],
+        'offset' => ['value' => $days, 'unit' => 'days', 'direction' => 'after', 'anchor' => 'trigger', 'at' => '09:00', 'business_days' => true],
+        'latest_only' => true,
+    ];
+}
+
 return [
+    [
+        'key' => 'quotes.follow_up_tasks',
+        'name' => 'Follow up sent quotes',
+        'description' => 'Gives the person responsible for the deal a call to make 1, 3 and 7 business days after a quote was sent, until it is answered.',
+        'trigger' => 'quotes.quote_sent',
+        'conditions' => [['condition' => 'quotes.quote_is_open'], ['condition' => 'pipelines.deal_is_open']],
+        'steps' => $followUps,
+    ],
     [
         'key' => 'billing.overdue_reminders',
         'name' => 'Overdue invoice reminders',

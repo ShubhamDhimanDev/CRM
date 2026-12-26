@@ -2,12 +2,16 @@
 
 namespace App\Modules\Pipelines\Providers;
 
+use App\Models\User;
 use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
 use App\Modules\Activities\Contracts\TimelineTargetRegistry;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Activities\Data\TimelineTarget;
+use App\Modules\Automation\Contracts\AutomationRegistry;
+use App\Modules\Automation\Queries\AutomationLog;
 use App\Modules\Contacts\Contracts\ContactAccessContributors;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
+use App\Modules\Contacts\Contracts\ContactErasureParticipants;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
 use App\Modules\Contacts\Contracts\ContactPanelRegistry;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
@@ -16,15 +20,19 @@ use App\Modules\Notifications\Enums\NotificationChannel;
 use App\Modules\Pipelines\Access\ContactDealsPanel;
 use App\Modules\Pipelines\Access\ContactsThroughDeals;
 use App\Modules\Pipelines\Access\ContactsWithDeals;
+use App\Modules\Pipelines\Access\DealsOfErasedContact;
 use App\Modules\Pipelines\Access\DealsOfMergedContact;
 use App\Modules\Pipelines\Actions\DealTimeline;
+use App\Modules\Pipelines\Automation\DealIsOpen;
 use App\Modules\Pipelines\Contracts\DealDeletionGuards;
 use App\Modules\Pipelines\Contracts\DealPanelRegistry;
 use App\Modules\Pipelines\Contracts\StagePurposeRegistry;
+use App\Modules\Pipelines\Data\DealPanel;
 use App\Modules\Pipelines\Data\Settings\PipelineBoardSettings;
 use App\Modules\Pipelines\Data\Settings\PipelineLabelsSettings;
 use App\Modules\Pipelines\Database\PackSeeders\LostReasonsSeeder;
 use App\Modules\Pipelines\Database\PackSeeders\PipelinesSeeder;
+use App\Modules\Pipelines\Enums\DealStatus;
 use App\Modules\Pipelines\Listeners\NotifyDealWon;
 use App\Modules\Pipelines\Listeners\NotifyNewDealOwner;
 use App\Modules\Pipelines\Models\Deal;
@@ -49,6 +57,7 @@ use App\Modules\Platform\Contracts\SettingsSectionRegistry;
 use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Data\RecordType;
+use App\Modules\Platform\Data\Settings\RegionalSettings;
 use App\Modules\Platform\Data\SettingsSection;
 use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DefaultRole;
@@ -112,8 +121,35 @@ class PipelinesServiceProvider extends ServiceProvider
                 alias: Deal::ALIAS,
                 contactId: fn (Model $deal): ?int => $deal instanceof Deal ? $deal->contact_id : null,
                 teamId: fn (Model $deal): ?int => $deal instanceof Deal ? $deal->team_id : null,
+                ownerId: fn (Model $deal): ?int => $deal instanceof Deal ? $deal->owner_id : null,
                 title: fn (Model $deal): string => $deal instanceof Deal ? $deal->title : '',
                 url: fn (Model $deal): string => route('deals.show', $deal, absolute: false),
+                openOf: fn (array $contactIds): iterable => Deal::query()
+                    ->whereIn('contact_id', $contactIds)
+                    ->where('status', DealStatus::Open)
+                    ->orderByDesc('id')
+                    ->get(),
+            ));
+        });
+
+        $this->callAfterResolving(AutomationRegistry::class, function (AutomationRegistry $automation): void {
+            $automation->addCondition($this->app->make(DealIsOpen::class));
+        });
+
+        $this->callAfterResolving(DealPanelRegistry::class, function (DealPanelRegistry $panels): void {
+            $panels->register(new DealPanel(
+                key: 'pipelines.scheduled_steps',
+                label: __('Planned automatic steps'),
+                module: PipelinesModule::key(),
+                component: 'automation/scheduled-steps',
+                props: function (Deal $deal, User $user): ?array {
+                    $steps = app(AutomationLog::class)->waitingFor($user, $deal);
+                    $regional = app(Settings::class)->get(RegionalSettings::class);
+
+                    return $steps === [] ? null : ['steps' => $steps, 'timezone' => $regional->timezone, 'locale' => $regional->locale];
+                },
+                order: 90,
+                permission: AutomationLog::VIEW_PERMISSION,
             ));
         });
 
@@ -201,6 +237,10 @@ class PipelinesServiceProvider extends ServiceProvider
             $guards->register(ContactsWithDeals::class);
         });
 
+        $this->callAfterResolving(ContactErasureParticipants::class, function (ContactErasureParticipants $participants): void {
+            $participants->register(DealsOfErasedContact::class);
+        });
+
         $this->callAfterResolving(ContactMergeParticipants::class, function (ContactMergeParticipants $participants): void {
             $participants->register(DealsOfMergedContact::class);
         });
@@ -281,7 +321,6 @@ class PipelinesServiceProvider extends ServiceProvider
             $scoped(Deal::VIEW_PERMISSION, 'View deals', 'See deals, their stage history and their details.', [
                 ...$worked,
                 DefaultRole::Accounts->value => VisibilityScope::All,
-                DefaultRole::FieldTechnician->value => VisibilityScope::Own,
             ]),
             new PermissionDefinition(
                 name: 'pipelines.deal.create',

@@ -25,7 +25,7 @@ function failedRule(string $name = 'Follow up quotes'): array
     $rule = AutomationRule::factory()->create(['name' => $name]);
     $run = AutomationRun::factory()->for($rule, 'rule')->failed('QueryException: insert into tasks values (secret)')->create([
         'step' => 'day_1',
-        'action' => 'activities.create_task',
+        'action' => 'ledger.removed_action',
         'subject_type' => 'platform.user',
         'subject_id' => 42,
         'ran_at' => now(),
@@ -67,7 +67,7 @@ test('the alert goes to active holders of the rule permission and Owners, withou
 
     Notification::assertSentTo([$holder, $owner], StaffNotification::class, fn (StaffNotification $notification): bool => $notification->typeKey === 'automation.rule_failed'
         && $notification->data['title'] === 'Automation rule failed: Follow up quotes'
-        && $notification->data['body'] === 'Step "day_1" (activities.create_task) failed for platform.user #42 after its last try. The run log has the details.'
+        && $notification->data['body'] === 'Step "day_1" (ledger.removed_action) failed for platform.user #42 after its last try. The run log has the details.'
         && $notification->data['subject_type'] === null
         && $notification->data['url'] === '/admin/automation/rules');
     Notification::assertNotSentTo([$viewer, $deactivated, $bystander], StaffNotification::class);
