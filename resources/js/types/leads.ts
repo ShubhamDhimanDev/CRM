@@ -160,3 +160,22 @@ export type AssignmentRulesPageProps = {
 };
 
 export type SubmissionsPageProps = ListPageProps;
+
+export type LeadChannel = {
+    key: string;
+    label: string;
+    group: 'paid' | 'organic' | 'direct' | 'referral' | 'other';
+};
+
+export type LeadChannelsSettingsValues = { channels: LeadChannel[] };
+
+export type LeadCaptureSettingsValues = {
+    dedupe_window_hours: number;
+    manual_source_id: number | null;
+};
+
+export type LeadEscalationSettingsValues = {
+    enabled: boolean;
+    minutes: number;
+    reassign: boolean;
+};

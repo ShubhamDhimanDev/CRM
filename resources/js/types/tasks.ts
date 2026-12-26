@@ -65,3 +65,17 @@ export type RecordTasksResponse = {
     types: TaskTypeOption[];
     can: { view: boolean; create: boolean };
 };
+
+export type TaskTypeEntry = {
+    key: string;
+    label: string;
+    counts_as_contact: boolean;
+};
+
+export type TaskTypesSettingsValues = { types: TaskTypeEntry[] };
+
+export type AgendaSettingsValues = {
+    enabled: boolean;
+    /** `HH:MM` in the install timezone. */
+    send_at: string;
+};
