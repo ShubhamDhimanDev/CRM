@@ -17,6 +17,7 @@ use App\Modules\Platform\Contracts\CustomFieldTypes\MultiSelectType;
 use App\Modules\Platform\Contracts\CustomFieldTypes\NumberType;
 use App\Modules\Platform\Contracts\CustomFieldTypes\SelectType;
 use App\Modules\Platform\Contracts\CustomFieldTypes\TextType;
+use App\Modules\Platform\Contracts\DashboardRegistry;
 use App\Modules\Platform\Contracts\DocumentRegistry;
 use App\Modules\Platform\Contracts\ImporterRegistry;
 use App\Modules\Platform\Contracts\ListRegistry;
@@ -116,6 +117,7 @@ class PlatformServiceProvider extends ServiceProvider
         $this->app->singleton(PermissionRegistry::class);
         $this->app->singleton(ModuleRegistry::class);
         $this->app->singleton(NavigationRegistry::class);
+        $this->app->singleton(DashboardRegistry::class);
         $this->registerVisibility();
         $this->app->singleton(SettingsSectionRegistry::class);
         $this->app->singleton(NumberSequenceRegistry::class);

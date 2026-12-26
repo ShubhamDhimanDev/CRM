@@ -1,28 +1,61 @@
-import { Head } from '@inertiajs/react';
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
+import { Deferred, Head } from '@inertiajs/react';
+import { DashboardSections } from '@/components/dashboard/dashboard-sections';
+import { EmptyState } from '@/components/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
 import { dashboard } from '@/routes';
+import type { RecordPanel } from '@/types';
 
-export default function Dashboard() {
+type Props = {
+    hasSections: boolean;
+    /** Read after the page has opened. */
+    sections?: RecordPanel[];
+};
+
+export default function Dashboard({ hasSections, sections }: Props) {
     return (
         <>
             <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="grid auto-rows-min gap-4 md:grid-cols-3">
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                </div>
-                <div className="relative min-h-[100vh] flex-1 overflow-hidden rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border">
-                    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                </div>
+            <div className="flex flex-1 flex-col gap-6 p-4">
+                <h1 className="sr-only">Dashboard</h1>
+                {hasSections ? (
+                    <Deferred data="sections" fallback={<LoadingFigures />}>
+                        {sections && sections.length > 0 ? (
+                            <DashboardSections sections={sections} />
+                        ) : (
+                            <NoFigures />
+                        )}
+                    </Deferred>
+                ) : (
+                    <NoFigures />
+                )}
             </div>
         </>
+    );
+}
+
+function NoFigures() {
+    return (
+        <EmptyState
+            title="Nothing to show here"
+            description="Your role has no figures on the dashboard. Choose a page from the menu."
+        />
+    );
+}
+
+function LoadingFigures() {
+    return (
+        <div role="status" className="space-y-6">
+            <span className="sr-only">Loading the figures</span>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                {Array.from({ length: 5 }, (_, index) => (
+                    <Skeleton key={index} className="h-32 rounded-xl" />
+                ))}
+            </div>
+            <div className="grid gap-6 lg:grid-cols-2">
+                <Skeleton className="h-72 rounded-xl" />
+                <Skeleton className="h-72 rounded-xl" />
+            </div>
+        </div>
     );
 }
 

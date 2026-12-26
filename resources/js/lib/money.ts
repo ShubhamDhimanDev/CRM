@@ -69,6 +69,29 @@ export function formatMoney(
     return formatterFor(currency).format(Number(amount));
 }
 
+const compactFormatters = new Map<string, Intl.NumberFormat>();
+
+/** An amount for a narrow place, rounded: "$12.9K". Give the full one nearby. */
+export function formatCompactMoney(
+    amount: string,
+    currency: InstallCurrency | null,
+): string {
+    const key = currency ? `${currency.locale}:${currency.code}` : '';
+    let formatter = compactFormatters.get(key);
+
+    if (!formatter) {
+        formatter = new Intl.NumberFormat(currency?.locale, {
+            ...(currency && { style: 'currency', currency: currency.code }),
+            notation: 'compact',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 1,
+        });
+        compactFormatters.set(key, formatter);
+    }
+
+    return formatter.format(Number(amount));
+}
+
 /** A stored quantity or percentage without its last zeros: "12.5000" as "12.5". */
 export function shortDecimal(value: string): string {
     return value.includes('.') ? value.replace(/\.?0+$/, '') : value;

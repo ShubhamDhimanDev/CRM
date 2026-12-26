@@ -24,6 +24,7 @@ use App\Modules\Platform\Http\Controllers\Admin\SettingsSectionController;
 use App\Modules\Platform\Http\Controllers\Admin\TeamController;
 use App\Modules\Platform\Http\Controllers\Admin\UserController;
 use App\Modules\Platform\Http\Controllers\BrandImageController;
+use App\Modules\Platform\Http\Controllers\DashboardController;
 use App\Modules\Platform\Http\Controllers\ExportDownloadController;
 use App\Modules\Platform\Http\Controllers\ImportController;
 use App\Modules\Platform\Http\Controllers\PublicLinkController;
@@ -35,6 +36,8 @@ use App\Modules\Platform\Http\Middleware\OpenPublicLink;
 use App\Modules\Platform\Http\Middleware\ResolveSettingsSection;
 use App\Modules\Platform\Http\Middleware\ShareAdminNavigation;
 use Illuminate\Support\Facades\Route;
+
+Route::get('dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 /*
 | Admin panel (DES-0002 "Admin panel", TASK-0021). Every page needs its own
