@@ -1,0 +1,100 @@
+<?php
+
+/**
+ * The customer emails about booked jobs (DES-0010 "Reminders"), Markdown with
+ * merge tags. The packs whose businesses book jobs use them.
+ */
+return [
+    [
+        'key' => 'booking_confirmation',
+        'channel' => 'email',
+        'name' => 'Job booked',
+        'subject' => 'Your booking with {{ brand.name }} on {{ booking.date }}',
+        'body' => <<<'MARKDOWN'
+            Hi {{ contact.first_name | "there" }},
+
+            Your booking is confirmed.
+
+            Day: **{{ booking.date }}**
+            Time: **{{ booking.window }}**
+            Address: {{ booking.address | "to be confirmed" }}
+
+            {{ booking.technician_first_name }} will arrive within this time. If the day or time does not suit you, just reply to this email.
+
+            Kind regards,
+            {{ brand.name }}
+            MARKDOWN,
+    ],
+    [
+        'key' => 'booking_reminder_24h',
+        'channel' => 'email',
+        'name' => 'Job reminder, one day before',
+        'subject' => 'Reminder: your booking on {{ booking.date }}',
+        'body' => <<<'MARKDOWN'
+            Hi {{ contact.first_name | "there" }},
+
+            This is a reminder of your booking with {{ brand.name }}.
+
+            Day: **{{ booking.date }}**
+            Time: **{{ booking.window }}**
+            Address: {{ booking.address | "to be confirmed" }}
+
+            If something came up, please reply to this email as soon as you can.
+
+            Kind regards,
+            {{ brand.name }}
+            MARKDOWN,
+    ],
+    [
+        'key' => 'booking_reminder_2h',
+        'channel' => 'email',
+        'name' => 'Job reminder, two hours before',
+        'subject' => 'We will be with you today, {{ booking.window }}',
+        'body' => <<<'MARKDOWN'
+            Hi {{ contact.first_name | "there" }},
+
+            {{ booking.technician_first_name }} from {{ brand.name }} will be with you today between **{{ booking.window }}**.
+
+            Address: {{ booking.address | "to be confirmed" }}
+
+            See you soon,
+            {{ brand.name }}
+            MARKDOWN,
+    ],
+    [
+        'key' => 'booking_rescheduled',
+        'channel' => 'email',
+        'name' => 'Job moved',
+        'subject' => 'Your booking was moved to {{ booking.date }}',
+        'body' => <<<'MARKDOWN'
+            Hi {{ contact.first_name | "there" }},
+
+            Your booking has a new time.
+
+            Day: **{{ booking.date }}**
+            Time: **{{ booking.window }}**
+            Address: {{ booking.address | "to be confirmed" }}
+
+            If the new time does not suit you, just reply to this email.
+
+            Kind regards,
+            {{ brand.name }}
+            MARKDOWN,
+    ],
+    [
+        'key' => 'booking_cancelled',
+        'channel' => 'email',
+        'name' => 'Job cancelled',
+        'subject' => 'Your booking on {{ booking.date }} was cancelled',
+        'body' => <<<'MARKDOWN'
+            Hi {{ contact.first_name | "there" }},
+
+            Your booking on {{ booking.date }}, {{ booking.window }}, was cancelled.
+
+            If you would like another time, or did not expect this, just reply to this email.
+
+            Kind regards,
+            {{ brand.name }}
+            MARKDOWN,
+    ],
+];

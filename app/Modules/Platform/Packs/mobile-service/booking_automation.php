@@ -1,0 +1,66 @@
+<?php
+
+/**
+ * The automation rules about booked jobs (DES-0010 "Reminders", #31). A
+ * reminder whose time was over when the job was booked is not sent, and a
+ * moved job gets its reminders for the new time only.
+ */
+$stillBooked = ['condition' => 'scheduling.booking_is_scheduled'];
+$reachable = ['condition' => 'communications.contact_reachable'];
+$message = fn (string $step, string $template): array => [
+    'key' => $step,
+    'action' => 'communications.send_customer_message',
+    'params' => ['template' => $template],
+];
+$beforeStart = fn (int $hours): array => [
+    'value' => $hours,
+    'unit' => 'hours',
+    'direction' => 'before',
+    'anchor' => 'booking.starts_at',
+];
+
+return [
+    [
+        'key' => 'scheduling.booking_confirmation',
+        'name' => 'Confirm booked jobs',
+        'description' => 'Emails the customer the day and time as soon as a job is booked.',
+        'trigger' => 'scheduling.booking_created',
+        'conditions' => [$stillBooked, $reachable],
+        'steps' => [$message('confirm', 'booking_confirmation')],
+    ],
+    [
+        'key' => 'scheduling.booking_reminders',
+        'name' => 'Remind customers of booked jobs',
+        'description' => 'Emails the customer 24 hours and 2 hours before the job.',
+        'trigger' => 'scheduling.booking_created',
+        'conditions' => [$stillBooked, $reachable],
+        'steps' => [
+            [...$message('remind_24h', 'booking_reminder_24h'), 'offset' => $beforeStart(24)],
+            [...$message('remind_2h', 'booking_reminder_2h'), 'offset' => $beforeStart(2)],
+        ],
+    ],
+    [
+        'key' => 'scheduling.booking_rescheduled_notice',
+        'name' => 'Tell customers about a moved job',
+        'description' => 'Emails the customer the new day and time when a job is moved.',
+        'trigger' => 'scheduling.booking_rescheduled',
+        'conditions' => [$stillBooked, $reachable],
+        'steps' => [$message('tell_customer', 'booking_rescheduled')],
+    ],
+    [
+        'key' => 'scheduling.booking_cancelled_notice',
+        'name' => 'Tell customers about a cancelled job',
+        'description' => 'Emails the customer when a job that was still to come is cancelled.',
+        'trigger' => 'scheduling.booking_cancelled',
+        'conditions' => [$reachable],
+        'steps' => [$message('tell_customer', 'booking_cancelled')],
+    ],
+    [
+        'key' => 'scheduling.technician_next_day_jobs',
+        'name' => 'Send technicians their jobs',
+        'description' => 'Sends every technician the list of their jobs on the evening before.',
+        'trigger' => 'scheduling.next_day_jobs',
+        'conditions' => [],
+        'steps' => [['key' => 'send_lists', 'action' => 'scheduling.send_next_day_jobs']],
+    ],
+];

@@ -1,7 +1,10 @@
 <?php
 
 /**
- * The customer emails of the generic pack, which also fit on-site service.
- * The texts about bookings come with the bookings (M3).
+ * The customer emails of the generic pack, which also fit on-site service,
+ * and those about booked jobs.
  */
-return require dirname(__DIR__).'/generic/templates.php';
+return [
+    ...require dirname(__DIR__).'/generic/templates.php',
+    ...require __DIR__.'/booking_templates.php',
+];

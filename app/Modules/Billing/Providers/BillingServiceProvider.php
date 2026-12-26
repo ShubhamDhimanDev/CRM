@@ -6,8 +6,10 @@ use App\Models\User;
 use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Automation\Contracts\AutomationRegistry;
+use App\Modules\Automation\Contracts\RecordSubjects;
 use App\Modules\Billing\Access\ContactsWithInvoices;
 use App\Modules\Billing\Access\DealsWithInvoices;
+use App\Modules\Billing\Access\InvoicesOfErasedContact;
 use App\Modules\Billing\Access\InvoicesOfMergedContact;
 use App\Modules\Billing\Actions\AlertInvoiceOverdue;
 use App\Modules\Billing\Actions\AlertInvoiceToReview;
@@ -39,6 +41,7 @@ use App\Modules\Communications\Contracts\TemplateRegistry;
 use App\Modules\Communications\Data\TemplateDefinition;
 use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
+use App\Modules\Contacts\Contracts\ContactErasureParticipants;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
@@ -57,6 +60,7 @@ use App\Modules\Platform\Contracts\PermissionRegistry;
 use App\Modules\Platform\Contracts\PublicLinkRegistry;
 use App\Modules\Platform\Contracts\RecordTypeRegistry;
 use App\Modules\Platform\Contracts\SearchProviderRegistry;
+use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Contracts\SettingsSectionRegistry;
 use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
@@ -101,7 +105,7 @@ class BillingServiceProvider extends ServiceProvider
                 page: 'billing/admin/settings/invoicing', permission: 'billing.settings.update', settingsClass: InvoicingSettings::class,
                 description: 'When the CRM makes an invoice by itself, and what happens to it then.',
                 props: fn (): array => [
-                    'triggers' => array_map(fn (InvoiceTrigger $trigger): array => ['value' => $trigger->value, 'label' => $trigger->label()], InvoiceTrigger::cases()),
+                    'triggers' => array_map(fn (InvoiceTrigger $trigger): array => ['value' => $trigger->value, 'label' => $trigger->label()], $this->offeredTriggers()),
                     'autoModes' => array_map(fn (InvoiceAutoMode $mode): array => ['value' => $mode->value, 'label' => $mode->label()], InvoiceAutoMode::cases()),
                 ],
             ));
@@ -117,6 +121,10 @@ class BillingServiceProvider extends ServiceProvider
                 permission: Invoice::VIEW_PERMISSION,
                 order: 18,
             ));
+        });
+
+        $this->callAfterResolving(RecordSubjects::class, function (RecordSubjects $subjects): void {
+            $subjects->register(Deal::ALIAS, Invoice::ALIAS, fn (Model $deal): array => array_values(Invoice::query()->where('deal_id', $deal->getKey())->pluck('id')->all()));
         });
 
         $this->callAfterResolving(DealPanelRegistry::class, function (DealPanelRegistry $panels): void {
@@ -201,6 +209,10 @@ class BillingServiceProvider extends ServiceProvider
             $guards->register(ContactsWithInvoices::class);
         });
 
+        $this->callAfterResolving(ContactErasureParticipants::class, function (ContactErasureParticipants $participants): void {
+            $participants->register(InvoicesOfErasedContact::class);
+        });
+
         $this->callAfterResolving(ContactMergeParticipants::class, function (ContactMergeParticipants $participants): void {
             $participants->register(InvoicesOfMergedContact::class);
         });
@@ -267,6 +279,21 @@ class BillingServiceProvider extends ServiceProvider
             subject: Invoice::class,
             records: fn (Invoice $invoice): array => ['contact' => $invoice->contact, 'deal' => $invoice->deal, 'invoice' => $invoice],
         );
+    }
+
+    /**
+     * "Job completed" needs the bookings of Scheduling; it stays in the list
+     * while it is chosen, so the page never shows another choice than the
+     * stored one.
+     *
+     * @return list<InvoiceTrigger>
+     */
+    private function offeredTriggers(): array
+    {
+        $isOffered = app(ModuleRegistry::class)->isEnabled('scheduling')
+            || app(Settings::class)->get(InvoicingSettings::class)->trigger === InvoiceTrigger::JobCompleted;
+
+        return array_values(array_filter(InvoiceTrigger::cases(), fn (InvoiceTrigger $trigger): bool => $isOffered || $trigger !== InvoiceTrigger::JobCompleted));
     }
 
     /**

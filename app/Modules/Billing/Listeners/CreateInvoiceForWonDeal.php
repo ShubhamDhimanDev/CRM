@@ -6,6 +6,7 @@ use App\Modules\Billing\Actions\CreateInvoiceForDeal;
 use App\Modules\Billing\BillingModule;
 use App\Modules\Billing\Data\Settings\InvoicingSettings;
 use App\Modules\Billing\Enums\InvoiceTrigger;
+use App\Modules\Pipelines\Enums\DealStatus;
 use App\Modules\Pipelines\Events\DealWon;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\Settings;
@@ -39,6 +40,6 @@ class CreateInvoiceForWonDeal implements ShouldQueueAfterCommit
             return;
         }
 
-        $this->createInvoiceForDeal->automatically($event->dealId);
+        $this->createInvoiceForDeal->automatically($event->dealId, [DealStatus::Won]);
     }
 }

@@ -13,6 +13,7 @@ use App\Modules\Payments\Providers\PaymentsServiceProvider;
 use App\Modules\Pipelines\Providers\PipelinesServiceProvider;
 use App\Modules\Platform\Providers\PlatformServiceProvider;
 use App\Modules\Quotes\Providers\QuotesServiceProvider;
+use App\Modules\Scheduling\Providers\SchedulingServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
 
@@ -35,6 +36,7 @@ return [
     PipelinesServiceProvider::class,
     LeadsServiceProvider::class,
     QuotesServiceProvider::class,
+    SchedulingServiceProvider::class,
     BillingServiceProvider::class,
     PaymentsServiceProvider::class,
 ];

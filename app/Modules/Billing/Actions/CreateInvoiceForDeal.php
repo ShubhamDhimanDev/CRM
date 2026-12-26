@@ -10,6 +10,7 @@ use App\Modules\Catalogue\Actions\PriceDocument;
 use App\Modules\Catalogue\Actions\SaveDocumentLines;
 use App\Modules\Catalogue\Data\DocumentLineContent;
 use App\Modules\Catalogue\Data\DocumentTotals;
+use App\Modules\Contacts\Actions\EnsureContactNotErased;
 use App\Modules\Pipelines\Enums\DealStatus;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Platform\Contracts\Settings;
@@ -45,6 +46,7 @@ class CreateInvoiceForDeal
         private readonly SaveDocumentLines $saveDocumentLines,
         private readonly Settings $settings,
         private readonly InvoiceTimeline $timeline,
+        private readonly EnsureContactNotErased $ensureNotErased,
     ) {}
 
     /**
@@ -59,22 +61,29 @@ class CreateInvoiceForDeal
                 throw ValidationException::withMessages(['deal' => __('This deal was deleted.')]);
             }
 
+            $this->ensureNotErased->handle($deal->contact_id, 'deal');
+
             return $this->create($deal, $actor, []);
         }, attempts: 3);
     }
 
     /**
-     * The one automatic invoice of a won deal.
+     * The one automatic invoice of a deal.
      *
-     * @return Invoice|null Null when the deal already had one, also a discarded one, or is not won
+     * @param  list<DealStatus>  $statuses  Where the deal must stand
+     * @return Invoice|null Null when the deal already had one, also a discarded one, or stands elsewhere
      */
-    public function automatically(int $dealId): ?Invoice
+    public function automatically(int $dealId, array $statuses): ?Invoice
     {
-        return DB::transaction(function () use ($dealId): ?Invoice {
+        return DB::transaction(function () use ($dealId, $statuses): ?Invoice {
             $deal = Deal::query()->lockForUpdate()->find($dealId);
             $origin = ['origin' => self::AUTOMATIC_ORIGIN, 'origin_ref' => "deal:{$dealId}"];
 
-            if ($deal === null || $deal->status !== DealStatus::Won || Invoice::query()->where($origin)->exists()) {
+            if ($deal === null || ! in_array($deal->status, $statuses, true) || Invoice::query()->where($origin)->exists()) {
+                return null;
+            }
+
+            if ($deal->contact->isErased()) {
                 return null;
             }
 

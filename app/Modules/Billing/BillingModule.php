@@ -9,9 +9,8 @@ use App\Modules\Platform\Enums\DependencyKind;
  * Billing (DES-0001, DES-0011): the invoices of a deal and what is still due
  * on them.
  *
- * Optional. DES-0001 also allows an event edge to Scheduling, declared when
- * the code that uses it lands. Billing does not know Payments, which depends
- * on it.
+ * Optional. It hears from Scheduling that a job is done. Billing does not
+ * know Payments, which depends on it.
  */
 class BillingModule implements ModuleDefinition
 {
@@ -57,6 +56,7 @@ class BillingModule implements ModuleDefinition
             'pipelines' => DependencyKind::Hard,
             'quotes' => DependencyKind::Hard,
             'communications' => DependencyKind::Hard,
+            'scheduling' => DependencyKind::Event,
         ];
     }
 }
