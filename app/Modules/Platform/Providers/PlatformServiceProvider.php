@@ -3,6 +3,7 @@
 namespace App\Modules\Platform\Providers;
 
 use App\Models\User;
+use App\Modules\Platform\Access\IndexedPermissionRegistrar;
 use App\Modules\Platform\Actions\UpdateNumberSequence;
 use App\Modules\Platform\Console\Commands\InstallCommand;
 use App\Modules\Platform\Console\Commands\PruneExportsCommand;
@@ -107,6 +108,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
+use Spatie\Permission\PermissionRegistrar;
 
 class PlatformServiceProvider extends ServiceProvider
 {
@@ -136,6 +138,9 @@ class PlatformServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        // Here and not in register(): spatie binds its own while it boots.
+        $this->app->singleton(PermissionRegistrar::class, IndexedPermissionRegistrar::class);
 
         Route::middleware('web')->group(function (): void {
             $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
