@@ -215,7 +215,7 @@ _Last updated: 2026-12-26_
   (TASK-0041, in review); to be tried when staging exists.
 - **Pack views (2026-12-26):** the ready-made list view of the mobile-service pack,
   missing until now, is built (TASK-0153, in review).
-- **Ready to start (`todo`):** TASK-0040 (staging).
+- **In progress:** TASK-0040 (staging): the automatic deploy is written, the server is not set up yet.
 - **Mailbox (2026-12-26):** [DES-0012](designs/DES-0012-mailbox-two-way-email.md)
   (two-way email with Google) approved and built (TASK-0121 to TASK-0123, in
   review). Not tried with a real Google account yet.

@@ -2,14 +2,14 @@
 id: TASK-0040
 title: Set up the single shared staging environment
 type: task
-status: todo
+status: in-progress
 owner: devops-engineer
 priority: high
 plan: PLAN-0001
 plan_rows: [34]
 depends_on: [TASK-0027, TASK-0039]
 created: 2026-12-10
-updated: 2026-12-21
+updated: 2026-12-26
 related: [REQ-0001, ADR-0002, ADR-0004, ADR-0007]
 tags: [m0, devops, staging]
 ---
@@ -49,6 +49,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 - 2026-12-10 - project-manager - created.
 - 2026-12-21 - main session - unblocked: all dependencies `done`; moved to `todo`.
 - 2026-12-23 - main session - from TASK-0090: the web server's access log must not store the token of public links; mask the path of `/p/...` in the log format of the site.
+- 2026-12-26 - main session - started: `.github/workflows/deploy.yml` and `.github/scripts/activate-release.sh` deploy `main` to staging, with a [setup guide](../guides/automatic-deploy-to-test-server.md) for HestiaCP. Tried in containers with PHP 8.4 against MySQL 8.4 and MariaDB 11.4: first deploy, `crm:install`, upgrade, a failing migration and the resumed upgrade after it. Not run on the real server yet.
 
 ## Outcome
 

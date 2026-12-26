@@ -74,7 +74,8 @@ The examples use the path `/var/www/crm` and the user `deploy`, as in
 ### 2. Check it on staging
 
 1. Bring the commit of `dev` to staging with
-   [the deploy steps](#deploy-steps-for-staging-and-clients).
+   [the automatic deploy](automatic-deploy-to-test-server.md): run its workflow for
+   `dev`. By itself it deploys only `main`.
 2. Test both ways a client gets the release:
     - **Upgrade:** start from the previous release with data in it and run
       `crm:upgrade`. The first release has no such start.
