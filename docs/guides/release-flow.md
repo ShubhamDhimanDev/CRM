@@ -180,7 +180,7 @@ The user, on GitHub:
 Prepare the server as ADR-0007 section 3 says, check out the tag, and run steps 5
 and 8 to 11 above. In place of the backup and the upgrade:
 
-1. Fill in `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, the MySQL
+1. Fill in `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, the
    database, the mail server and `QUEUE_FAILED_ALERT_MAIL_TO`. Create the key with
    `php artisan key:generate`.
 2. `php artisan crm:install --force` asks for the name, country values, tax, pack

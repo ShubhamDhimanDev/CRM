@@ -6,7 +6,7 @@ status: current
 owner: devops-engineer
 created: 2026-12-26
 updated: 2026-12-26
-related: [TASK-0040, ADR-0002, ADR-0004, ADR-0007, DES-0006]
+related: [TASK-0040, ADR-0002, ADR-0004, ADR-0007, ADR-0010, DES-0006]
 tags: [deploy, staging, ci, hestiacp]
 ---
 
@@ -49,17 +49,19 @@ U=hestia-user            # the HestiaCP user that owns the domain
 D=crm.example.com        # the domain
 IP=203.0.113.10          # the public address of the server
 S=/home/$U/web/$D
+PHP=php8.4               # or php8.3
 PORT=$(sshd -T | awk '/^port /{print $2; exit}')
 ```
 
-### 1. PHP 8.4
+### 1. PHP 8.3 or 8.4
 
 ```bash
-php8.4 -v || /usr/local/hestia/bin/v-add-web-php 8.4
-apt install -y php8.4-{cli,fpm,mysql,sqlite3,bcmath,intl,gd,mbstring,xml,curl,zip}
+$PHP -v || /usr/local/hestia/bin/v-add-web-php ${PHP#php}
+apt install -y $PHP-{cli,fpm,mysql,bcmath,intl,gd,mbstring,xml,curl,zip}
 ```
 
-Then in HestiaCP, edit the domain: set the backend template to `PHP-8_4`, switch on
+Then in HestiaCP, edit the domain: set the backend template to the same
+version, for example `PHP-8_4`, switch on
 SSL with Let's Encrypt and the redirect to HTTPS.
 
 ### 2. Folder and SSH access
@@ -75,6 +77,21 @@ cat /root/crm_deploy_key.pub >> /home/$U/.ssh/authorized_keys
 chown $U:$U /home/$U/.ssh/authorized_keys
 chmod 600 /home/$U/.ssh/authorized_keys
 ```
+
+If the CRM was already installed by hand in `public_html`, move that copy out, and keep
+its settings and uploads. A deploy refuses to run while it is there, because the
+browser could read `.env`:
+
+```bash
+install -d -o $U -g $U $S/private/crm/shared
+mv $S/public_html $S/private/by-hand
+install -d -o $U -g $U -m 751 $S/public_html
+cp -a $S/private/by-hand/.env $S/private/crm/shared/.env
+cp -a $S/private/by-hand/storage $S/private/crm/shared/storage
+```
+
+In HestiaCP, switch off "Custom document root" for the domain. With `.env` in place,
+the first deploy goes straight to installing or upgrading.
 
 ### 3. GitHub secrets
 
@@ -110,15 +127,15 @@ Then delete the private key from the server: `rm /root/crm_deploy_key`.
 
     HestiaCP installs MariaDB unless MySQL 8 was chosen; see
     `mysql -e 'select version()'`. With MySQL 8, use `DB_CONNECTION=mysql`. Leave
-    `APP_ENV=staging`: `production` refuses MariaDB.
+    `APP_ENV=staging`.
 
 4. Run the workflow again. It puts the code in place and warns that the CRM is not
    installed yet.
 5. Install it. The command asks for the brand, the pack and the first Owner:
 
     ```bash
-    su - $U -c "cd $S/private/crm/current && php8.4 artisan crm:install"
-    su - $U -c "cd $S/private/crm/current && php8.4 artisan notifications:vapid && php8.4 artisan optimize"
+    su - $U -c "cd $S/private/crm/current && $PHP artisan crm:install"
+    su - $U -c "cd $S/private/crm/current && $PHP artisan notifications:vapid && $PHP artisan optimize"
     ```
 
 ### 5. Scheduler and queue worker
@@ -127,7 +144,7 @@ In HestiaCP, add a cron job for the user that runs every minute (`* * * * *`), w
 the output of this as its command:
 
 ```bash
-echo "php8.4 $S/private/crm/current/artisan schedule:run >/dev/null 2>&1"
+echo "$PHP $S/private/crm/current/artisan schedule:run >/dev/null 2>&1"
 ```
 
 The queue worker, as a service:
@@ -142,7 +159,7 @@ After=network.target
 User=$U
 Group=$U
 WorkingDirectory=$S/private/crm/current
-ExecStart=/usr/bin/php8.4 $S/private/crm/current/artisan queue:work database --queue=webhooks,notifications,default,automation,integrations,imports,reports --sleep=1 --tries=3 --timeout=60 --max-time=3600
+ExecStart=/usr/bin/$PHP $S/private/crm/current/artisan queue:work database --queue=webhooks,notifications,default,automation,integrations,imports,reports --sleep=1 --tries=3 --timeout=60 --max-time=3600
 Restart=always
 RestartSec=3
 TimeoutStopSec=70
@@ -180,9 +197,6 @@ The error is at the end of the "Upload and activate the release" step.
   Owner's password.
 - After a change in `.env`, run `php8.4 artisan optimize` and
   `php8.4 artisan queue:restart` in `private/crm/current`, as the user of the domain.
-- MariaDB is good enough for testing, but clients run MySQL 8
-  ([ADR-0007](../decisions/ADR-0007-mysql-production-vps-hosting.md)). Search works
-  without the full-text index there.
 - The site relies on Apache behind nginx, HestiaCP's default. With nginx alone, the
   web template of the domain must send unknown addresses to `index.php`.
 - `ExampleDataSeeder` needs Composer's development packages, which a deploy leaves

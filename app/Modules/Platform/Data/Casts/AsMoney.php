@@ -3,8 +3,8 @@
 namespace App\Modules\Platform\Data\Casts;
 
 use App\Modules\Platform\Data\Currency;
+use App\Modules\Platform\Data\Decimal;
 use App\Modules\Platform\Data\Money;
-use BcMath\Number;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Contracts\Database\Eloquent\ComparesCastableAttributes;
 use Illuminate\Database\Eloquent\Model;
@@ -22,7 +22,7 @@ use InvalidArgumentException;
  * SQLite returns decimal columns as `int` or `float`; those are read through
  * `sprintf('%.4F')`, never `(string) $float`, which can give exponent notation.
  *
- * @implements CastsAttributes<Money, Money|Number|numeric-string|int>
+ * @implements CastsAttributes<Money, Money|Decimal|numeric-string|int>
  */
 final readonly class AsMoney implements CastsAttributes, ComparesCastableAttributes
 {

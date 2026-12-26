@@ -44,7 +44,7 @@ return new class extends Migration
             $table->index(['team_id', 'created_at', 'id']);
             $table->index(['created_at', 'id']);
 
-            if (Schema::getConnection()->getDriverName() === 'mysql') {
+            if (in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
                 $table->fullText('display_name');
             }
         });

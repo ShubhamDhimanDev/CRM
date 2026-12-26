@@ -9,7 +9,7 @@ created: 2026-12-10
 updated: 2026-12-26
 related: [ADR-0002, ADR-0003, ADR-0004, ADR-0006]
 superseded_by:
-amended_by: [ADR-0006]
+amended_by: [ADR-0006, ADR-0010]
 tags: [database, mysql, sqlite, hosting, deployment, backups]
 ---
 
@@ -30,6 +30,9 @@ tags: [database, mysql, sqlite, hosting, deployment, backups]
 > is deployed automatically from `main` by GitHub Actions; see
 > [the guide](../guides/automatic-deploy-to-test-server.md). Client installs stay
 > manual, from release tags.
+
+> **Amended 2026-12-26 by [ADR-0010](ADR-0010-php-83-and-mariadb-support.md):**
+> MariaDB 10.11 or newer is supported beside MySQL 8, and PHP 8.3 beside 8.4.
 
 ## Context
 

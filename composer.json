@@ -22,7 +22,8 @@
         "laravel/wayfinder": "^0.1.14",
         "minishlink/web-push": "^11.0",
         "spatie/laravel-permission": "^8.6",
-        "stripe/stripe-php": "^24.0"
+        "stripe/stripe-php": "^24.0",
+        "symfony/polyfill-php84": "^1.31"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",
@@ -34,8 +35,8 @@
         "laravel/sail": "^1.53",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.9.3",
-        "pestphp/pest": "^5.4",
-        "pestphp/pest-plugin-laravel": "^5.0"
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.0"
     },
     "autoload": {
         "psr-4": {
@@ -115,6 +116,9 @@
     "config": {
         "optimize-autoloader": true,
         "preferred-install": "dist",
+        "platform": {
+            "php": "8.3.0"
+        },
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,

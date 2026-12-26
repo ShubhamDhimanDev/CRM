@@ -31,7 +31,7 @@ dir="$base/releases/$release"
 shared="$base/shared"
 keep=3
 
-php="$(command -v php8.4 || command -v php)" || {
+php="$(command -v php8.4 || command -v php8.3 || command -v php)" || {
     echo "::error::PHP is not installed on the server."
     exit 1
 }
@@ -40,6 +40,14 @@ if [ ! -d "$public" ]; then
     echo "::error::There is no public_html folder in VPS_SITE_PATH. It must be the folder of the domain, like /home/<user>/web/<domain>."
     exit 1
 fi
+
+# The app itself must never lie in the public folder, where .env could be read.
+for file in .env artisan .git; do
+    if [ -e "$public/$file" ]; then
+        echo "::error::public_html holds $file of a copy installed by hand. Move that copy out first; see the setup guide."
+        exit 1
+    fi
+done
 
 # Wide enough that artisan does not wrap the messages read below.
 export COLUMNS=250

@@ -5,7 +5,7 @@
 
 ## Foundational Context
 
-This application is a Laravel application running on PHP 8.4. Always use the APIs that match the installed major version of each package — do not assume a version.
+This application is a Laravel application running on PHP 8.3 and newer (ADR-0010). Always use the APIs that match the installed major version of each package — do not assume a version.
 
 Before relying on a package's API, confirm its installed version:
 
@@ -185,6 +185,6 @@ Use Wayfinder to generate TypeScript functions for Laravel routes. Import from `
 
 - This is a universal CRM sold and installed separately for each brand/client: one running instance serves exactly one brand. It is not a SaaS and has no multi-tenancy (ADR-0004).
 - Keep the core brand- and industry-agnostic. A client's specifics (name, branding, tax, currency, pipelines, products, templates, timings) are configuration data or an industry pack; client-only behaviour goes in isolated client custom code (ADR-0006). Never hard-code one client's values.
-- Domain code lives in `app/Modules/{Name}` (ADR-0003, ADR-0005). Production is always MySQL 8 on the client's own server; local development uses SQLite (ADR-0007).
+- Domain code lives in `app/Modules/{Name}` (ADR-0003, ADR-0005). Production is MySQL 8 or MariaDB 10.11 on the client's own server; local development uses SQLite (ADR-0007, ADR-0010).
 - Roles and permissions use `spatie/laravel-permission` with team/branch visibility (ADR-0009). Module on/off switches and brand settings are install-wide data managed in the admin panel.
 - Releases are major versions (1, 2, 3...); the current major and the two before it are supported (ADR-0008).

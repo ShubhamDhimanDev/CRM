@@ -3,8 +3,8 @@
 namespace App\Modules\Integrations\Adapters\Stripe;
 
 use App\Modules\Platform\Data\Currency;
+use App\Modules\Platform\Data\Decimal;
 use App\Modules\Platform\Data\Money;
-use BcMath\Number;
 use InvalidArgumentException;
 
 /**
@@ -67,10 +67,10 @@ final class StripeAmounts
 
     public static function fromStripe(int $units, Currency $currency): Money
     {
-        return Money::of((new Number($units))->div(self::unitsPerWhole($currency), Money::SCALE));
+        return Money::of((new Decimal($units))->div(self::unitsPerWhole($currency), Money::SCALE));
     }
 
-    private static function unitsPerWhole(Currency $currency): Number
+    private static function unitsPerWhole(Currency $currency): Decimal
     {
         $digits = match (true) {
             in_array($currency->code, self::ZERO_DECIMAL, true) => 0,
@@ -78,6 +78,6 @@ final class StripeAmounts
             default => $currency->minorUnits(),
         };
 
-        return (new Number(10))->pow($digits);
+        return (new Decimal(10))->pow($digits);
     }
 }

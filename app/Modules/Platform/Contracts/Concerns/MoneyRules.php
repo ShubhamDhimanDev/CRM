@@ -3,7 +3,7 @@
 namespace App\Modules\Platform\Contracts\Concerns;
 
 use App\Modules\Platform\Data\Currency;
-use BcMath\Number;
+use App\Modules\Platform\Data\Decimal;
 use Closure;
 
 /**
@@ -82,10 +82,10 @@ trait MoneyRules
      * The value when it is an unsigned decimal of up to `$digits` whole
      * digits and four decimal places, else null.
      */
-    private function plainDecimal(mixed $value, int $digits): ?Number
+    private function plainDecimal(mixed $value, int $digits): ?Decimal
     {
         return is_string($value) && is_numeric($value) && preg_match("/^\d{1,{$digits}}(\.\d{1,4})?$/D", $value) === 1
-            ? new Number($value)
+            ? new Decimal($value)
             : null;
     }
 }

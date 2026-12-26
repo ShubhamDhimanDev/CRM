@@ -6,8 +6,8 @@ use App\Modules\Platform\Contracts\Concerns\ReadsSettingsValues;
 use App\Modules\Platform\Contracts\GuardsSettingsChanges;
 use App\Modules\Platform\Contracts\MoneyValueRegistry;
 use App\Modules\Platform\Contracts\SettingsGroup;
+use App\Modules\Platform\Data\Decimal;
 use App\Modules\Platform\Enums\TaxRounding;
-use BcMath\Number;
 use Closure;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -213,7 +213,7 @@ final class TaxSettings implements GuardsSettingsChanges, SettingsGroup
     }
 
     /**
-     * A percent as a four-decimal string, computed with `BcMath\Number`.
+     * A percent as a four-decimal string, computed with `Decimal`.
      * Anything that is not a decimal string (a float, a malformed value)
      * reads as `"0.0000"`; validation keeps such values from being saved.
      */
@@ -223,7 +223,7 @@ final class TaxSettings implements GuardsSettingsChanges, SettingsGroup
             return '0.0000';
         }
 
-        return (string) (new Number($percent))->round(4);
+        return (string) (new Decimal($percent))->round(4);
     }
 
     /**
@@ -233,7 +233,7 @@ final class TaxSettings implements GuardsSettingsChanges, SettingsGroup
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
             if (is_string($value) && is_numeric($value) && preg_match(self::PERCENT_PATTERN, $value) === 1
-                && (new Number($value))->compare('100') > 0) {
+                && (new Decimal($value))->compare('100') > 0) {
                 $fail(__('The tax percentage may not be greater than 100.'));
             }
         };

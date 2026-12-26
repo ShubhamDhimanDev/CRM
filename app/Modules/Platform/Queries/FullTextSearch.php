@@ -9,10 +9,10 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 
 /**
- * Text search that works on MySQL and SQLite (DES-0007 K11, ADR-0007).
- * MySQL uses a FULLTEXT index in boolean mode, SQLite `LIKE`. A search is a
- * set of probes: queries that each select an `id` through one index, joined
- * by `whereFoundBy()`.
+ * Text search that works on MySQL, MariaDB and SQLite (DES-0007 K11,
+ * ADR-0010). MySQL and MariaDB use a FULLTEXT index in boolean mode,
+ * SQLite `LIKE`. A search is a set of probes: queries that each select an
+ * `id` through one index, joined by `whereFoundBy()`.
  */
 class FullTextSearch
 {
@@ -64,7 +64,7 @@ class FullTextSearch
 
         $connection = $query->getConnection();
 
-        if ($connection instanceof Connection && $connection->getDriverName() === 'mysql') {
+        if ($connection instanceof Connection && in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
             $indexed = array_filter($words, fn (string $word): bool => mb_strlen($word) >= self::MIN_WORD_LENGTH && ! in_array(mb_strtolower($word), self::STOPWORDS, true));
 
             if ($indexed === []) {
