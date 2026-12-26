@@ -29,6 +29,7 @@ use App\Modules\Platform\Contracts\PackRegistry;
 use App\Modules\Platform\Contracts\PackSectionRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
 use App\Modules\Platform\Contracts\PublicLinkRegistry;
+use App\Modules\Platform\Contracts\RecordTraceErasers;
 use App\Modules\Platform\Contracts\RecordTypeRegistry;
 use App\Modules\Platform\Contracts\RecordVisibility;
 use App\Modules\Platform\Contracts\SearchProviderRegistry;
@@ -120,6 +121,7 @@ class PlatformServiceProvider extends ServiceProvider
         $this->app->singleton(NumberSequenceRegistry::class);
         $this->app->singleton(DocumentRegistry::class);
         $this->app->singleton(PublicLinkRegistry::class);
+        $this->app->singleton(RecordTraceErasers::class);
         $this->registerCustomFields();
         $this->registerInstall();
     }

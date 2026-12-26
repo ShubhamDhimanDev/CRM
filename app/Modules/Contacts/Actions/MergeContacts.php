@@ -56,7 +56,7 @@ class MergeContacts
             $survivor = $contacts->get($survivor->id);
             $merged = $contacts->get($merged->id);
 
-            if ($survivor === null || $merged === null) {
+            if ($survivor === null || $merged === null || $survivor->isErased() || $merged->isErased()) {
                 throw ValidationException::withMessages(['contact' => __('One of the contacts was merged or deleted meanwhile.')]);
             }
 

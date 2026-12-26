@@ -31,7 +31,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * as a deal the user can see (K5).
  * `display_name`, `email_normalized` and `phone_e164` are set by Contacts'
  * Actions, never by forms. A merged-away contact keeps `merged_into_id` and
- * is soft-deleted.
+ * is soft-deleted. An erased one (DES-0013) is an empty row that only keeps
+ * the documents that have to stay; lists and searches leave it out.
  *
  * @property int $id
  * @property string $first_name
@@ -54,6 +55,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property CarbonImmutable|null $deleted_at
+ * @property CarbonImmutable|null $erased_at
  * @property-read User|null $owner
  * @property-read Team|null $team
  * @property-read Contact|null $mergedInto
@@ -83,12 +85,14 @@ class Contact extends Model implements HasVisibility
     /**
      * Only the contacts the user reaches for the scoped ability: the
      * own/team/all rule of `AppliesVisibility`, and, for viewing, OR any
-     * registered access contributor's condition (K5).
+     * registered access contributor's condition (K5). Erased contacts are
+     * left out (DES-0013 E6).
      *
      * @param  Builder<static>  $query
      */
     public function scopeVisibleTo(Builder $query, User $user, string $permission): void
     {
+        $query->whereNull($query->qualifyColumn('erased_at'));
         $contributors = $permission === self::VIEW_PERMISSION ? app(ContactAccessContributors::class)->all() : [];
 
         if ($contributors === [] || app(RecordVisibility::class)->scopeFor($user, $permission) === VisibilityScope::All) {
@@ -159,6 +163,11 @@ class Contact extends Model implements HasVisibility
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function isErased(): bool
+    {
+        return $this->erased_at !== null;
+    }
+
     public function auditLabel(): ?string
     {
         return $this->display_name;
@@ -177,6 +186,7 @@ class Contact extends Model implements HasVisibility
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
             'deleted_at' => 'immutable_datetime',
+            'erased_at' => 'immutable_datetime',
         ];
     }
 }

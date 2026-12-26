@@ -3,9 +3,11 @@
 namespace App\Modules\Contacts\Providers;
 
 use App\Modules\Contacts\Actions\ContactImporter;
+use App\Modules\Contacts\Console\Commands\EraseDeletedContactsCommand;
 use App\Modules\Contacts\ContactsModule;
 use App\Modules\Contacts\Contracts\ContactAccessContributors;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
+use App\Modules\Contacts\Contracts\ContactErasureParticipants;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
 use App\Modules\Contacts\Contracts\ContactPanelRegistry;
 use App\Modules\Contacts\Models\Contact;
@@ -24,6 +26,7 @@ use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Data\RecordType;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\VisibilityScope;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
@@ -41,6 +44,7 @@ class ContactsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ContactAccessContributors::class);
         $this->app->singleton(ContactDeletionGuards::class);
+        $this->app->singleton(ContactErasureParticipants::class);
         $this->app->singleton(ContactMergeParticipants::class);
         $this->app->singleton(ContactPanelRegistry::class);
     }
@@ -57,6 +61,14 @@ class ContactsServiceProvider extends ServiceProvider
         });
 
         Gate::policy(Contact::class, ContactPolicy::class);
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('contacts:erase-deleted')->dailyAt('03:30')->onOneServer()->withoutOverlapping();
+        });
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([EraseDeletedContactsCommand::class]);
+        }
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
             $permissions->register(...$this->permissions());
@@ -158,6 +170,13 @@ class ContactsServiceProvider extends ServiceProvider
                 description: 'Merge duplicate contacts into one.',
                 group: 'Contacts',
                 defaultRoles: [DefaultRole::Admin->value, DefaultRole::Manager->value],
+            ),
+            new PermissionDefinition(
+                name: 'contacts.contact.erase',
+                label: 'Erase personal data',
+                description: 'Remove everything about a person for good. It cannot be undone.',
+                group: 'Contacts',
+                defaultRoles: [DefaultRole::Admin->value],
             ),
             $scoped('contacts.contact.export', 'Export contacts', 'Download the contacts list as a CSV file.', [
                 DefaultRole::Admin->value => VisibilityScope::All,

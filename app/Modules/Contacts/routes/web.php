@@ -1,8 +1,10 @@
 <?php
 
 use App\Modules\Contacts\Http\Controllers\ContactController;
+use App\Modules\Contacts\Http\Controllers\ContactErasureController;
 use App\Modules\Contacts\Http\Controllers\ContactExportController;
 use App\Modules\Contacts\Http\Controllers\ContactMergeController;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -25,6 +27,10 @@ Route::middleware(['auth', 'verified', 'module:contacts'])->prefix('contacts')->
     Route::get('{contact}', [ContactController::class, 'show'])->whereNumber('contact')->withTrashed()->name('show');
     Route::put('{contact}', [ContactController::class, 'update'])->whereNumber('contact')->name('update');
     Route::delete('{contact}', [ContactController::class, 'destroy'])->whereNumber('contact')->name('destroy');
+    Route::middleware(RequirePassword::class)->group(function (): void {
+        Route::get('{contact}/erase', [ContactErasureController::class, 'show'])->whereNumber('contact')->name('erase.show');
+        Route::delete('{contact}/personal-data', [ContactErasureController::class, 'destroy'])->whereNumber('contact')->name('erase');
+    });
     Route::get('{contact}/merge/{other}', [ContactMergeController::class, 'show'])->whereNumber(['contact', 'other'])->withTrashed()->name('merge.show');
     Route::post('{contact}/merge', [ContactMergeController::class, 'store'])->whereNumber('contact')->name('merge');
 });

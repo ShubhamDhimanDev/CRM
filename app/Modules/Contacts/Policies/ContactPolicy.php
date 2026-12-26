@@ -33,6 +33,15 @@ class ContactPolicy
     }
 
     /**
+     * Erasing the personal data for good (DES-0013 E3); viewing through a deal
+     * is enough, because the right to erase is given on its own.
+     */
+    public function erase(User $user, Contact $contact): bool
+    {
+        return $user->can('contacts.contact.erase') && $this->view($user, $contact);
+    }
+
+    /**
      * Asked for both contacts of a merge.
      */
     public function merge(User $user, Contact $contact): bool

@@ -43,8 +43,13 @@ class FindOrCreateContact
             return $this->createContact->handle($actor, $data, $owner, $team);
         }
 
-        return DB::transaction(function () use ($existing, $attributes): Contact {
+        return DB::transaction(function () use ($existing, $attributes, $actor, $data, $owner, $team): Contact {
             $contact = Contact::query()->lockForUpdate()->findOrFail($existing->id);
+
+            // Erased since it was found: whoever writes again is a new contact (DES-0013 E7).
+            if ($contact->isErased()) {
+                return $this->createContact->handle($actor, $data, $owner, $team);
+            }
 
             foreach ($attributes as $column => $value) {
                 $current = $contact->getAttribute($column);

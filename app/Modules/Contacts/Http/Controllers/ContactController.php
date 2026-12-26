@@ -13,6 +13,7 @@ use App\Modules\Contacts\Models\Contact;
 use App\Modules\Contacts\Providers\ContactsServiceProvider;
 use App\Modules\Contacts\Queries\ContactDetails;
 use App\Modules\Contacts\Queries\DuplicateCandidates;
+use App\Modules\Contacts\Queries\ErasurePreview;
 use App\Modules\Platform\Contracts\CustomFields;
 use App\Modules\Platform\Contracts\ImporterRegistry;
 use App\Modules\Platform\Queries\ListExport;
@@ -51,8 +52,9 @@ class ContactController extends Controller
 
     /**
      * An old link to a merged contact leads to the one it was merged into.
+     * Of an erased one only the documents that stay are left.
      */
-    public function show(Request $request, Contact $contact, CustomFields $customFields, ContactPanelRegistry $panels, ContactDetails $details, DuplicateCandidates $duplicateCandidates): Response|RedirectResponse
+    public function show(Request $request, Contact $contact, CustomFields $customFields, ContactPanelRegistry $panels, ContactDetails $details, DuplicateCandidates $duplicateCandidates, ErasurePreview $erasure): Response|RedirectResponse
     {
         $user = $this->actor($request);
 
@@ -64,6 +66,13 @@ class ContactController extends Controller
 
         Gate::authorize('view', $contact);
 
+        if ($contact->isErased()) {
+            return Inertia::render('contacts/erased', [
+                'contact' => ['id' => $contact->id, 'displayName' => $contact->display_name, 'erasedAt' => $contact->erased_at?->toIso8601String()],
+                'kept' => $erasure->kept($contact, $user),
+            ]);
+        }
+
         return Inertia::render('contacts/show', [
             'contact' => $details->handle($contact),
             'duplicates' => $this->duplicatesOf($contact, $user, $duplicateCandidates),
@@ -72,6 +81,7 @@ class ContactController extends Controller
             'can' => [
                 'update' => $user->can('update', $contact),
                 'delete' => $user->can('delete', $contact),
+                'erase' => $user->can('erase', $contact),
             ],
         ]);
     }

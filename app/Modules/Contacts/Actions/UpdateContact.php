@@ -18,7 +18,10 @@ use Illuminate\Validation\ValidationException;
  */
 class UpdateContact
 {
-    public function __construct(private readonly ContactAttributes $attributes) {}
+    public function __construct(
+        private readonly ContactAttributes $attributes,
+        private readonly EnsureContactNotErased $ensureNotErased,
+    ) {}
 
     /**
      * @throws ValidationException
@@ -29,6 +32,7 @@ class UpdateContact
 
         return DB::transaction(function () use ($contact, $attributes): Contact {
             $contact = Contact::query()->lockForUpdate()->findOrFail($contact->id);
+            $this->ensureNotErased->handle($contact->id);
             $contact->fill($attributes);
             $this->attributes->derive($contact);
 

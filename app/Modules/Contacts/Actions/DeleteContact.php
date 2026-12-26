@@ -17,7 +17,10 @@ use Illuminate\Validation\ValidationException;
  */
 class DeleteContact
 {
-    public function __construct(private readonly ContactDeletionGuards $guards) {}
+    public function __construct(
+        private readonly ContactDeletionGuards $guards,
+        private readonly EnsureContactNotErased $ensureNotErased,
+    ) {}
 
     /**
      * @throws ValidationException keyed `contact`
@@ -26,6 +29,7 @@ class DeleteContact
     {
         DB::transaction(function () use ($contact): void {
             $contact = Contact::query()->lockForUpdate()->findOrFail($contact->id);
+            $this->ensureNotErased->handle($contact->id);
 
             foreach ($this->guards->all() as $guard) {
                 $refusal = $guard->refusal($contact);
