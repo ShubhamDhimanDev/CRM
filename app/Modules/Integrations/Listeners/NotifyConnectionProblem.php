@@ -19,7 +19,8 @@ use Illuminate\Queue\InteractsWithQueue;
  * "Health"): notification type `integrations.connection_failed`.
  *
  * Recipients are the active holders of `integrations.connection.manage`
- * (Owners included) and, for a mailbox, its owner; at most one alert per
+ * (Owners included) and, for a mailbox, its owner, unless it is revoked: then
+ * Communications tells them that it was disconnected. At most one alert per
  * connection and UTC clock hour. The text leaves the error out; it is on the
  * connections page. Nothing is sent when the connection works again by the
  * time the alert goes out.
@@ -61,7 +62,7 @@ class NotifyConnectionProblem implements ShouldQueueAfterCommit
 
         $recipients = $this->permissionHolders->activeUsersWith(self::PERMISSION);
 
-        if ($connection->user !== null) {
+        if ($connection->user !== null && $connection->status !== ConnectionStatus::Revoked) {
             $recipients->push($connection->user);
         }
 

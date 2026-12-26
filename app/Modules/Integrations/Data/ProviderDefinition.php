@@ -35,6 +35,8 @@ final readonly class ProviderDefinition
      * @param  list<ProviderField>  $appFields  What the administrator enters about the client's own developer app; for OAuth providers
      * @param  class-string<OAuthProvider>|null  $oauth  Runs the sign-in of an OAuth provider
      * @param  list<string>  $setupSteps  What the client does at the provider before connecting, in order
+     * @param  string|null  $permission  Who may connect their own account; needed when `perUser`
+     * @param  string|null  $ownPage  The route users connect their own account from, and return to
      */
     public function __construct(
         public string $key,
@@ -50,6 +52,8 @@ final readonly class ProviderDefinition
         public array $appFields = [],
         public ?string $oauth = null,
         public array $setupSteps = [],
+        public ?string $permission = null,
+        public ?string $ownPage = null,
     ) {}
 
     /**

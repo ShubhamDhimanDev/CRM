@@ -12,9 +12,9 @@ use SensitiveParameter;
 
 /**
  * What a sign-in at a provider keeps between its steps, in the session of
- * the administrator who started it (DES-0004 "OAuth flow"): the `state`, for
- * 10 minutes and one use, and then the tokens, encrypted and for 30 minutes,
- * until an account is chosen.
+ * whoever started it (DES-0004 "OAuth flow"): the `state` and the verifier,
+ * for 10 minutes and one use, and then the tokens, encrypted and for 30
+ * minutes, until an account is chosen.
  */
 class SignInSession
 {
@@ -32,8 +32,18 @@ class SignInSession
     {
         $state = Str::random(40);
         $this->put("state.{$provider}", $state, self::STATE_MINUTES);
+        $this->put("verifier.{$provider}", Str::random(64), self::STATE_MINUTES);
 
         return $state;
+    }
+
+    /**
+     * The secret of the sign-in that was started last (PKCE); it never leaves
+     * the server but for the provider's token address.
+     */
+    public function verifier(string $provider): string
+    {
+        return $this->get("verifier.{$provider}") ?? '';
     }
 
     /**

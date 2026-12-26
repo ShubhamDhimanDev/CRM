@@ -120,6 +120,29 @@ it('shows the types of enabled modules with the user\'s effective choices', func
                             ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
                         ],
                     ],
+                    [
+                        'key' => 'activities.daily_agenda',
+                        'label' => 'Daily agenda',
+                        'description' => 'Every business day, your tasks that are due today or overdue.',
+                        'inApp' => false,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                ],
+            ], [
+                'module' => 'communications',
+                'label' => 'Communications',
+                'types' => [
+                    [
+                        'key' => 'communications.mailbox_disconnected',
+                        'label' => 'Mailbox disconnected',
+                        'description' => 'When the CRM can no longer read and send emails with your mailbox.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
                 ],
             ], [
                 'module' => 'pipelines',
@@ -160,6 +183,16 @@ it('shows the types of enabled modules with the user\'s effective choices', func
                             ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
                         ],
                     ],
+                    [
+                        'key' => 'leads.response_escalated',
+                        'label' => 'Lead not contacted in time',
+                        'description' => 'When nobody contacted a new lead of a team you manage in time.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                            ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
                 ],
             ], [
                 'module' => 'quotes',
@@ -170,6 +203,39 @@ it('shows the types of enabled modules with the user\'s effective choices', func
                         'label' => 'Quote accepted',
                         'description' => 'When a customer accepts a quote of yours or of a team you manage.',
                         'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                            ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                ],
+            ], [
+                'module' => 'scheduling',
+                'label' => 'Scheduling',
+                'types' => [
+                    [
+                        'key' => 'scheduling.booking_assigned',
+                        'label' => 'Job booked for me',
+                        'description' => 'When somebody else books a job for you.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                    [
+                        'key' => 'scheduling.booking_changed',
+                        'label' => 'My job moved or cancelled',
+                        'description' => 'When somebody else moves or cancels a job of yours.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                    [
+                        'key' => 'scheduling.next_day_jobs',
+                        'label' => 'My jobs of the next day',
+                        'description' => 'Before every working day, the jobs you have on it.',
+                        'inApp' => false,
                         'channels' => [
                             ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
                             ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
@@ -320,8 +386,8 @@ it('refuses more entries than there are choosable type and channel pairs', funct
     $choice = ['type' => NotificationTypes::ENTRY_POSTED, 'channel' => 'mail', 'enabled' => false];
 
     $this->actingAs($user)
-        ->patch(route('notifications.preferences.update'), ['preferences' => array_fill(0, 25, $choice)])
-        ->assertSessionHasErrors(['preferences' => 'The preferences field must not have more than 24 items.']);
+        ->patch(route('notifications.preferences.update'), ['preferences' => array_fill(0, 33, $choice)])
+        ->assertSessionHasErrors(['preferences' => 'The preferences field must not have more than 32 items.']);
 
     expect(storedChoices($user))->toBe([]);
 });

@@ -2,8 +2,14 @@
 
 namespace App\Modules\Integrations\Providers;
 
+use App\Modules\Communications\Actions\ConnectMailbox;
+use App\Modules\Communications\Contracts\MailboxProvider;
 use App\Modules\Integrations\Adapters\Captcha\RecaptchaCaptcha;
 use App\Modules\Integrations\Adapters\Captcha\TurnstileCaptcha;
+use App\Modules\Integrations\Adapters\Google\GmailMailbox;
+use App\Modules\Integrations\Adapters\Google\GoogleApi;
+use App\Modules\Integrations\Adapters\Google\GoogleConnectionChecker;
+use App\Modules\Integrations\Adapters\Google\GoogleWorkspaceOAuth;
 use App\Modules\Integrations\Adapters\Meta\MetaConnectionChecker;
 use App\Modules\Integrations\Adapters\Meta\MetaGraph;
 use App\Modules\Integrations\Adapters\Meta\MetaLeadSource;
@@ -97,7 +103,7 @@ class IntegrationsServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(ProviderRegistry::class, function (ProviderRegistry $providers): void {
-            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways());
+            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes());
         });
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
@@ -241,6 +247,32 @@ class IntegrationsServiceProvider extends ServiceProvider
                 checker: StripeConnectionChecker::class,
                 webhookHandler: StripeWebhookHandler::class,
                 setupSteps: StripePaymentGateway::setupSteps(),
+            ),
+        ];
+    }
+
+    /**
+     * The mailboxes users connect themselves (#52).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function mailboxes(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: GoogleApi::KEY,
+                label: GoogleApi::LABEL,
+                description: 'Lets each user connect their own Google mailbox, to write to customers from it and to log the emails with them.',
+                authType: AuthType::OAuth,
+                perUser: true,
+                capabilities: [MailboxProvider::class => GmailMailbox::class],
+                module: 'communications',
+                checker: GoogleConnectionChecker::class,
+                appFields: GoogleWorkspaceOAuth::appFields(),
+                oauth: GoogleWorkspaceOAuth::class,
+                setupSteps: GoogleWorkspaceOAuth::setupSteps(),
+                permission: ConnectMailbox::PERMISSION,
+                ownPage: 'communications.mailbox.show',
             ),
         ];
     }

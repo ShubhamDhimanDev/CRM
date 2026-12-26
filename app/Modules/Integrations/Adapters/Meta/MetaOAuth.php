@@ -81,7 +81,10 @@ class MetaOAuth implements OAuthProvider
         ];
     }
 
-    public function signInUrl(IntegrationApp $app, string $redirectUri, string $state): string
+    /**
+     * Meta's sign-in has no use for a verifier.
+     */
+    public function signInUrl(IntegrationApp $app, string $redirectUri, string $state, #[SensitiveParameter] string $verifier): string
     {
         $configuration = $app->setting('login_configuration_id');
 
@@ -98,7 +101,7 @@ class MetaOAuth implements OAuthProvider
         ]);
     }
 
-    public function exchangeCode(IntegrationApp $app, string $redirectUri, #[SensitiveParameter] string $code): Credentials
+    public function exchangeCode(IntegrationApp $app, string $redirectUri, #[SensitiveParameter] string $code, #[SensitiveParameter] string $verifier): Credentials
     {
         $client = [
             'client_id' => (string) $app->setting('app_id'),

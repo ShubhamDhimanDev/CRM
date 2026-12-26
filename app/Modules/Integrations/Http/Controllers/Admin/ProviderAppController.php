@@ -40,6 +40,10 @@ class ProviderAppController extends Controller
             'redirectUri' => $addresses->redirectUri($definition->key),
             'webhookUrl' => $addresses->webhookUrl($definition),
             'canConnect' => $definition->oauth !== null && $apps->for($definition->key) !== null,
+            'connectedUsers' => $definition->perUser ? IntegrationConnection::query()
+                ->where('provider', $definition->key)
+                ->where('status', ConnectionStatus::Active)
+                ->count() : null,
             'connection' => $this->connection($definition),
         ]);
     }

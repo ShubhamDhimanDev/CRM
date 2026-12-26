@@ -5,31 +5,48 @@ namespace App\Modules\Communications\Providers;
 use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Automation\Contracts\AutomationRegistry;
+use App\Modules\Communications\Access\ContactsWithEmails;
 use App\Modules\Communications\Access\ContactsWithMessages;
+use App\Modules\Communications\Access\EmailsOfErasedContact;
+use App\Modules\Communications\Access\EmailsOfMergedContact;
+use App\Modules\Communications\Access\MessagesOfErasedContact;
 use App\Modules\Communications\Access\MessagesOfMergedContact;
+use App\Modules\Communications\Actions\ConnectMailbox;
+use App\Modules\Communications\Actions\EmailTimeline;
 use App\Modules\Communications\Actions\SaveMessageTemplate;
 use App\Modules\Communications\Actions\SendCustomerMessage;
 use App\Modules\Communications\Automation\ContactReachable;
 use App\Modules\Communications\Automation\SendCustomerMessageStep;
 use App\Modules\Communications\CommunicationsModule;
+use App\Modules\Communications\Console\Commands\SyncMailboxesCommand;
 use App\Modules\Communications\Contracts\MergeFieldProviderRegistry;
 use App\Modules\Communications\Contracts\TemplateRegistry;
 use App\Modules\Communications\Database\PackSeeders\TemplatesSeeder;
+use App\Modules\Communications\Listeners\NotifyMailboxDisconnected;
 use App\Modules\Communications\MergeFields\BrandMergeFields;
 use App\Modules\Communications\MergeFields\ContactMergeFields;
 use App\Modules\Communications\Models\CustomerMessage;
+use App\Modules\Communications\Models\Email;
+use App\Modules\Communications\Models\EmailThread;
+use App\Modules\Communications\Models\Mailbox;
 use App\Modules\Communications\Models\MessageTemplate;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
+use App\Modules\Contacts\Contracts\ContactErasureParticipants;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
+use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
+use App\Modules\Notifications\Data\NotificationType;
+use App\Modules\Notifications\Enums\NotificationChannel;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PackSectionRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
+use App\Modules\Platform\Contracts\RecordTraceErasers;
 use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\NavigationArea;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -73,7 +90,28 @@ class CommunicationsServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             MessageTemplate::ALIAS => MessageTemplate::class,
             CustomerMessage::ALIAS => CustomerMessage::class,
+            Mailbox::ALIAS => Mailbox::class,
+            EmailThread::ALIAS => EmailThread::class,
+            Email::ALIAS => Email::class,
         ]);
+
+        $this->callAfterResolving(NotificationTypeRegistry::class, function (NotificationTypeRegistry $types): void {
+            $types->register(new NotificationType(
+                key: NotifyMailboxDisconnected::TYPE,
+                label: 'Mailbox disconnected',
+                description: 'When the CRM can no longer read and send emails with your mailbox.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail],
+                defaults: [NotificationChannel::Mail],
+            ));
+        });
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('communications:sync-mailboxes')->everyTwoMinutes()->withoutOverlapping()->onOneServer();
+        });
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([SyncMailboxesCommand::class]);
+        }
 
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
             $modules->register(CommunicationsModule::class);
@@ -87,6 +125,9 @@ class CommunicationsServiceProvider extends ServiceProvider
             $types->register(
                 new TimelineEntryType(SendCustomerMessage::EMAIL_SENT, __('Email sent'), 'mail', countsAsContact: true),
                 new TimelineEntryType(SendCustomerMessage::EMAIL_NOT_SENT, __('Email not sent'), 'circle-x'),
+                new TimelineEntryType(EmailTimeline::RECEIVED, __('Email received'), 'inbox'),
+                new TimelineEntryType(SendCustomerMessage::SMS_SENT, __('SMS sent'), 'message-square', countsAsContact: true),
+                new TimelineEntryType(SendCustomerMessage::SMS_NOT_SENT, __('SMS not sent'), 'circle-x'),
             );
         });
 
@@ -95,12 +136,23 @@ class CommunicationsServiceProvider extends ServiceProvider
             $automation->addAction($this->app->make(SendCustomerMessageStep::class));
         });
 
+        $this->callAfterResolving(ContactErasureParticipants::class, function (ContactErasureParticipants $participants): void {
+            $participants->register(MessagesOfErasedContact::class);
+            $participants->register(EmailsOfErasedContact::class);
+        });
+
+        $this->callAfterResolving(RecordTraceErasers::class, function (RecordTraceErasers $erasers): void {
+            $erasers->register(EmailsOfErasedContact::class);
+        });
+
         $this->callAfterResolving(ContactMergeParticipants::class, function (ContactMergeParticipants $participants): void {
             $participants->register(MessagesOfMergedContact::class);
+            $participants->register(EmailsOfMergedContact::class);
         });
 
         $this->callAfterResolving(ContactDeletionGuards::class, function (ContactDeletionGuards $guards): void {
             $guards->register(ContactsWithMessages::class);
+            $guards->register(ContactsWithEmails::class);
         });
 
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
@@ -114,6 +166,12 @@ class CommunicationsServiceProvider extends ServiceProvider
                 description: 'Change the texts of the emails and SMS messages sent to customers, and switch them on or off.',
                 group: 'Communications',
                 defaultRoles: [DefaultRole::Admin->value],
+            ), new PermissionDefinition(
+                name: ConnectMailbox::PERMISSION,
+                label: 'Connect their mailbox',
+                description: 'Connect the own mailbox, and write emails to customers from it.',
+                group: 'Communications',
+                defaultRoles: [DefaultRole::Admin->value, DefaultRole::Manager->value, DefaultRole::Agent->value],
             ));
         });
     }

@@ -3,6 +3,7 @@
 namespace App\Modules\Integrations\Actions;
 
 use App\Models\User;
+use App\Modules\Communications\Actions\DisconnectMailbox;
 use App\Modules\Integrations\Contracts\ProviderRegistry;
 use App\Modules\Integrations\Enums\ConnectionStatus;
 use App\Modules\Integrations\Models\IntegrationConnection;
@@ -17,8 +18,9 @@ use Illuminate\Support\Facades\DB;
  * for webhook calls that point at it.
  *
  * A provider that was connected by signing in is told first, best effort
- * (`ReleaseProviderAccount`); the audit entry says whether that worked. The
- * caller authorises `integrations.connection.manage`.
+ * (`ReleaseProviderAccount`); the audit entry says whether that worked. With
+ * the connection of a user their mailbox is disconnected too. The caller
+ * authorises `integrations.connection.manage`, or that it is the user's own.
  */
 class DisconnectProvider
 {
@@ -26,6 +28,7 @@ class DisconnectProvider
         private readonly ProviderRegistry $providers,
         private readonly RecordAudit $recordAudit,
         private readonly ReleaseProviderAccount $releaseProviderAccount,
+        private readonly DisconnectMailbox $disconnectMailbox,
     ) {}
 
     /**
@@ -66,6 +69,10 @@ class DisconnectProvider
                 context: $released === null ? [] : ['released_at_provider' => $released],
                 actorId: $actor?->id,
             ));
+
+            if ($connection->user_id !== null) {
+                $this->disconnectMailbox->ofUser($connection->user_id, $connection->provider, $actor);
+            }
 
             return true;
         });

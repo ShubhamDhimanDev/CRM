@@ -36,7 +36,7 @@ class ProviderAccountController extends Controller
 
         $definition = $this->providers->get($provider);
         $oauth = $this->providers->oauthFor($provider);
-        abort_if($definition === null || $oauth === null, 404);
+        abort_if($definition === null || $oauth === null || $definition->perUser, 404);
 
         $app = $this->apps->for($provider);
         $grant = $this->signIn->grant($provider);
@@ -66,7 +66,7 @@ class ProviderAccountController extends Controller
     public function store(Request $request, string $provider, ConnectProviderAccount $connectProviderAccount): RedirectResponse
     {
         Gate::authorize('create', IntegrationConnection::class);
-        abort_if($this->providers->oauthFor($provider) === null, 404);
+        abort_if($this->providers->oauthFor($provider) === null || $this->providers->get($provider)?->perUser === true, 404);
 
         /** @var array{account: string} $data */
         $data = $request->validate(['account' => ['required', 'string', 'max:191']]);

@@ -12,6 +12,7 @@ use App\Modules\Integrations\Models\IntegrationApp;
 use App\Modules\Integrations\Models\IntegrationConnection;
 use App\Modules\Platform\Actions\RecordAudit;
 use App\Modules\Platform\Data\AuditEntry;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
@@ -43,13 +44,16 @@ class SaveProviderApp
      */
     public function handle(?User $actor, string $provider, array $settings, #[SensitiveParameter] Credentials $changes): IntegrationApp
     {
-        $form = $this->providers->get($provider)?->appForm();
+        $definition = $this->providers->get($provider);
+        $form = $definition?->appForm();
 
         if ($form === null) {
             throw ValidationException::withMessages(['provider' => __('There is no app to set up for ":provider".', ['provider' => $provider])]);
         }
 
-        return DB::transaction(function () use ($actor, $form, $settings, $changes): IntegrationApp {
+        $isPerUser = $definition->perUser;
+
+        return DB::transaction(function () use ($actor, $form, $isPerUser, $settings, $changes): IntegrationApp {
             $app = IntegrationApp::query()->where('provider', $form->key)->lockForUpdate()->first()
                 ?? new IntegrationApp(['provider' => $form->key]);
             $secrets = $app->secrets()->merge($changes->only($form->secretKeys()));
@@ -62,7 +66,7 @@ class SaveProviderApp
 
             $connection = IntegrationConnection::query()
                 ->where('provider', $form->key)
-                ->whereNull('user_id')
+                ->when(! $isPerUser, fn (Builder $query): Builder => $query->whereNull('user_id'))
                 ->where('status', '!=', ConnectionStatus::Disconnected)
                 ->latest('id')
                 ->first();

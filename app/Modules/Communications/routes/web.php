@@ -1,7 +1,12 @@
 <?php
 
+use App\Modules\Communications\Actions\ConnectMailbox;
 use App\Modules\Communications\Actions\SaveMessageTemplate;
 use App\Modules\Communications\Http\Controllers\Admin\TemplateController;
+use App\Modules\Communications\Http\Controllers\EmailContentController;
+use App\Modules\Communications\Http\Controllers\EmailThreadController;
+use App\Modules\Communications\Http\Controllers\MailboxController;
+use App\Modules\Communications\Http\Controllers\RecordEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'can:'.SaveMessageTemplate::PERMISSION, 'admin.navigation'])
@@ -14,3 +19,41 @@ Route::middleware(['auth', 'verified', 'can:'.SaveMessageTemplate::PERMISSION, '
         Route::put('{template}/{channel}/active', [TemplateController::class, 'setActive'])->name('active');
         Route::post('{template}/{channel}/preview', [TemplateController::class, 'preview'])->name('preview');
     });
+
+/*
+ * The mailbox of the signed-in user and the emails logged from mailboxes
+ * (DES-0012). Reading a conversation is decided by `Access\ThreadAccess`.
+ */
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::middleware('can:'.ConnectMailbox::PERMISSION)->group(function (): void {
+        Route::get('settings/mailbox', [MailboxController::class, 'show'])->name('communications.mailbox.show');
+        Route::delete('settings/mailbox', [MailboxController::class, 'destroy'])->name('communications.mailbox.destroy');
+    });
+
+    Route::prefix('emails')->name('communications.emails.')->group(function (): void {
+        Route::prefix('of/{target}/{id}')
+            ->where(['target' => '[a-z_]+\.[a-z_]+', 'id' => '[0-9]+'])
+            ->group(function (): void {
+                Route::get('/', [RecordEmailController::class, 'index'])->name('index');
+                Route::middleware('can:'.ConnectMailbox::PERMISSION)->group(function (): void {
+                    Route::post('/', [RecordEmailController::class, 'store'])->middleware('throttle:30,1')->name('store');
+                    Route::get('templates/{template}', [RecordEmailController::class, 'template'])->name('template');
+                });
+            });
+
+        Route::prefix('threads/{thread}')->whereNumber('thread')->name('threads.')->group(function (): void {
+            Route::get('/', [EmailThreadController::class, 'show'])->name('show');
+            Route::post('answers', [EmailThreadController::class, 'answer'])
+                ->middleware(['can:'.ConnectMailbox::PERMISSION, 'throttle:30,1'])
+                ->name('answer');
+            Route::put('about', [EmailThreadController::class, 'move'])->name('move');
+            Route::put('private', [EmailThreadController::class, 'setPrivate'])->name('private');
+        });
+
+        Route::get('{email}/content', [EmailContentController::class, 'show'])->whereNumber('email')->name('content');
+        Route::get('{email}/attachments/{attachment}', [EmailContentController::class, 'attachment'])
+            ->whereNumber('email')
+            ->where('attachment', '[0-9.]+')
+            ->name('attachment');
+    });
+});

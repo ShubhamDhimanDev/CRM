@@ -4,6 +4,7 @@ namespace App\Modules\Platform\Actions;
 
 use App\Models\User;
 use App\Modules\Platform\Data\AuditEntry;
+use App\Modules\Platform\Events\UserDeactivated;
 use App\Modules\Platform\Policies\AccessRules;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +85,8 @@ class DeactivateUser
             ));
 
             $this->refreshAuthorization->handle();
+
+            DB::afterCommit(fn () => UserDeactivated::dispatch($user->id, $actor?->id));
         });
     }
 
