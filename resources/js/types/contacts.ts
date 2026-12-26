@@ -71,5 +71,28 @@ export type ContactShowPageProps = {
     duplicates: ContactDuplicate[];
     panels: RecordPanel[];
     customFieldLayout: CustomFieldLayoutItem[];
-    can: { update: boolean; delete: boolean };
+    can: { update: boolean; delete: boolean; erase: boolean };
+};
+
+/** A record named when a contact is erased. */
+export type ErasureRecord = {
+    label: string;
+    /** Which one, and where; only for records the user may open. */
+    name: string | null;
+    url: string | null;
+};
+
+export type ContactErasePageProps = {
+    contact: { id: number; displayName: string };
+    /** What has to be finished before the contact can be erased. */
+    refusals: ErasureRecord[];
+    erased: { label: string; count: number }[];
+    kept: ErasureRecord[];
+    /** Contacts that may be the same person. */
+    duplicates: { id: number; displayName: string }[];
+};
+
+export type ContactErasedPageProps = {
+    contact: { id: number; displayName: string; erasedAt: string };
+    kept: ErasureRecord[];
 };

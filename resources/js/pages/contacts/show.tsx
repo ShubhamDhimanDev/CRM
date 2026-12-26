@@ -1,12 +1,14 @@
-import { Head, setLayoutProps, useForm, usePage } from '@inertiajs/react';
-import { Mail, Pencil, Phone, Trash2 } from 'lucide-react';
+import { Head, Link, setLayoutProps, useForm, usePage } from '@inertiajs/react';
+import { Eraser, Mail, Pencil, Phone, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
     destroy,
     index,
     show,
 } from '@/actions/App/Modules/Contacts/Http/Controllers/ContactController';
+import { show as erasePersonalData } from '@/actions/App/Modules/Contacts/Http/Controllers/ContactErasureController';
 import { FormDialog } from '@/components/admin/form-dialog';
+import { RecordEmails } from '@/components/communications/record-emails';
 import { ContactDuplicates } from '@/components/contacts/contact-duplicates';
 import { ContactFormDialog } from '@/components/contacts/contact-form-dialog';
 import { CustomFieldValues } from '@/components/custom-fields/custom-field-values';
@@ -79,6 +81,14 @@ export default function ContactShow({
                             >
                                 <Trash2 aria-hidden="true" />
                                 Delete
+                            </Button>
+                        )}
+                        {can.erase && (
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href={erasePersonalData(contact.id)}>
+                                    <Eraser aria-hidden="true" />
+                                    Erase personal data
+                                </Link>
                             </Button>
                         )}
                     </div>
@@ -185,6 +195,13 @@ export default function ContactShow({
                                 detail: null,
                             }}
                         />
+                        <RecordEmails
+                            key={`emails-${contact.id}`}
+                            record={{
+                                type: 'contacts.contact',
+                                id: contact.id,
+                            }}
+                        />
                         <RecordTimeline
                             key={`timeline-${contact.id}`}
                             record={{
@@ -208,7 +225,7 @@ export default function ContactShow({
             {dialog === 'delete' && (
                 <FormDialog
                     title={`Delete ${contact.displayName}?`}
-                    description="The contact disappears from lists and searches. An admin can still find it in the audit log."
+                    description="The contact disappears from lists and searches. After 30 days its personal data is erased for good."
                     submitLabel="Delete contact"
                     isDestructive
                     isProcessing={deleteForm.processing}
