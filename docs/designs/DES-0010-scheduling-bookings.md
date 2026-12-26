@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-26
 related:
     [
         TASK-0011,
@@ -23,11 +23,41 @@ related:
         ADR-0007,
         ADR-0009,
     ]
+amended_by:
+    [
+        TASK-0118,
+        TASK-0128,
+        TASK-0129,
+        TASK-0130,
+        TASK-0131,
+        TASK-0132,
+        TASK-0133,
+    ]
 superseded_by:
 tags: [scheduling, bookings, calendar, technicians, reminders]
 ---
 
 # DES-0010: Scheduling - technicians, business hours, booking windows, bookings and the calendar
+
+> **Amended 2026-12-26 by [TASK-0118](../tasks/TASK-0118-scheduling-schema.md) and
+> [TASK-0128](../tasks/TASK-0128-technicians-hours-windows.md) to
+> [TASK-0133](../tasks/TASK-0133-booking-messages-reminders.md) (built):**
+>
+> - The default business hours are Monday to Friday 09:00 to 17:00. They do not
+>   follow the business days of the regional settings.
+> - Booking and moving a job are pages (`scheduling/book`, `scheduling/move`), not
+>   a dialog: the free times of a week need the room. A free window in the
+>   calendar opens a small dialog for the time and the deal and goes on there.
+> - The server writes every date and time in the timezone of the business, so
+>   `date-fns` and `@date-fns/tz` are not needed.
+> - The list for technicians is made every evening for the next day, not only
+>   before open days, because a job can stand on a day that was closed later.
+> - The customer gets a message about a move only when the time changed, and none
+>   about a cancelled job whose time had passed.
+> - Completing a job stops its reminders too.
+> - `job_completed` is offered as invoice trigger while Scheduling is switched on.
+>   It works for open and for won deals.
+> - The role field technician lost the default permission to see own deals (B5).
 
 ## Context & goals
 

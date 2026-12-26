@@ -44,6 +44,13 @@ amended_by:
         TASK-0112,
         TASK-0093,
         TASK-0114,
+        TASK-0124,
+        TASK-0125,
+        TASK-0126,
+        TASK-0127,
+        TASK-0119,
+        TASK-0133,
+        TASK-0140,
     ]
 superseded_by:
 tags:
@@ -219,6 +226,36 @@ tags:
 >   again, but giving a deal back and forth does.
 > - All three also support the channel the table does not name, off by default, so
 >   users can switch it on.
+>
+> **Amended 2026-12-26 by [TASK-0124](../tasks/TASK-0124-lead-acknowledgement-email.md)
+> to [TASK-0127](../tasks/TASK-0127-daily-agenda-email.md) (rules around leads,
+> quotes and tasks built):**
+>
+> - `leads.lead_captured` does not fire for an enquiry that joins an open deal or
+>   for an imported lead, so the condition `leads.is_new_deal` is not needed. A new
+>   condition `leads.sent_by_customer` keeps leads typed in by staff from getting
+>   an acknowledgement.
+> - The core pack has the acknowledgement, the generic pack the follow-up tasks.
+> - `activities.create_task` works for every record whose timeline has an owner,
+>   and for parts of one, such as a quote of a deal.
+>
+> **Amended 2026-12-26 by [TASK-0119](../tasks/TASK-0119-sms-channel-contract.md)
+> (SMS contract built):**
+>
+> - Adapters are found by the container tag of `Contracts\MessageChannel`, not in
+>   a registry of Communications. The adapter gets a `Data\TextMessage` with a
+>   reference that stays the same for every try.
+> - The email keeps the idempotency key of the caller; the SMS gets one made from
+>   it. `SendCustomerMessage` returns the email, or the SMS when there is no email.
+> - A note of the sender and attachments go with the email only.
+> - An SMS has the timeline types `communications.sms_sent` and `sms_not_sent`.
+> - Templates declare the channel `sms` where it makes sense; an SMS without a
+>   text is hidden on the template pages while no SMS service is connected.
+>
+> **Amended 2026-12-26 by [TASK-0140](../tasks/TASK-0140-planned-steps-deal-panel.md)
+> (planned steps on the deal page built):** the panel is registered by Pipelines
+> and also shows the steps of the quotes, invoices and jobs of the deal. Their
+> modules name them in `Automation\Contracts\RecordSubjects`.
 
 ## Context & goals
 

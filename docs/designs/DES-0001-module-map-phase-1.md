@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-21
+updated: 2026-12-26
 related:
     [
         TASK-0001,
@@ -21,7 +21,7 @@ related:
         REV-0010,
         REV-0011,
     ]
-amended_by: [DES-0009, TASK-0016, REV-0011, REV-0010, TASK-0032]
+amended_by: [DES-0009, TASK-0016, REV-0011, REV-0010, TASK-0032, TASK-0137]
 superseded_by:
 tags: [modules, architecture, boundaries, phase-1]
 ---
@@ -57,6 +57,13 @@ tags: [modules, architecture, boundaries, phase-1]
 > module's personal settings page (`/settings/<key>`), and the final
 > Notifications route names. Details:
 > [Amendment 2026-12-17: Personal settings pages and route names](#amendment-2026-12-17-personal-settings-pages-and-route-names).
+
+> **Amended 2026-12-26 by [TASK-0137](../tasks/TASK-0137-sales-dashboard-backend.md)
+> (Reporting built):** `reporting` depends on `platform`, `automation`,
+> `pipelines` and `leads` (H), and on nothing else: won revenue is the value of
+> won deals, so it reads no invoices. Platform's public surface gains
+> `Contracts\DashboardRegistry` and `Data\DashboardSection`; the dashboard page
+> belongs to Platform and any module can add a section.
 
 > **Amended 2026-12-21 by [TASK-0032](../tasks/TASK-0032-webhook-pipeline-outbound-http.md)
 > (user decision 2026-12-21):** Integrations is optional, not core; D12 below.

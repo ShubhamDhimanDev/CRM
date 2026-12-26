@@ -58,6 +58,8 @@ amended_by:
         TASK-0065,
         TASK-0064,
         TASK-0095,
+        TASK-0139,
+        TASK-0142,
     ]
 superseded_by:
 tags:
@@ -313,6 +315,18 @@ tags:
 > **Amended 2026-12-26 by [TASK-0095](../tasks/TASK-0095-catalogue-import-bulk-price.md):**
 > `Importer::fields()` takes the user who imports, so that an importer can leave
 > out fields they may not fill in, such as cost prices.
+>
+> **Amended 2026-12-26 by [TASK-0139](../tasks/TASK-0139-lead-task-settings-pages.md)
+> (settings pages built):** `leads.capture`, `leads.channels` and
+> `activities.task_types` have a page each. The key of a channel or task type is
+> made from its first name and never changes. The channel `other` cannot be
+> removed, nor one that a channel rule, an assignment rule or the default of a
+> source still uses. A removed task type stays on the tasks that have it.
+>
+> **Amended 2026-12-26 by [TASK-0142](../tasks/TASK-0142-mysql-performance-pass.md)
+> (speed of the contacts list):** the contact contributor (K5) uses the id-set
+> form from the start, not only at S2. The correlated `EXISTS` took seconds with
+> 24,000 contacts on SQLite. MySQL still has to be measured.
 
 ## Context & goals
 

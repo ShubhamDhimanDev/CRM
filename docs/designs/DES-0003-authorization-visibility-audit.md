@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-23
+updated: 2026-12-26
 related:
     [
         TASK-0003,
@@ -33,12 +33,18 @@ amended_by:
         REV-0007,
         TASK-0068,
         TASK-0063,
+        TASK-0141,
+        DES-0013,
     ]
 superseded_by:
 tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 ---
 
 # DES-0003: Authorization, teams, record visibility, invitations and the audit log
+
+> **Amended 2026-12-26 by [DES-0013](DES-0013-erase-personal-data.md):** the audit
+> log has one exception to "append-only", and there is one more permission; see
+> [the amendment](#amendment-2026-12-26-erasing-personal-data).
 
 > **Amended 2026-12-14 by [TASK-0016](../tasks/TASK-0016-settings-service-brand-settings.md)
 > (details in
@@ -122,6 +128,17 @@ tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 > spaces, so `x-api-key` and `apiKey` match `apikey`. The words are
 > `password`, `passphrase`, `secret`, `token`, `apikey`, `accesskey`,
 > `privatekey`, `authorization` and `credentials`.
+>
+> **Amended 2026-12-26 by [TASK-0141](../tasks/TASK-0141-two-factor-per-role.md)
+> (user decision 2026-12-26):** two-factor login is required for `owner` and
+> `admin`. `roles.requires_two_factor` (boolean, default false) holds it, and only
+> an active Owner changes it (`SetRoleTwoFactor`, audited as
+> `platform.role.two_factor_changed`). The middleware `EnsureTwoFactorIsSetUp` in
+> the `web` group leads a user of such a role to the security settings until an
+> authenticator app is confirmed; JSON requests get 403. A passkey alone does not
+> count, because its user can still sign in with the password only.
+> `crm:two-factor:reset` lets somebody back in who lost phone and recovery codes
+> (`platform.user.two_factor_reset`).
 
 ## Context & goals
 
@@ -544,8 +561,7 @@ sequenceDiagram
 
 ## Open questions
 
-- 2FA enforcement per role (REQ-0001 open question) - design hook noted,
-  nothing built until the client decides.
+- None. 2FA per role was decided on 2026-12-26 (see the amendment at the top).
 
 ## Amendment 2026-12-14: Delegation limits
 
@@ -968,3 +984,18 @@ Owner is not limited.
 - **What follows.** Someone who is in no team can add nobody to a team and
   move no team, even one they just created. An Owner puts them in the right
   team first; for an Admin of the whole company that is the top team.
+
+## Amendment 2026-12-26: Erasing personal data
+
+Approved by the user on 2026-12-26 with
+[DES-0013](DES-0013-erase-personal-data.md).
+
+- **Audit log.** When the personal data of a contact is erased,
+  `Platform\Actions\ScrubAuditEntries` empties `subject_label`, `diff` and
+  `context` of the entries about the erased records, and `ip_address` and
+  `user_agent` of entries made by a customer. Event, time and staff member stay.
+  Nothing else changes an entry, and none is deleted. A database user without
+  `UPDATE` on `audit_logs` gets it for these five columns only.
+- **Permission.** `contacts.contact.erase` has no scope and is given to Admin by
+  default. The user must also be able to see the contact, and confirms the
+  password.
