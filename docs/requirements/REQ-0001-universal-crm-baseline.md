@@ -431,7 +431,6 @@ Still open (for the client unless noted):
 - PayPal (A4): does the first client need PayPal in Phase 1, or can it wait for 1.x? - _asked 2026-12-10, answer: pending_
 - Invoice trigger default for the first client: deal won or job completed? - _asked 2026-12-10, answer: pending_
 - Issue invoices automatically or create them as drafts for review first? - _asked 2026-12-10, answer: pending_
-- 2FA: enforce for some roles (e.g. Owner, Admin, Accounts) or leave optional? - _asked 2026-12-10, answer: pending_
 - Performance reference volumes above are proposals; confirm or adjust (user). - _asked 2026-12-10, answer: pending_
 - Handover items (admin training, user guide, how-to videos): who produces them, and is a user guide in `docs/guides/` wanted? (user) - _asked 2026-12-10, answer: pending_
 - Interim data protection until Phase 2 backups (C1): which approach does the client accept? - _asked 2026-12-10, answer: pending_
@@ -448,6 +447,8 @@ Resolved:
 - Self-registration - _answered 2026-12-10 by the user: off; invitation only (A3)._
 - Staging - _answered 2026-12-10 by the user: exactly one staging environment, on the vendor's own server; every feature is tested there before release to client installs._
 - Backup retention and RTO - _answered 2026-12-10 by the user: backups move to Phase 2 (C1); retention and RTO are decided in Phase 2._
+- 2FA per role - _answered 2026-12-26 by the user: required for Owner and Admin; optional for the others. An Owner can change it per role._
+- Erasing personal data - _answered 2026-12-26 by the user: yes, in 1.0.0. What goes and what stays is in DES-0013 (approved 2026-12-26)._
 
 ## Change history
 

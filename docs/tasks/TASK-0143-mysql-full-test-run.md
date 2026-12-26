@@ -1,0 +1,51 @@
+---
+id: TASK-0143
+title: Run the whole test suite on MySQL 8
+type: task
+status: backlog
+owner: devops-engineer
+priority: high
+plan: PLAN-0001
+plan_rows: [109]
+depends_on: [TASK-0142]
+created: 2026-12-26
+updated: 2026-12-26
+related: [REQ-0001, ADR-0007]
+tags: [m4, database, testing]
+---
+
+# TASK-0143: Run the whole test suite on MySQL 8
+
+## Description
+
+Plan row #109. All tests have run on SQLite only; production is MySQL 8. See [ADR-0007](../decisions/ADR-0007-mysql-production-vps-hosting.md).
+
+Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M4, plan row #109. Requirement: [REQ-0001](../requirements/REQ-0001-universal-crm-baseline.md).
+
+## Acceptance criteria
+
+- [ ] The whole suite passes on MySQL 8.
+- [ ] Every migration runs, rolls back and runs again on MySQL 8.
+
+## Implementation notes
+
+- By hand; the automatic run stays Phase 2.
+- Depends on: [TASK-0142](TASK-0142-mysql-performance-pass.md).
+
+## Checklist
+
+- [ ] Code implemented
+- [ ] Tests added and passing (`php artisan test --compact <paths>`)
+- [ ] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
+- [ ] `npm run check` / `npm run types:check` clean (frontend)
+- [ ] Reviewed (link REV)
+
+## Activity log
+
+<!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
+
+- 2026-12-26 - main session - created for project-manager from PLAN-0001 when M4 was planned; status `backlog`.
+
+## Outcome
+
+_Filled in when done or cancelled._

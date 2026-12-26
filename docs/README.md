@@ -9,8 +9,9 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 _Last updated: 2026-12-26_
 
 - **Phase:** M0 and M1 (lead capture and pipeline) are built except the
-  staging server; their remaining tests, security and QA reviews are postponed
-  by the user. M2 (quotes, invoices, payments) is planned.
+  staging server, M2 (quotes, invoices, payments) is built, and M3 (automation, bookings,
+  mailbox) is built except the mailbox. Their remaining tests, security and QA
+  reviews are postponed by the user.
 - **Branches:** all work goes on `dev`; the user merges `dev` into `main` on
   GitHub and deploys ([ADR-0002](decisions/ADR-0002-dev-main-branching-workflow.md)).
 - **First client:** Scope of Work received (mobile service business, dated
@@ -44,8 +45,8 @@ _Last updated: 2026-12-26_
   staging before release to client installs.
 - **Active plan:** [PLAN-0001](plans/PLAN-0001-phase-1-delivery.md) Phase 1
   (41 SOW features + A1-A4 + foundations, M0-M4, release 1.0.0), approved
-  2026-12-10. Next to build: milestone **M2**, TASK-0085 to
-  TASK-0117 on the [task board](tasks/README.md).
+  2026-12-10. Everything of milestone **M3** is built and in review. Next: the
+  checks and the release of **M4**; see the [task board](tasks/README.md).
 - **Approved designs (2026-12-10/11):**
   [DES-0001](designs/DES-0001-module-map-phase-1.md) module map,
   [DES-0002](designs/DES-0002-platform-settings-admin-registries.md)
@@ -198,11 +199,31 @@ _Last updated: 2026-12-26_
   bulk prices, backend), TASK-0096 (catalogue pages) and TASK-0114 (staff
   alerts). Left of M2: tests, security review and QA (TASK-0115 to TASK-0117),
   postponed by the user.
+- **M3 planned (2026-12-26):** 19 task files, TASK-0118 to TASK-0136.
+- **M3 built so far (in review):** TASK-0118 (Scheduling module and tables),
+  TASK-0119 (SMS contract, no provider yet), TASK-0124 (acknowledging leads),
+  TASK-0125 (escalating leads nobody contacted), TASK-0126 (follow-up tasks for
+  quotes), TASK-0127 (daily agenda), TASK-0128 to TASK-0133 (technicians, free
+  times, bookings, calendar, My jobs, booking messages and reminders).
+- **M4 planned (2026-12-26):** 12 task files, TASK-0137 to TASK-0148.
+- **M4 built so far (in review):** TASK-0137 and TASK-0138 (dashboard), TASK-0139
+  (settings pages for repeat leads, channels and task types), TASK-0140 (planned
+  steps on the deal page), TASK-0144 (privacy guide). TASK-0145 (release
+  preparation) has a draft of the changelog; TASK-0142 (speed) has example data
+  and a first round on SQLite, which found and fixed a slow contacts list.
 - **Ready to start (`todo`):** TASK-0040 (staging).
+- **Mailbox (2026-12-26):** [DES-0012](designs/DES-0012-mailbox-two-way-email.md)
+  (two-way email with Google) approved and built (TASK-0121 to TASK-0123, in
+  review). Not tried with a real Google account yet.
+- **Two-factor login (user decision 2026-12-26):** required for Owner and Admin
+  (TASK-0141, in review).
+- **Erasing personal data (2026-12-26):**
+  [DES-0013](designs/DES-0013-erase-personal-data.md) approved and built (TASK-0150
+  to TASK-0152, in review).
 - **User decisions pending:** none
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in
-  settings: deal won, draft), PayPal needed, 2FA per role, SOW changes C1-C6.
+  settings: deal won, draft), PayPal needed, SOW changes C1-C6.
 - **Server extensions:** `composer.json` requires `ext-bcmath` and `ext-intl`
   (approved 2026-12-11); every install server needs both.
 - **Next step:** the other `todo` tasks; `project-manager` turns the review follow-ups into

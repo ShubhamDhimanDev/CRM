@@ -14,8 +14,10 @@ milestone starts.
 
 ## In progress
 
-| ID  | Title | Owner | Priority | Plan | Updated |
-| --- | ----- | ----- | -------- | ---- | ------- |
+| ID                                                  | Title                                           | Owner             | Priority | Plan                                                | Updated    |
+| --------------------------------------------------- | ----------------------------------------------- | ----------------- | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0142](TASK-0142-mysql-performance-pass.md)    | Check the speed on MySQL with realistic amounts | database-engineer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0145](TASK-0145-release-preparation-1-0-0.md) | Prepare release 1.0.0                           | devops-engineer   | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 
 ## In review
 
@@ -93,8 +95,32 @@ milestone starts.
 | [TASK-0112](TASK-0112-automation-rules-page.md)              | Build the automation rules page                                          | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-25 |
 | [TASK-0113](TASK-0113-commerce-settings-pages.md)            | Build the numbering, document, quote and invoice settings pages          | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-25 |
 | [TASK-0114](TASK-0114-staff-deal-task-alerts.md)             | Alert staff about won deals, handed-over deals and assigned tasks        | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0118](TASK-0118-scheduling-schema.md)                  | Create the Scheduling module and its tables                              | database-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0119](TASK-0119-sms-channel-contract.md)               | Add the SMS channel contract with email fallback                         | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0121](TASK-0121-mailbox-google-connection-sending.md)  | Connect a Google mailbox and send as the user                            | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0122](TASK-0122-mailbox-inbound-sync.md)               | Sync inbound email and match it to contacts                              | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0123](TASK-0123-mailbox-pages-composer.md)             | Build the mailbox connection page and the email composer                 | frontend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0124](TASK-0124-lead-acknowledgement-email.md)         | Acknowledge a new lead by email                                          | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0125](TASK-0125-response-time-escalation.md)           | Escalate leads nobody contacted in time                                  | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0126](TASK-0126-quote-follow-up-tasks.md)              | Create follow-up tasks for a sent quote                                  | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0127](TASK-0127-daily-agenda-email.md)                 | Email the daily agenda                                                   | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0128](TASK-0128-technicians-hours-windows.md)          | Build technicians, business hours and free windows                       | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0129](TASK-0129-bookings-backend.md)                   | Build bookings: create, move, cancel and complete                        | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0130](TASK-0130-scheduling-settings-pages.md)          | Build the pages for technicians, hours and windows                       | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0131](TASK-0131-booking-calendar.md)                   | Build the booking calendar                                               | frontend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0132](TASK-0132-booking-dialog-page-my-jobs.md)        | Build the booking dialog, the booking page and My jobs                   | frontend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0133](TASK-0133-booking-messages-reminders.md)         | Send booking confirmations, reminders and the next-day list              | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0095](TASK-0095-catalogue-import-bulk-price.md)        | Build the catalogue import and the bulk price update                     | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0096](TASK-0096-catalogue-ui.md)                       | Build the catalogue pages                                                | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0137](TASK-0137-sales-dashboard-backend.md)            | Build the sales figures for the dashboard                                | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0138](TASK-0138-dashboard-page.md)                     | Build the dashboard page                                                 | frontend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0139](TASK-0139-lead-task-settings-pages.md)           | Build the settings pages for repeat leads, channels and task types       | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0140](TASK-0140-planned-steps-deal-panel.md)           | Show the planned automatic steps on the deal page                        | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0141](TASK-0141-two-factor-per-role.md)                | Check two-factor login under roles and require it per role               | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0144](TASK-0144-privacy-checklist.md)                  | Write the privacy checklist                                              | security-analyst   | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0150](TASK-0150-erase-contact-core.md)                 | Build the erasing of a contact and its audit entries                     | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0151](TASK-0151-erase-records-of-contact.md)           | Erase the records other modules keep about a contact                     | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0152](TASK-0152-erase-contact-page.md)                 | Build the page to erase a contact                                        | frontend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 
 ## Blocked
 
@@ -121,11 +147,20 @@ milestone starts.
 | [TASK-0115](TASK-0115-m2-tests.md)              | Write the M2 tests: totals, numbering, webhooks, links and visibility | tester           | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-23 |
 | [TASK-0116](TASK-0116-security-review-m2.md)    | Security review of M2                                                 | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-23 |
 | [TASK-0117](TASK-0117-qa-review-m2.md)          | QA review and go/no-go for milestone M2                               | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-23 |
+| [TASK-0134](TASK-0134-m3-tests.md)              | Write the M3 tests                                                    | tester           | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0135](TASK-0135-security-review-m3.md)    | Security review of M3                                                 | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0136](TASK-0136-qa-review-m3.md)          | QA review and go/no-go for milestone M3                               | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0143](TASK-0143-mysql-full-test-run.md)   | Run the whole test suite on MySQL 8                                   | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0146](TASK-0146-final-security-review.md) | Final security review of Phase 1                                      | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0147](TASK-0147-acceptance-on-staging.md) | Accept Phase 1 on staging                                             | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0148](TASK-0148-first-client-install.md)  | Install the first client                                              | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 
 ## Done
 
 | ID                                                                   | Title                                                                         | Owner              | Priority | Plan                                                | Updated    |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0149](TASK-0149-design-erase-personal-data.md)                 | Design erasing the personal data of a contact                                 | software-architect | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0120](TASK-0120-design-mailbox-two-way-email.md)               | Design two-way email with a connected mailbox                                 | software-architect | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0024](TASK-0024-users-teams-admin-ui.md)                       | Build the users and teams admin UI                                            | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0025](TASK-0025-invitation-acceptance-page.md)                 | Build the invitation acceptance page and remove registration UI               | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0020](TASK-0020-invitation-only-user-admin.md)                 | Build invitation-only user administration                                     | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |

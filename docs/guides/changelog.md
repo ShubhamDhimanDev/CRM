@@ -1,0 +1,92 @@
+---
+id: GUIDE-changelog
+title: Changelog of the CRM releases
+type: guide
+status: current
+owner: devops-engineer
+created: 2026-12-26
+updated: 2026-12-26
+related: [TASK-0145, ADR-0008, PLAN-0001]
+tags: [release, changelog, versioning]
+---
+
+# Changelog of the CRM releases
+
+One section per release, newest first (ADR-0008 section 7), with the headings
+Added, Changed, Deprecated, Removed, Fixed and Security where they apply.
+
+## When to use this
+
+- Before a release: finish its section and set the date.
+- Before upgrading a client: read every section after their version, and the
+  upgrade guide when the major version changes.
+
+## 1.0.0 (not released)
+
+Draft of the first release. Checks on MySQL, security and QA reviews are still
+to come.
+
+### Added
+
+- **Installing:** `crm:install` with a guided setup and an industry pack,
+  `crm:upgrade` for later versions, modules that can be switched off.
+- **Users and rights:** invitations, roles and permissions, teams and branches,
+  own, team or all records, two-factor login (required for
+  Owner and Admin) and passkeys, an audit log.
+- **Settings of the brand:** name, logo and colours, region, currency, tax,
+  business hours, custom fields, tags.
+- **Leads:** website forms with an embed script, Meta
+  lead forms, entry by hand and CSV import; channels, rules that assign leads,
+  alerts, an automatic answer, a warning when nobody reacts, duplicates and
+  merging.
+- **Sales:** contacts, pipelines as board and list, saved views, search, notes,
+  calls, tasks, a daily agenda, CSV export.
+- **Email:** each user connects their own Google Workspace mailbox, writes to
+  customers from a contact or deal and sees the answers there; a conversation can
+  be private.
+- **Quotes:** catalogue with price changes and import, quotes with versions, PDF,
+  a page where the customer accepts, follow-up tasks.
+- **Invoices and payments:** invoices by hand or automatic, voiding,
+  payments by hand and with Stripe, receipts, reminders, refunds
+  made in Stripe.
+- **Jobs:** technicians, business hours, booking windows, a calendar, "My jobs",
+  confirmations and reminders to customers.
+- **Privacy:** erasing the personal data of a contact for good, by hand or 30 days
+  after deleting or merging it.
+- **Automation:** rules with switches and waiting times, templates for customer
+  messages, a log of what ran and what is planned.
+- **Dashboard:** new leads, response time, open pipeline, won revenue and
+  conversion.
+
+### Not in this release
+
+- SMS: prepared, but no provider is built in.
+- Backups: Phase 2; agree a routine with the client before going live.
+
+## Upgrade notes
+
+### To 1.0.0
+
+This is the first release, so no client has to upgrade to it. On a development
+or staging install made before it:
+
+1. Run `php artisan crm:upgrade`. It runs the migrations, adds new permissions
+   and adds the new templates and rules of the pack.
+2. Restart the queue workers.
+3. Roles that were already there keep their rights. The default role for field
+   technicians does not see deals any more; take the right away by hand where
+   that is wanted.
+4. Owners and Admins without two-factor login set it up at their next click. Tell
+   them before the upgrade: they need an authenticator app on their phone. For
+   somebody who lost phone and recovery codes, run
+   `php artisan crm:two-factor:reset their@email.address` on the server.
+5. The scheduler erases contacts that were deleted or merged more than 30 days ago,
+   for the first time in the night after the upgrade. This cannot be undone. Look at
+   them before the upgrade if any may still be needed.
+6. A database user that may not update `audit_logs` needs `UPDATE` on
+   `subject_label`, `diff`, `context`, `ip_address` and `user_agent`.
+
+## Gotchas
+
+- `config/crm.php` holds the version. It changes in the commit of the release,
+  not before.
