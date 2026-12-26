@@ -54,6 +54,7 @@ use App\Modules\Platform\Data\SettingsSection;
 use App\Modules\Platform\Database\PackSeeders\CustomFieldsSeeder;
 use App\Modules\Platform\Database\PackSeeders\ModulesSeeder;
 use App\Modules\Platform\Database\PackSeeders\RolesSeeder;
+use App\Modules\Platform\Database\PackSeeders\SavedViewsSeeder;
 use App\Modules\Platform\Database\PackSeeders\SequencesSeeder;
 use App\Modules\Platform\Database\PackSeeders\SettingsSeeder;
 use App\Modules\Platform\Enums\AdminGroup;
@@ -222,7 +223,7 @@ class PlatformServiceProvider extends ServiceProvider
     private function bootInstall(): void
     {
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
-            $sections->register(RolesSeeder::class, ModulesSeeder::class, SettingsSeeder::class, CustomFieldsSeeder::class, SequencesSeeder::class);
+            $sections->register(RolesSeeder::class, ModulesSeeder::class, SettingsSeeder::class, CustomFieldsSeeder::class, SavedViewsSeeder::class, SequencesSeeder::class);
             $sections->registerSettingsGroups(
                 BrandSettings::class,
                 BusinessSettings::class,
@@ -273,8 +274,7 @@ class PlatformServiceProvider extends ServiceProvider
     /**
      * The morph aliases of saved views (DES-0005 "Saved views") and of the
      * CSV import and export runs (DES-0007 "Import and export runs"); the
-     * list registry is bound with the other registries, and the importers
-     * and exporters come with plan row 64.
+     * list registry and the importers are bound with the other registries.
      */
     private function bootImportsAndExports(): void
     {

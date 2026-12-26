@@ -219,6 +219,20 @@ final class ListFilters
     }
 
     /**
+     * Yes when a nullable column has a value, no when it is NULL.
+     */
+    public static function filled(string $key, string $label, string $column): ListFilter
+    {
+        return new ListFilter(
+            key: $key,
+            label: $label,
+            type: ListFieldType::Boolean,
+            operators: [FilterOperator::IsTrue, FilterOperator::IsFalse],
+            apply: fn (Builder $query, FilterOperator $operator): Builder => $query->whereNull($query->qualifyColumn($column), not: $operator === FilterOperator::IsTrue),
+        );
+    }
+
+    /**
      * A column that holds a day without a time, such as the day an invoice is
      * due.
      */

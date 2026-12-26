@@ -153,6 +153,57 @@ final class ListRegistry
     public function schemaFor(string $key, User $user): ListSchema
     {
         $definition = $this->definition($key);
+        $allowed = fn (ListColumn|ListFilter $item): bool => $item->permission === null || $user->can($item->permission);
+        $items = $this->items($key, enabledOnly: true);
+        $columns = array_filter($this->keyed($key, $items['columns']), $allowed);
+        $filters = array_filter($this->keyed($key, $items['filters']), $allowed);
+        $sort = $definition->defaultSort;
+
+        return new ListSchema(
+            definition: $definition,
+            columns: $columns,
+            filters: $filters,
+            defaultColumns: array_values(array_filter($definition->defaultColumns, fn (string $column): bool => isset($columns[$column]))),
+            defaultSort: $sort !== null && isset($columns[$sort->column]) ? $sort : null,
+            defaultFilters: array_values(array_filter($definition->defaultFilters, fn (ActiveFilter $filter): bool => isset($filters[$filter->filter]))),
+        );
+    }
+
+    /**
+     * Every column of the list by key: also those of switched-off modules,
+     * and whoever may see it.
+     *
+     * @return array<string, ListColumn>
+     *
+     * @throws InvalidArgumentException when the list is not defined
+     */
+    public function allColumns(string $key): array
+    {
+        return $this->keyed($key, $this->items($key, enabledOnly: false)['columns']);
+    }
+
+    /**
+     * Every filter of the list by key: also those of switched-off modules,
+     * and whoever may use it.
+     *
+     * @return array<string, ListFilter>
+     *
+     * @throws InvalidArgumentException when the list is not defined
+     */
+    public function allFilters(string $key): array
+    {
+        return $this->keyed($key, $this->items($key, enabledOnly: false)['filters']);
+    }
+
+    /**
+     * The list's own columns and filters, then those of its custom fields,
+     * its tags and the other modules.
+     *
+     * @return array{columns: list<ListColumn>, filters: list<ListFilter>}
+     */
+    private function items(string $key, bool $enabledOnly): array
+    {
+        $definition = $this->definition($key);
         $columns = $definition->columns;
         $filters = $definition->filters;
 
@@ -172,26 +223,13 @@ final class ListRegistry
         }
 
         foreach ($this->contributions[$key] ?? [] as $contribution) {
-            if ($this->modules->isEnabled($contribution->module)) {
+            if (! $enabledOnly || $this->modules->isEnabled($contribution->module)) {
                 array_push($columns, ...$contribution->columns);
                 array_push($filters, ...$contribution->filters);
             }
         }
 
-        $allowed = fn (ListColumn|ListFilter $item): bool => $item->permission === null || $user->can($item->permission);
-        $columns = array_filter($this->keyed($key, $columns), $allowed);
-        $filters = array_filter($this->keyed($key, $filters), $allowed);
-
-        $sort = $definition->defaultSort;
-
-        return new ListSchema(
-            definition: $definition,
-            columns: $columns,
-            filters: $filters,
-            defaultColumns: array_values(array_filter($definition->defaultColumns, fn (string $column): bool => isset($columns[$column]))),
-            defaultSort: $sort !== null && isset($columns[$sort->column]) ? $sort : null,
-            defaultFilters: array_values(array_filter($definition->defaultFilters, fn (ActiveFilter $filter): bool => isset($filters[$filter->filter]))),
-        );
+        return ['columns' => $columns, 'filters' => $filters];
     }
 
     /**

@@ -63,6 +63,7 @@ class DealList
                 ListFilters::owner(),
                 ListFilters::team(),
                 ListFilters::date('created_at', __('Created'), 'created_at'),
+                ListFilters::filled('contacted', __('Contacted'), 'first_contacted_at'),
                 ListFilters::date('closed_at', __('Closed'), 'closed_at'),
             ],
             defaultColumns: ['title', 'contact', 'stage', 'value', 'owner', 'created_at'],

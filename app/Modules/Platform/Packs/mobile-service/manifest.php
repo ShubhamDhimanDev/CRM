@@ -6,11 +6,10 @@
  * the customer's location. Industry data only: currency, tax, business
  * identifier, locale and timezone are install answers (P7).
  *
- * Platform seeds `roles`, `modules`, `settings` and `custom_fields` from
- * M0. The other sections are seeded by their modules once built:
- * `saved_views` (with the deal list filters), `pipelines` and `lost_reasons`
- * (Pipelines, M1), `templates` (Communications, M2) and `automation`
- * (Automation with the trigger modules).
+ * Platform seeds `roles`, `modules`, `settings`, `custom_fields` and
+ * `saved_views`; the other sections are seeded by their modules: `pipelines`
+ * and `lost_reasons` (Pipelines), `templates` (Communications) and
+ * `automation` (Automation).
  */
 return [
     'key' => 'mobile-service',

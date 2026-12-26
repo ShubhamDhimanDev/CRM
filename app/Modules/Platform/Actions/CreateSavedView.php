@@ -16,23 +16,29 @@ use Illuminate\Support\Facades\DB;
  *
  * The caller authorises: the user can view the list, and a shared view
  * needs `platform.saved_view.share`. The state was read by
- * `ListQuery::resolve()`, so it names only keys the list has.
+ * `ListQuery::resolve()`, so it names only keys the list has. A pack seeds
+ * shared views with a key and without an actor (DES-0006).
  */
 class CreateSavedView
 {
     public function __construct(private readonly RecordAudit $recordAudit) {}
 
-    public function handle(User $actor, string $listKey, string $name, SavedViewVisibility $visibility, ListState $state): SavedView
+    /**
+     * @param  User|null  $actor  The user saving the view, who owns it; null for a shared view of a pack
+     * @param  string|null  $key  Only for a view of a pack
+     */
+    public function handle(?User $actor, string $listKey, string $name, SavedViewVisibility $visibility, ListState $state, ?string $key = null): SavedView
     {
-        return DB::transaction(function () use ($actor, $listKey, $name, $visibility, $state): SavedView {
+        return DB::transaction(function () use ($actor, $listKey, $name, $visibility, $state, $key): SavedView {
             $isShared = $visibility === SavedViewVisibility::Shared;
             $parts = $state->toArray();
 
             $view = SavedView::query()->create([
                 'list_key' => $listKey,
+                'key' => $key,
                 'name' => trim($name),
                 'visibility' => $visibility,
-                'owner_id' => $actor->id,
+                'owner_id' => $actor?->id,
                 'filters' => $parts['filters'],
                 'columns' => $parts['columns'],
                 'sort' => $parts['sort'],
@@ -45,7 +51,7 @@ class CreateSavedView
                     subject: $view,
                     subjectLabel: $view->name,
                     after: ['list_key' => $listKey, 'name' => $view->name, ...$parts],
-                    actorId: $actor->id,
+                    actorId: $actor?->id,
                 ));
             }
 
