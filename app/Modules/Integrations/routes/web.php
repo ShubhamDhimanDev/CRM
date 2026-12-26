@@ -8,8 +8,7 @@
 | Loaded by IntegrationsServiceProvider inside the "web" middleware group.
 | The connections admin page (DES-0004 "Authorization & tenancy"); the
 | controller authorises every action through IntegrationConnectionPolicy.
-| Webhooks have their own file, webhooks.php; the OAuth routes come with the
-| first adapter that needs them.
+| Webhooks have their own file, webhooks.php.
 |
 */
 

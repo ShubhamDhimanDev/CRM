@@ -10,9 +10,7 @@ use App\Modules\Platform\Enums\DependencyKind;
  * channel rules, service areas and auto-assignment. A captured lead is a
  * deal (K1).
  *
- * Core: every inbound lead arrives here. DES-0001 also allows hard edges to
- * Automation and Communications and an event edge to Pipelines; they are
- * declared when the code that uses them lands.
+ * Core: every inbound lead arrives here.
  */
 class LeadsModule implements ModuleDefinition
 {
