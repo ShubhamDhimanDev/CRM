@@ -60,6 +60,7 @@ amended_by:
         TASK-0095,
         TASK-0139,
         TASK-0142,
+        TASK-0153,
     ]
 superseded_by:
 tags:
@@ -327,6 +328,10 @@ tags:
 > (speed of the contacts list):** the contact contributor (K5) uses the id-set
 > form from the start, not only at S2. The correlated `EXISTS` took seconds with
 > 24,000 contacts on SQLite. MySQL still has to be measured.
+>
+> **Amended 2026-12-26 by [TASK-0153](../tasks/TASK-0153-pack-saved-views.md):** the
+> deals list has the filter `contacted` (yes or no), which reads
+> `first_contacted_at`.
 
 ## Context & goals
 

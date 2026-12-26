@@ -121,6 +121,8 @@ milestone starts.
 | [TASK-0150](TASK-0150-erase-contact-core.md)                 | Build the erasing of a contact and its audit entries                     | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0151](TASK-0151-erase-records-of-contact.md)           | Erase the records other modules keep about a contact                     | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0152](TASK-0152-erase-contact-page.md)                 | Build the page to erase a contact                                        | frontend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0153](TASK-0153-pack-saved-views.md)                   | Add the ready-made list views of the industry pack                       | backend-developer  | low      | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0041](TASK-0041-release-flow-guide.md)                 | Write the release-flow guide from staging to client installs             | devops-engineer    | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 
 ## Blocked
 
@@ -137,7 +139,6 @@ milestone starts.
 
 | ID                                              | Title                                                                 | Owner            | Priority | Plan                                                | Updated    |
 | ----------------------------------------------- | --------------------------------------------------------------------- | ---------------- | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0041](TASK-0041-release-flow-guide.md)    | Write the release-flow guide from staging to client installs          | devops-engineer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
 | [TASK-0043](TASK-0043-foundation-test-audit.md) | Audit and complete the M0 foundation tests                            | tester           | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-25 |
 | [TASK-0044](TASK-0044-security-review-m0.md)    | Security review of the M0 foundations                                 | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
 | [TASK-0045](TASK-0045-qa-review-m0.md)          | QA review and go/no-go for milestone M0                               | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |

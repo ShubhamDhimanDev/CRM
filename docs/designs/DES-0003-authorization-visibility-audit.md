@@ -35,12 +35,20 @@ amended_by:
         TASK-0063,
         TASK-0141,
         DES-0013,
+        TASK-0142,
     ]
 superseded_by:
 tags: [authorization, permissions, roles, teams, visibility, invitations, audit]
 ---
 
 # DES-0003: Authorization, teams, record visibility, invitations and the audit log
+
+> **Amended 2026-12-26 by [TASK-0142](../tasks/TASK-0142-mysql-performance-pass.md)
+> (speed of permission checks):** Platform binds its own registrar in place of
+> spatie's, `Platform\Access\IndexedPermissionRegistrar`. It finds a permission by
+> guard and name in the list spatie has loaded, because spatie's own index works
+> only with spatie's model class. It keeps no answers about users and is made again
+> whenever that list is loaded anew, so when a change applies stays the same.
 
 > **Amended 2026-12-26 by [DES-0013](DES-0013-erase-personal-data.md):** the audit
 > log has one exception to "append-only", and there is one more permission; see

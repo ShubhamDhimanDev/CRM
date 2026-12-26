@@ -143,6 +143,8 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 - 2026-12-26 - main session - also postponed, TASK-0150: only the erasing Actions call `ScrubAuditEntries` (architecture test); an error in one module undoes everything; erasing twice; two users at once, and adding a deal, note, email or invoice while erasing (MySQL); a lead of an erased person becomes a new contact; the daily job with open business, merged contacts and more than 200; who may erase per role; customer entries of the audit log.
 - 2026-12-26 - main session - also postponed, TASK-0151: each row of "What goes and what stays" in DES-0013, also with the module switched off; each reason to refuse; the PDFs of what stays; revoked links; the dashboard before and after; the same Meta lead read again; a file that cannot be deleted.
 - 2026-12-26 - main session - also postponed, TASK-0152, in a browser: the button per role, the password, a wrong name, each open record with its link, records the user may not open, duplicates, the page of an erased contact, long names, 360 px, keyboard only and a screen reader.
+- 2026-12-26 - main session - also postponed, TASK-0142: the permission lookup after a role changed, in a long-running worker, after the cache was cleared, and for a permission that does not exist.
+- 2026-12-26 - main session - also postponed, TASK-0153: the view of the pack on a new install and after an upgrade, changed or deleted by an admin, with Leads switched off, per role; the filter "Contacted" on MySQL and in a browser.
 
 ## Outcome
 

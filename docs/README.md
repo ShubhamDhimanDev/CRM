@@ -211,6 +211,10 @@ _Last updated: 2026-12-26_
   steps on the deal page), TASK-0144 (privacy guide). TASK-0145 (release
   preparation) has a draft of the changelog; TASK-0142 (speed) has example data
   and a first round on SQLite, which found and fixed a slow contacts list.
+- **Release guide (2026-12-26):** [Release flow](guides/release-flow.md) written
+  (TASK-0041, in review); to be tried when staging exists.
+- **Pack views (2026-12-26):** the ready-made list view of the mobile-service pack,
+  missing until now, is built (TASK-0153, in review).
 - **Ready to start (`todo`):** TASK-0040 (staging).
 - **Mailbox (2026-12-26):** [DES-0012](designs/DES-0012-mailbox-two-way-email.md)
   (two-way email with Google) approved and built (TASK-0121 to TASK-0123, in

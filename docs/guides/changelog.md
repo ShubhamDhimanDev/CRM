@@ -40,7 +40,8 @@ to come.
   alerts, an automatic answer, a warning when nobody reacts, duplicates and
   merging.
 - **Sales:** contacts, pipelines as board and list, saved views, search, notes,
-  calls, tasks, a daily agenda, CSV export.
+  calls, tasks, a daily agenda, CSV export. The pack for mobile service businesses
+  brings a view of today's paid-social leads that nobody contacted.
 - **Email:** each user connects their own Google Workspace mailbox, writes to
   customers from a contact or deal and sees the answers there; a conversation can
   be private.
@@ -71,7 +72,7 @@ This is the first release, so no client has to upgrade to it. On a development
 or staging install made before it:
 
 1. Run `php artisan crm:upgrade`. It runs the migrations, adds new permissions
-   and adds the new templates and rules of the pack.
+   and adds the new templates, rules and views of the pack.
 2. Restart the queue workers.
 3. Roles that were already there keep their rights. The default role for field
    technicians does not see deals any more; take the right away by hand where

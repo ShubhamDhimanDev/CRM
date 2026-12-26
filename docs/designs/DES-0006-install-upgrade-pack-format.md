@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-10
-updated: 2026-12-14
+updated: 2026-12-26
 related:
     [
         TASK-0005,
@@ -22,7 +22,7 @@ related:
         ADR-0007,
         ADR-0008,
     ]
-amended_by: [DES-0010, TASK-0016]
+amended_by: [DES-0010, TASK-0016, TASK-0153]
 superseded_by:
 tags: [install, upgrade, versioning, packs, seeding, platform]
 ---
@@ -45,6 +45,12 @@ tags: [install, upgrade, versioning, packs, seeding, platform]
 > `tax_rates` section (Catalogue, plan row 73) is removed; packs set tax
 > values through `settings` items for `platform.tax.*`, seeded with the
 > settings group in M0 (TASK-0027). The `sequences` section is unchanged.
+
+> **Amended 2026-12-26 by [TASK-0153](../tasks/TASK-0153-pack-saved-views.md):**
+> the seeder of the section `saved_views` is built with TASK-0153, not TASK-0027.
+> The view "Paid-social leads not contacted today" also asks for open deals, and
+> shows whoever waits longest first. A view waits while its list, a column or a
+> filter does not exist; the module that owns them may be switched off.
 
 ## Context & goals
 

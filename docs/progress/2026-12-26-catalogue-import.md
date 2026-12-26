@@ -39,6 +39,10 @@ related:
         TASK-0150,
         TASK-0151,
         TASK-0152,
+        TASK-0153,
+        TASK-0041,
+        DES-0003,
+        DES-0006,
         DES-0013,
         TASK-0145,
         DES-0001,
@@ -107,6 +111,10 @@ last part of M3.
 - TASK-0149: DES-0013 approved by the user → done
 - TASK-0150, TASK-0151, TASK-0152: Erasing the personal data of a contact, in every module and with its page → in-review
 - Checks for the erasing: Pint, 1618 tests (7112 assertions), PHPStan, tsc, vp check and the production build pass.
+- TASK-0142: Permission checks made faster ("My tasks" of an agent in half the time) → in-progress
+- TASK-0153: The ready-made list view of the mobile-service pack → in-review
+- TASK-0041: Guide for bringing a release to staging and the clients → in-review
+- Checks for these three: Pint, 1618 tests (7150 assertions) and PHPStan pass; the frontend did not change.
 
 ## Status changes
 
@@ -151,6 +159,8 @@ last part of M3.
 | TASK-0151 | backlog   | in-review   |
 | TASK-0152 | backlog   | in-review   |
 | DES-0013  | draft     | approved    |
+| TASK-0153 | -         | in-review   |
+| TASK-0041 | backlog   | in-review   |
 
 ## Decisions made
 
@@ -183,15 +193,16 @@ last part of M3.
 
 - Not tried on MySQL, with real queue workers or in a browser, and no tests kept (QA postponed
   by the user; list on TASK-0043).
-- Not committed: everything of M3 and M4.
+- Everything is committed on `dev`, not pushed.
+- The release guide was not tried on a server.
 - The mailbox was only tried against a faked Google. It needs a Google Workspace
   with its own app (user type "Internal") for a real try.
 - An existing install needs `php artisan crm:upgrade` for the new tables, rules,
   texts and permissions.
 - Contacts deleted or merged more than 30 days ago are erased the first night after an
   upgrade, for good.
-- "My tasks" and the board are slow for users with hundreds of open tasks or cards,
-  because of the rights checked per row (TASK-0142).
+- "My tasks" still takes about half a second on SQLite for users with hundreds of open
+  tasks, because the rights are checked per row (TASK-0142).
 
 ## Next steps
 
