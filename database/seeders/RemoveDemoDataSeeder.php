@@ -14,6 +14,7 @@ use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Models\PaymentCheckout;
 use App\Modules\Payments\Models\PaymentRefund;
 use App\Modules\Pipelines\Models\Deal;
+use App\Modules\Platform\Actions\RefreshAuthorization;
 use App\Modules\Platform\Actions\StoreDocument;
 use App\Modules\Platform\Models\Team;
 use App\Modules\Quotes\Models\Quote;
@@ -24,7 +25,6 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Takes out what `DemoDataSeeder` added, also when that was stopped halfway:
@@ -185,7 +185,7 @@ class RemoveDemoDataSeeder extends Seeder
         });
 
         Storage::disk(StoreDocument::DISK)->delete($files);
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        app(RefreshAuthorization::class)->handle();
 
         return $kept;
     }
