@@ -102,7 +102,7 @@ jobs:
         run: |
           release="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
           site="$(printf '%q' "${VPS_SITE_PATH%/}")"
-          target="$site/private/crm/releases/$release"
+          target="$site/public_html/.deploy/$release"
           tar -czf - \
             --exclude=./.git --exclude=./.env --exclude=./node_modules \
             --exclude=./storage --exclude=./tests . \
