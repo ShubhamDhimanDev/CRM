@@ -67,6 +67,7 @@ notice, with the country where each one keeps the data.
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Contacts, deals, quotes, invoices, payments, jobs          | Until somebody deletes or erases them; a deleted contact is erased after 30 days                                                                  |
 | Notes, calls, messages to customers                        | As long as their contact or deal; the texts of messages are encrypted in the database                                                             |
+| Photos and signatures of jobs                              | As long as the job; deleted when the contact is erased                                                                                            |
 | Emails of connected mailboxes                              | As long as their contact, also after disconnecting; texts and addresses are encrypted in the database. Received files are not copied, only listed |
 | What a lead sent (with IP address and browser)             | 365 days; refused ones (spam, invalid) 30 days                                                                                                    |
 | What a visitor typed in a form they did not send           | Only when they ticked the box that asks. 30 minutes, then it becomes a lead; what was typed is deleted from the inbound log after 30 days         |

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * The jobs technicians still have to do (DES-0010 "Technician list").
+ * The jobs of technicians, still to do or done (DES-0010 "Technician list").
  */
 class JobsOfTechnician
 {
@@ -59,6 +59,22 @@ class JobsOfTechnician
     }
 
     /**
+     * The jobs of the technician on the day that are done, in order.
+     *
+     * @param  string  $day  `Y-m-d`
+     * @return Collection<int, Booking>
+     */
+    public function doneOn(User $technician, string $day): Collection
+    {
+        return $this->withStatusBetween($day, $day, BookingStatus::Completed)
+            ->where('technician_id', $technician->id)
+            ->with(['deal', 'contact'])
+            ->orderBy('starts_at')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
      * Jobs of earlier days nobody completed or cancelled, the latest first.
      *
      * @param  string  $day  `Y-m-d`
@@ -82,10 +98,18 @@ class JobsOfTechnician
      */
     private function scheduledBetween(string $from, string $to): Builder
     {
+        return $this->withStatusBetween($from, $to, BookingStatus::Scheduled);
+    }
+
+    /**
+     * @return Builder<Booking>
+     */
+    private function withStatusBetween(string $from, string $to, BookingStatus $status): Builder
+    {
         $clock = Clock::fromSettings($this->settings);
 
         return Booking::query()
-            ->where('status', BookingStatus::Scheduled)
+            ->where('status', $status)
             ->where('starts_at', '>=', $clock->startOfLocalDay($from))
             ->where('starts_at', '<', $clock->startOfLocalDay($clock->addDays($to, 1)));
     }

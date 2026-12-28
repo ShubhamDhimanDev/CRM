@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -42,6 +43,10 @@ use Illuminate\Validation\ValidationException;
  * @property string|null $postcode
  * @property string|null $notes
  * @property string|null $completion_note
+ * @property string|null $signature_path
+ * @property string|null $signed_by_name
+ * @property string|null $signature_statement
+ * @property CarbonImmutable|null $signed_at
  * @property CarbonImmutable|null $completed_at
  * @property CarbonImmutable|null $cancelled_at
  * @property int|null $completed_by
@@ -60,7 +65,7 @@ use Illuminate\Validation\ValidationException;
  * @property-read User|null $canceller
  * @property-read User|null $creator
  */
-#[Fillable(['deal_id', 'contact_id', 'technician_id', 'owner_id', 'team_id', 'status', 'starts_at', 'ends_at', 'local_date', 'address_line1', 'address_line2', 'locality', 'postcode', 'notes', 'completion_note', 'completed_at', 'cancelled_at', 'completed_by', 'cancelled_by', 'cancel_reason', 'reschedule_count', 'created_by'])]
+#[Fillable(['deal_id', 'contact_id', 'technician_id', 'owner_id', 'team_id', 'status', 'starts_at', 'ends_at', 'local_date', 'address_line1', 'address_line2', 'locality', 'postcode', 'notes', 'completion_note', 'signature_path', 'signed_by_name', 'signature_statement', 'signed_at', 'completed_at', 'cancelled_at', 'completed_by', 'cancelled_by', 'cancel_reason', 'reschedule_count', 'created_by'])]
 #[UseFactory(BookingFactory::class)]
 class Booking extends Model implements HasVisibility
 {
@@ -79,6 +84,8 @@ class Booking extends Model implements HasVisibility
     public const string UPDATE_PERMISSION = 'scheduling.booking.update';
 
     public const string COMPLETE_PERMISSION = 'scheduling.booking.complete';
+
+    public const int PHOTOS_MAX = 30;
 
     /**
      * Why the system cancelled it.
@@ -169,6 +176,25 @@ class Booking extends Model implements HasVisibility
     }
 
     /**
+     * @return HasMany<BookingPhoto, $this>
+     */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(BookingPhoto::class);
+    }
+
+    /**
+     * Directions to the job in the maps app of a phone; it needs no key. Null
+     * when no address is known.
+     */
+    public function directionsUrl(): ?string
+    {
+        $address = $this->address();
+
+        return $address === null ? null : 'https://www.google.com/maps/dir/?api=1&destination='.rawurlencode($address);
+    }
+
+    /**
      * Where the job is, on one line; null when no address is known.
      */
     public function address(): ?string
@@ -228,7 +254,7 @@ class Booking extends Model implements HasVisibility
             'status' => BookingStatus::class,
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
-
+            'signed_at' => 'immutable_datetime',
             'completed_at' => 'immutable_datetime',
             'cancelled_at' => 'immutable_datetime',
             'completed_by' => 'integer',

@@ -32,7 +32,11 @@ final class RecordActions
         'invoices.export' => self::FILE,
         'invoices.pdf' => self::FILE,
         'catalogue.items.export' => self::FILE,
+        'reporting.reports.export' => self::FILE,
         'communications.emails.attachment' => self::FILE,
+        'scheduling.bookings.photos.show' => self::FILE,
+        'scheduling.bookings.signature.show' => self::FILE,
+        'scheduling.bookings.signature.store' => 'The customer signs on the screen of the technician.',
         'platform.exports.download' => self::FILE,
         'platform.imports.report' => self::FILE,
         'communications.emails.content' => 'The email as a web page. Its text is in the conversation.',
@@ -263,7 +267,7 @@ final class RecordActions
                 'technicians' => 'optional; list of technician ids, as in the calendar',
                 'cancelled' => 'optional; true to show cancelled jobs too',
             ], $view),
-            self::read('scheduling.my-jobs', $area, 'Read your own jobs as a technician, for today and the week after.', permissions: $view),
+            self::read('scheduling.my-jobs', $area, 'Read your own jobs as a technician, for today and the week after, with those done today and those that are late.', permissions: $view),
             self::read('scheduling.bookings.create', $area, 'Read the free windows and technicians for booking a job from a deal, and the address it starts with.', $from, ['scheduling.booking.create']),
             self::sensitive('scheduling.bookings.store', $area, 'Book a job for a deal. The customer may get a confirmation and reminders.', $slot, ['scheduling.booking.create']),
             self::read('scheduling.bookings.show', $area, 'Read one booked job.', permissions: $view),
@@ -271,7 +275,10 @@ final class RecordActions
             self::read('scheduling.bookings.time.edit', $area, 'Read the free windows for moving a booked job.', $from, $update),
             self::sensitive('scheduling.bookings.time.update', $area, 'Move a booked job to another time or technician. The customer may get a message.', $slot, $update),
             self::sensitive('scheduling.bookings.cancel', $area, 'Cancel a booked job. The customer may get a message.', ['reason' => 'optional; text'], $update),
-            self::sensitive('scheduling.bookings.complete', $area, 'Mark a booked job done. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer.', ['note' => 'optional; text'], ['scheduling.booking.complete']),
+            self::sensitive('scheduling.bookings.complete', $area, 'Mark a booked job done. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer.', ['note' => 'optional; text. Required when sheet.missing of the job names something: it says why that is missing'], ['scheduling.booking.complete']),
+            self::change('scheduling.bookings.checklist.update', $area, 'Tick an item of the checklist of a job, or take the tick away.', ['label' => 'required; the text of the item, from sheet.checklist of the job', 'is_done' => 'required; true or false'], ['scheduling.booking.complete']),
+            new AdminAction('scheduling.bookings.photos.store', ActionKind::Upload, $area, 'Add a photo to a job that is not done yet. PNG, WebP or JPEG up to 2 MB.', permissions: ['scheduling.booking.complete']),
+            self::sensitive('scheduling.bookings.photos.destroy', $area, 'Delete a photo of a job that is not done yet.', permissions: ['scheduling.booking.complete']),
         ];
     }
 
@@ -340,6 +347,12 @@ final class RecordActions
 
         return [
             self::read('dashboard', $area, 'Read the dashboard: the figures of sales and work you may see.'),
+            self::read('reporting.reports.show', $area, 'Read a report on a period, next to the period before: "sales" by owner, or "sources" by source, channel and campaign. Won value is what the won deals are worth, not the money received.', [
+                'report' => '"sales" or "sources"',
+                'period' => 'optional; last_week, last_30_days (the default), this_month, last_month, this_year, last_year or custom',
+                'from' => 'the first day, YYYY-MM-DD; only with custom',
+                'to' => 'the last day, YYYY-MM-DD; only with custom',
+            ], ['reporting.report.view']),
             self::read('platform.search', $area, 'Search contacts, deals and other records at once.', [
                 'term' => 'required; at least 2 characters',
                 'only' => 'optional; one group, by the "key" it has in the answer',

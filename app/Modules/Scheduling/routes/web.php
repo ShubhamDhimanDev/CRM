@@ -3,6 +3,7 @@
 use App\Modules\Scheduling\Http\Controllers\Admin\TechnicianController;
 use App\Modules\Scheduling\Http\Controllers\BookingController;
 use App\Modules\Scheduling\Http\Controllers\CalendarController;
+use App\Modules\Scheduling\Http\Controllers\JobSheetController;
 use App\Modules\Scheduling\Models\Technician;
 use App\Modules\Scheduling\SchedulingModule;
 use Illuminate\Support\Facades\Route;
@@ -28,13 +29,19 @@ Route::middleware(['auth', 'verified', 'module:'.SchedulingModule::key()])->name
         Route::get('calendar', [CalendarController::class, 'index'])->name('calendar');
         Route::get('my-jobs', [CalendarController::class, 'myJobs'])->name('my-jobs');
 
-        Route::prefix('bookings/{booking}')->whereNumber('booking')->name('bookings.')->group(function (): void {
+        Route::prefix('bookings/{booking}')->whereNumber(['booking', 'photo'])->name('bookings.')->group(function (): void {
             Route::get('/', [BookingController::class, 'show'])->name('show');
             Route::put('/', [BookingController::class, 'update'])->name('update');
             Route::get('time', [BookingController::class, 'editTime'])->name('time.edit');
             Route::put('time', [BookingController::class, 'updateTime'])->name('time.update');
             Route::post('cancel', [BookingController::class, 'cancel'])->name('cancel');
             Route::post('complete', [BookingController::class, 'complete'])->name('complete');
+            Route::put('checklist', [JobSheetController::class, 'tick'])->name('checklist.update');
+            Route::post('photos', [JobSheetController::class, 'storePhoto'])->name('photos.store');
+            Route::get('photos/{photo}', [JobSheetController::class, 'photo'])->name('photos.show');
+            Route::delete('photos/{photo}', [JobSheetController::class, 'destroyPhoto'])->name('photos.destroy');
+            Route::get('signature', [JobSheetController::class, 'signature'])->name('signature.show');
+            Route::post('signature', [JobSheetController::class, 'sign'])->name('signature.store');
         });
     });
 

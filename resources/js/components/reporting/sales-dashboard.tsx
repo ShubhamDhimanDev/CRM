@@ -6,13 +6,9 @@ import { OpenByStage } from '@/components/reporting/open-by-stage';
 import { StatTile } from '@/components/reporting/stat-tile';
 import { WonByMonth } from '@/components/reporting/won-by-month';
 import { shortDuration } from '@/lib/duration';
+import { formatPercent } from '@/lib/percent';
 import { cn } from '@/lib/utils';
 import type { SalesFigures, SectionHeading } from '@/types';
-
-const percent = new Intl.NumberFormat(undefined, {
-    style: 'percent',
-    maximumFractionDigits: 1,
-});
 
 /** The sales figures, worked out from the deals the user may see. */
 export function SalesDashboard({
@@ -63,7 +59,7 @@ export function SalesDashboard({
                     value={
                         conversion.rate === null
                             ? 'No data yet'
-                            : percent.format(conversion.rate)
+                            : formatPercent(conversion.rate)
                     }
                 >
                     {conversion.won} won of {conversion.closed} closed in the

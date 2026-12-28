@@ -6,7 +6,7 @@
  * Saturday. The response escalation (15 minutes), the daily agenda (07:00)
  * and the invoice trigger ("deal won") are the defaults of their groups, as
  * is the booking window of 2 hours. Jobs can be booked Monday to Saturday
- * from 07:00 to 18:00.
+ * from 07:00 to 18:00. The job sheet starts with a short checklist.
  *
  * A lead scores by urgency and quantity too (DES-0021): today for a full set
  * is hot, wherever it came from.
@@ -30,5 +30,11 @@ return [
         ['kind' => 'channel', 'field' => null, 'values' => ['paid_search', 'referral'], 'at_least' => null, 'points' => 10],
         ['kind' => 'response', 'field' => null, 'values' => ['email', 'enquiry'], 'at_least' => null, 'points' => 20],
         ['kind' => 'response', 'field' => null, 'values' => ['call'], 'at_least' => null, 'points' => 10],
+    ]],
+    ['key' => 'scheduling.job_sheet.checklist', 'value' => [
+        'Vehicle and parts checked against the job',
+        'Work tested',
+        'Wheel nuts tightened to the right torque',
+        'Workplace left clean',
     ]],
 ];
