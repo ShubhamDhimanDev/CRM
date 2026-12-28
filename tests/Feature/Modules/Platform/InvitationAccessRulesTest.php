@@ -75,5 +75,5 @@ it('takes the authorization lock as the first statement of its transaction', fun
     $act($owner);
 
     expect($log[array_search('begin', $log, true) + 1])
-        ->toStartWith('select "id" from "roles" where "name" = ? and "guard_name" = ?');
+        ->toStartWith(sqlInDialect('select "id" from "roles" where "name" = ? and "guard_name" = ?'));
 })->with('invitation actions');

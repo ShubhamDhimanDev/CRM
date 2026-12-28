@@ -5,8 +5,6 @@ namespace Tests\Feature\Modules\Platform\Fixtures\CustomFields;
 use App\Modules\Platform\Contracts\RecordTypeRegistry;
 use App\Modules\Platform\Data\RecordType;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * The record types the custom field tests use: service jobs and sites with
@@ -27,20 +25,6 @@ final class CustomFieldFixtures
 
     public static function setUp(): void
     {
-        foreach (['testing_service_jobs' => true, 'testing_sites' => false] as $table => $softDeletes) {
-            Schema::create($table, function (Blueprint $table) use ($softDeletes): void {
-                $table->id();
-                $table->string('name');
-                $table->timestamps();
-
-                if ($softDeletes) {
-                    $table->foreignId('owner_id')->nullable();
-                    $table->foreignId('team_id')->nullable();
-                    $table->softDeletes();
-                }
-            });
-        }
-
         self::$previousMorphMap = Relation::morphMap();
 
         Relation::morphMap([

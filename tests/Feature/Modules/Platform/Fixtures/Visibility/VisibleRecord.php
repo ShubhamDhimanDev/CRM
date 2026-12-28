@@ -5,8 +5,6 @@ namespace Tests\Feature\Modules\Platform\Fixtures\Visibility;
 use App\Modules\Platform\Contracts\Concerns\AppliesVisibility;
 use App\Modules\Platform\Contracts\HasVisibility;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * A test-only scoped record on a test-only table, with the default owner
@@ -24,17 +22,6 @@ class VisibleRecord extends Model implements HasVisibility
     protected $table = 'visible_records';
 
     protected $guarded = [];
-
-    public static function createTable(): void
-    {
-        Schema::create('visible_records', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('owner_id')->nullable();
-            $table->foreignId('assigned_to_id')->nullable();
-            $table->foreignId('team_id')->nullable();
-            $table->timestamps();
-        });
-    }
 
     /**
      * @return list<string>

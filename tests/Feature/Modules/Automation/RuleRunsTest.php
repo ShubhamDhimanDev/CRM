@@ -10,6 +10,7 @@ use App\Modules\Automation\Models\AutomationRule;
 use App\Modules\Automation\Models\AutomationRun;
 use App\Modules\Automation\Models\ScheduledAction;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -278,11 +279,30 @@ test('a failed attempt that can be retried is not announced', function () {
 });
 
 /**
- * Makes every insert of a step of the rule fail, as a locked or unreachable database would.
+ * Makes every insert of a step of the rule fail, as a locked or unreachable
+ * database would, until the returned closure is called.
+ *
+ * @return Closure(): void
  */
-function failPlanningOf(AutomationRule $rule): void
+function failPlanningOf(AutomationRule $rule): Closure
 {
-    DB::statement("CREATE TRIGGER fail_planning BEFORE INSERT ON scheduled_actions WHEN NEW.rule_id = {$rule->id} BEGIN SELECT RAISE(ABORT, 'database is locked'); END");
+    $failing = true;
+
+    DB::connection()->beforeExecuting(function (string $query, array $bindings, Connection $connection) use (&$failing, $rule): void {
+        if (! $failing || preg_match('/^insert .*into .scheduled_actions. \((.+?)\)/', $query, $match) !== 1) {
+            return;
+        }
+
+        $columns = array_map(fn (string $column): string => trim($column, ' `"'), explode(',', $match[1]));
+
+        if ($bindings[array_search('rule_id', $columns, true)] === $rule->id) {
+            throw new QueryException($connection->getName(), $query, $bindings, new PDOException('database is locked'));
+        }
+    });
+
+    return function () use (&$failing): void {
+        $failing = false;
+    };
 }
 
 test('a planning error fails the evaluation once the other rules are planned', function () {
@@ -304,10 +324,10 @@ test('a retried evaluation plans the steps a planning error left out, and nothin
     AutomationFixtures::register($action);
     $broken = AutomationRule::factory()->forTrigger('ledger.entry_posted')->withSteps(['ledger.record_entry'])->create();
     $healthy = AutomationRule::factory()->forTrigger('ledger.entry_posted')->withSteps(['ledger.record_entry'])->create();
-    failPlanningOf($broken);
+    $recover = failPlanningOf($broken);
     $job = new EvaluateTrigger('ledger.entry_posted', new EntryPosted(User::factory()->create()->id), 'occurrence-1', CarbonImmutable::now('UTC'));
     rescue(fn () => app()->call([$job, 'handle']), report: false);
-    DB::statement('DROP TRIGGER fail_planning');
+    $recover();
 
     app()->call([$job, 'handle']);
 

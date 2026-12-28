@@ -126,6 +126,7 @@ milestone starts.
 | [TASK-0155](TASK-0155-crm-redesign-motion.md)                | Redesign the whole CRM and add page loaders and transitions              | frontend-developer | high     | none                                                | 2026-12-28 |
 | [TASK-0041](TASK-0041-release-flow-guide.md)                 | Write the release-flow guide from staging to client installs             | devops-engineer    | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0154](TASK-0154-claude-admin-mcp-server.md)            | Let Claude handle the admin settings (MCP server)                        | backend-developer  | high     | none                                                | 2026-12-28 |
+| [TASK-0143](TASK-0143-mysql-full-test-run.md)                | Run the whole test suite on MySQL 8 and MariaDB                          | devops-engineer    | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 | [TASK-0156](TASK-0156-claude-mcp-crm-records.md)             | Let Claude work with the CRM records over MCP                            | backend-developer  | high     | none                                                | 2026-12-28 |
 
 ## Blocked
@@ -154,7 +155,6 @@ milestone starts.
 | [TASK-0134](TASK-0134-m3-tests.md)              | Write the M3 tests                                                    | tester           | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0135](TASK-0135-security-review-m3.md)    | Security review of M3                                                 | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0136](TASK-0136-qa-review-m3.md)          | QA review and go/no-go for milestone M3                               | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0143](TASK-0143-mysql-full-test-run.md)   | Run the whole test suite on MySQL 8                                   | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0146](TASK-0146-final-security-review.md) | Final security review of Phase 1                                      | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0147](TASK-0147-acceptance-on-staging.md) | Accept Phase 1 on staging                                             | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0148](TASK-0148-first-client-install.md)  | Install the first client                                              | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |

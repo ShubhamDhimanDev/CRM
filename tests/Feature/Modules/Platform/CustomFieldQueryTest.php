@@ -120,12 +120,13 @@ it('matches only values of the queried record type', function () {
     CustomField::factory()->forEntity(Site::ALIAS)->text()->create(['key' => 'registration']);
     app(CustomFields::class)->forget();
 
-    foreach (['North', 'South', 'East', 'West'] as $name) {
-        Site::query()->create(['name' => $name])->saveCustomFields(['registration' => 'AB12 CDE']);
+    $jobIds = ServiceJob::query()->pluck('id', 'name');
+
+    foreach (['North' => 'Alpha', 'South' => 'Bravo', 'East' => 'Charlie', 'West' => 'Delta'] as $name => $jobWithSameId) {
+        Site::query()->create(['id' => $jobIds[$jobWithSameId], 'name' => $name])->saveCustomFields(['registration' => 'AB12 CDE']);
     }
 
-    expect(Site::query()->where('name', 'West')->value('id'))->toBe(ServiceJob::query()->where('name', 'Delta')->value('id'))
-        ->and(serviceJobNames(ServiceJob::query()->whereCustomField('registration', FilterOperator::Empty)))->toBe(['Delta'])
+    expect(serviceJobNames(ServiceJob::query()->whereCustomField('registration', FilterOperator::Empty)))->toBe(['Delta'])
         ->and(serviceJobNames(ServiceJob::query()->whereCustomField('registration', FilterOperator::Equals, 'AB12 CDE')))->toBe(['Alpha'])
         ->and(Site::query()->whereCustomField('registration', FilterOperator::NotEmpty)->count())->toBe(4);
 });
@@ -170,8 +171,9 @@ it('cursor-paginates a custom field sort, ties broken by the primary key', funct
 ]);
 
 it('sorts and paginates next to conditions on unqualified columns', function (string $key) {
+    $alpha = ServiceJob::query()->where('name', 'Alpha')->value('id');
     $query = fn () => ServiceJob::query()
-        ->where('id', '>', 1)
+        ->where('id', '>', $alpha)
         ->where('created_at', '<=', now())
         ->whereNotNull('updated_at')
         ->orderByCustomField($key, 'desc');

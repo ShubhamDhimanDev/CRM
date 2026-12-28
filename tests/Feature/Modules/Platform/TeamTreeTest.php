@@ -97,7 +97,7 @@ it('does not keep ids read before a membership change committed', function () {
     $team = Team::factory()->withMembers([$user])->create();
     $changedMeanwhile = false;
     DB::listen(function (QueryExecuted $query) use (&$changedMeanwhile, $user): void {
-        if ($changedMeanwhile || ! str_starts_with($query->sql, 'select "team_id" from "team_user"')) {
+        if ($changedMeanwhile || ! str_starts_with($query->sql, sqlInDialect('select "team_id" from "team_user"'))) {
             return;
         }
 

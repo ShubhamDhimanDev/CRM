@@ -8,6 +8,7 @@ use App\Modules\Automation\Models\AutomationRule;
 use App\Modules\Automation\Models\ScheduledAction;
 use App\Modules\Platform\Enums\ActorType;
 use App\Modules\Platform\Models\AuditLog;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\Feature\Modules\Automation\Fixtures\AutomationFixtures;
 use Tests\Feature\Modules\Automation\Fixtures\EntryPosted;
@@ -75,6 +76,19 @@ test('saving a rule with an existing key updates that rule and audits the change
 test('saving a rule unchanged records no audit entry', function () {
     AutomationFixtures::register(new TestAction);
     app(SaveAutomationRule::class)->handle(null, ledgerRuleData());
+
+    app(SaveAutomationRule::class)->handle(User::factory()->create(), ledgerRuleData());
+
+    expect(AuditLog::query()->where('event', 'like', 'automation.rule.%')->pluck('event')->all())->toBe(['automation.rule.created']);
+});
+
+test('the order of the keys in conditions and steps is no change', function () {
+    AutomationFixtures::register(new TestAction);
+    app(SaveAutomationRule::class)->handle(null, ledgerRuleData());
+    DB::table('automation_rules')->update([
+        'conditions' => '[{"params": {"prefix": "Ada"}, "condition": "ledger.name_starts_with"}]',
+        'steps' => '[{"params": {"label": "Posted"}, "action": "ledger.record_entry", "key": "record"}]',
+    ]);
 
     app(SaveAutomationRule::class)->handle(User::factory()->create(), ledgerRuleData());
 

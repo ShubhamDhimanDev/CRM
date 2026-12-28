@@ -229,8 +229,7 @@ it('keeps the values of records of other entities that share the id', function (
     $jobField = CustomField::factory()->forEntity(ServiceJob::ALIAS)->text()->create(['key' => 'reference']);
     $siteField = CustomField::factory()->forEntity(Site::ALIAS)->text()->create(['key' => 'reference']);
     $job = ServiceJob::query()->create(['name' => 'Service']);
-    $site = Site::query()->create(['name' => 'Depot']);
-    expect($job->id)->toBe($site->id);
+    $site = Site::query()->create(['id' => $job->id, 'name' => 'Depot']);
 
     app(SaveCustomFieldValues::class)->handle($job, ['reference' => 'JOB-1']);
     app(SaveCustomFieldValues::class)->handle($site, ['reference' => 'SITE-1']);
@@ -309,7 +308,7 @@ it('reports an option added by a concurrent save under the field key', function 
     $raced = false;
 
     DB::connection()->beforeExecuting(function (string $query) use (&$raced, $field, $job): void {
-        if ($raced || ! str_starts_with($query, 'insert into "custom_field_multi_values"')) {
+        if ($raced || ! str_starts_with($query, sqlInDialect('insert into "custom_field_multi_values"'))) {
             return;
         }
 
