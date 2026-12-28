@@ -20,6 +20,7 @@ test('profile information can be updated', function () {
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
+            'current_password' => 'password',
         ]);
 
     $response
@@ -41,6 +42,7 @@ test('email is stored in lowercase so the user can still log in', function () {
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'Test@Example.com',
+            'current_password' => 'password',
         ])
         ->assertSessionHasNoErrors();
 
@@ -90,6 +92,20 @@ test('email verification status is unchanged when the email address is unchanged
 
     expect($user->refresh()->email_verified_at)->not->toBeNull();
 });
+
+test('a new email address needs the current password', function (array $password) {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), ['name' => 'Test User', 'email' => 'new@example.com', ...$password])
+        ->assertSessionHasErrors('current_password');
+
+    expect($user->refresh()->email)->not->toBe('new@example.com')
+        ->and($user->name)->not->toBe('Test User');
+})->with([
+    'none' => [[]],
+    'a wrong one' => [['current_password' => 'wrong-password']],
+]);
 
 test('users cannot delete their own account', function () {
     $user = User::factory()->create();

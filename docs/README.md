@@ -197,8 +197,9 @@ _Last updated: 2026-12-28_
   TASK-0111 (overdue invoices and reminders), TASK-0112 (automation rules page
   and log), TASK-0113 (commerce settings pages), TASK-0095 (catalogue import and
   bulk prices, backend), TASK-0096 (catalogue pages) and TASK-0114 (staff
-  alerts). Left of M2: tests, security review and QA (TASK-0115 to TASK-0117),
-  postponed by the user.
+  alerts). The tests (TASK-0115) and the
+  security review (TASK-0116) are in review. Left of M2: the remaining checks
+  (TASK-0160) and QA (TASK-0117).
 - **M3 planned (2026-12-26):** 19 task files, TASK-0118 to TASK-0136.
 - **M3 built so far (in review):** TASK-0118 (Scheduling module and tables),
   TASK-0119 (SMS contract, no provider yet), TASK-0124 (acknowledging leads),
@@ -227,6 +228,9 @@ _Last updated: 2026-12-28_
 - **Claude in the admin panel (2026-12-28):** an MCP server for every admin setting is
   built (TASK-0154, in review) and extended to the everyday records (TASK-0156, in
   review). New routes need a line for it: [guide](guides/add-an-action-for-claude.md).
+- **Security reviews (2026-12-28):** M0 to M3, the Claude connection and the deploy
+  (REV-0021 to REV-0025, tasks in review). One design choice and the deploy
+  recommendations wait for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none
