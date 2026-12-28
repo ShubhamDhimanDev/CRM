@@ -11,7 +11,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
-#[Description('Upload an image to the admin panel, such as the logo. It replaces the current one. For anything but a small image, send the person to the page in the admin panel instead.')]
+#[Description('Upload a small file: an image such as the logo, which replaces the current one, or a CSV file to import. For a larger file, send the person to the page in the CRM instead.')]
 #[IsDestructive(false)]
 class UploadToAdmin extends AdminTool
 {
@@ -25,6 +25,7 @@ class UploadToAdmin extends AdminTool
         return [
             ...parent::schema($schema),
             'file_name' => $schema->string()->description('The file name with its extension, for example logo.png.')->required(),
+            'fields' => $schema->object()->description('The other values of the form, by field name, as describe-admin-action shows them. Leave out when there are none.'),
             'content' => $schema->string()->description('The file, base64 encoded.')->required(),
         ];
     }
@@ -50,7 +51,7 @@ class UploadToAdmin extends AdminTool
             file_put_contents($path, $content);
 
             // "test" marks a file that did not come from an HTTP upload.
-            return $this->respond($this->runAs(ActionKind::Upload, $request, files: ['file' => new UploadedFile($path, basename($name), test: true)]));
+            return $this->respond($this->runAs(ActionKind::Upload, $request, $this->map($request, 'fields'), files: ['file' => new UploadedFile($path, basename($name), test: true)]));
         } finally {
             @unlink($path);
         }

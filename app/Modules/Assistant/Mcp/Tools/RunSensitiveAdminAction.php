@@ -10,7 +10,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
-#[Description('Run an admin action that affects access, money, keys or what customers receive, or that cannot simply be undone. First tell the person exactly what will happen and to which record, and wait for their yes.')]
+#[Description('Run an action that affects access, money, keys or what customers receive, or that cannot simply be undone, such as sending an invoice, booking a job or deleting a contact. First tell the person exactly what will happen and to which record, and wait for their yes.')]
 #[IsDestructive]
 class RunSensitiveAdminAction extends AdminTool
 {

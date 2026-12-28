@@ -40,4 +40,4 @@ automatic deploy. What was found is fixed with tests.
 
 ## Next steps
 
-- Review the Claude tools for customer records when they are merged.
+- Make the deploy safer (REV-0025 recommendations).

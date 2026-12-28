@@ -17,6 +17,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
+use Laravel\Passport\Passport;
 use Tests\Feature\Modules\Platform\Fixtures\Directory\DirectoryModule;
 use Tests\Feature\Modules\Platform\Fixtures\Insights\InsightsModule;
 use Tests\Feature\Modules\Platform\Fixtures\Invoicing\InvoicingModule;
@@ -340,4 +342,30 @@ function useSigningKeys(): void
     }
 
     config($keys);
+}
+
+/** Calls a tool over HTTP as Claude does. */
+function callTool(User $user, string $tool, array $arguments = []): TestResponse
+{
+    Passport::actingAs($user);
+
+    return test()->postJson('/mcp', [
+        'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+        'params' => ['name' => $tool, 'arguments' => (object) $arguments],
+    ])->assertOk();
+}
+
+/** What a successful call returned. */
+function toolData(TestResponse $response): array
+{
+    expect($response->json('result.isError'))->toBeFalse($response->json('result.content.0.text') ?? $response->content());
+
+    return json_decode($response->json('result.content.0.text'), true) ?? ['message' => $response->json('result.content.0.text')];
+}
+
+function toolError(TestResponse $response): string
+{
+    expect($response->json('result.isError'))->toBeTrue($response->content());
+
+    return $response->json('result.content.0.text');
 }

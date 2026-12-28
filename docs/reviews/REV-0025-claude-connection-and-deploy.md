@@ -8,7 +8,7 @@ verdict: PASS WITH FINDINGS
 owner: security-analyst
 created: 2026-12-28
 updated: 2026-12-28
-related: [TASK-0154, TASK-0040, DES-0014, REV-0021]
+related: [TASK-0154, TASK-0156, TASK-0040, DES-0014, REV-0021]
 tags: [security, mcp, oauth, deploy]
 ---
 
@@ -16,7 +16,7 @@ tags: [security, mcp, oauth, deploy]
 
 ## Scope
 
-[TASK-0154](../tasks/TASK-0154-claude-admin-mcp-server.md) and [DES-0014](../designs/DES-0014-claude-admin-mcp-server.md): the MCP server, its sign-in and tokens; and the workflows in `.github/`. The review covers the admin tools; the tools for customer records are built in parallel and are not part of it.
+[TASK-0154](../tasks/TASK-0154-claude-admin-mcp-server.md) and [DES-0014](../designs/DES-0014-claude-admin-mcp-server.md): the MCP server, its sign-in and tokens; and the workflows in `.github/`. The tools for customer records ([TASK-0156](../tasks/TASK-0156-claude-mcp-crm-records.md)) were read before they were merged; they work the same way and gave no finding.
 
 The code was read at `0e1a281`. Everything was tried on a local copy only, never
 on the test server.

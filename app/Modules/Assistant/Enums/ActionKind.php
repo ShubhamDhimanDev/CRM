@@ -3,7 +3,7 @@
 namespace App\Modules\Assistant\Enums;
 
 /**
- * What an admin action does, which decides the MCP tool that runs it.
+ * What an action does, which decides the MCP tool that runs it.
  */
 enum ActionKind: string
 {

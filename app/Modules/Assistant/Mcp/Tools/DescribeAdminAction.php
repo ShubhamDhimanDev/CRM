@@ -12,7 +12,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Show the fields an admin action takes, as validation rules. Changes nothing. Call it before the first change of each kind.')]
+#[Description('Show the fields an action takes, as validation rules. Changes nothing. Call it before the first change of each kind.')]
 #[IsReadOnly]
 class DescribeAdminAction extends AdminTool
 {

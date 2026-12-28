@@ -130,6 +130,7 @@ milestone starts.
 | [TASK-0083](TASK-0083-security-review-m1.md)                 | Security review of M1                                                    | security-analyst   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 | [TASK-0116](TASK-0116-security-review-m2.md)                 | Security review of M2                                                    | security-analyst   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 | [TASK-0135](TASK-0135-security-review-m3.md)                 | Security review of M3                                                    | security-analyst   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
+| [TASK-0156](TASK-0156-claude-mcp-crm-records.md)             | Let Claude work with the CRM records over MCP                            | backend-developer  | high     | none                                                | 2026-12-28 |
 
 ## Blocked
 
