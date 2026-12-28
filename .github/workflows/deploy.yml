@@ -1,0 +1,114 @@
+name: deploy
+
+# Deploys every push to main to the test server.
+# Setup: docs/guides/automatic-deploy-to-test-server.md
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a running deploy is never cut off halfway.
+concurrency:
+  group: deploy-test-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check the server settings
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_SITE_PATH: ${{ secrets.VPS_SITE_PATH }}
+        run: |
+          missing=()
+          for name in VPS_HOST VPS_USER VPS_SSH_KEY VPS_KNOWN_HOSTS VPS_SITE_PATH; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Add these repository secrets first: ${missing[*]}. See docs/guides/automatic-deploy-to-test-server.md"
+            exit 1
+          fi
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Install PHP packages
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+      # The build runs artisan to generate the typed routes, so it needs a
+      # throwaway .env. It is not sent to the server.
+      - name: Build the frontend
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          npm ci
+          npm run build
+
+      - name: Connect to the server
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/vps_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/vps_known_hosts
+          cat > ~/.ssh/config <<CONFIG
+          Host vps
+            HostName $VPS_HOST
+            User $VPS_USER
+            Port $VPS_PORT
+            IdentityFile ~/.ssh/vps_key
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile ~/.ssh/vps_known_hosts
+            ConnectTimeout 20
+            ServerAliveInterval 30
+          CONFIG
+          ssh vps true
+
+      - name: Upload and activate the release
+        env:
+          VPS_SITE_PATH: ${{ secrets.VPS_SITE_PATH }}
+        run: |
+          release="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+          site="$(printf '%q' "${VPS_SITE_PATH%/}")"
+          target="$site/private/crm/releases/$release"
+          tar -czf - \
+            --exclude=./.git --exclude=./.env --exclude=./node_modules \
+            --exclude=./storage --exclude=./tests . \
+            | ssh vps "mkdir -p $target && tar -xzf - --no-same-owner -C $target"
+          ssh vps "bash $target/.github/scripts/activate-release.sh $site $release"
+
+      - name: Remove the server key
+        if: always()
+        run: rm -f ~/.ssh/vps_key

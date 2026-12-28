@@ -74,7 +74,8 @@ The examples use the path `/var/www/crm` and the user `deploy`, as in
 ### 2. Check it on staging
 
 1. Bring the commit of `dev` to staging with
-   [the deploy steps](#deploy-steps-for-staging-and-clients).
+   [the automatic deploy](automatic-deploy-to-test-server.md): run its workflow for
+   `dev`. By itself it deploys only `main`.
 2. Test both ways a client gets the release:
     - **Upgrade:** start from the previous release with data in it and run
       `crm:upgrade`. The first release has no such start.
@@ -179,7 +180,7 @@ The user, on GitHub:
 Prepare the server as ADR-0007 section 3 says, check out the tag, and run steps 5
 and 8 to 11 above. In place of the backup and the upgrade:
 
-1. Fill in `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, the MySQL
+1. Fill in `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, the
    database, the mail server and `QUEUE_FAILED_ALERT_MAIL_TO`. Create the key with
    `php artisan key:generate`.
 2. `php artisan crm:install --force` asks for the name, country values, tax, pack

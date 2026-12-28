@@ -18,7 +18,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $isMysql = Schema::getConnection()->getDriverName() === 'mysql';
+        $isMysql = in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true);
 
         Schema::create('invoices', function (Blueprint $table) use ($isMysql) {
             $table->id();

@@ -16,7 +16,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $exact = Schema::getConnection()->getDriverName() === 'mysql' ? 'utf8mb4_bin' : null;
+        $exact = in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true) ? 'utf8mb4_bin' : null;
 
         Schema::create('mailboxes', function (Blueprint $table) {
             $table->id();

@@ -8,13 +8,23 @@ use Throwable;
 /**
  * The environment checks `crm:install` runs before it changes anything
  * (DES-0006 "crm:install" step 2). Production adds the checks a live
- * install needs: MySQL 8 with utf8mb4, an HTTPS URL, a real queue and a
+ * install needs: MySQL or MariaDB with utf8mb4, an HTTPS URL, a real queue and a
  * real mailer. The scheduler and the worker cannot be checked; the
- * installer prints them as next steps.
+ * installer prints them as next steps. Composer checks the PHP version, before
+ * the application starts.
  */
 class InstallEnvironment
 {
-    public const int MINIMUM_PHP_VERSION_ID = 80400;
+    private const string MINIMUM_MYSQL_VERSION = '8.0.0';
+
+    private const string MINIMUM_MARIADB_VERSION = '10.11.0';
+
+    /**
+     * The drivers of production databases (ADR-0010).
+     *
+     * @var list<string>
+     */
+    private const array SERVER_DRIVERS = ['mysql', 'mariadb'];
 
     /**
      * PHP extensions every install needs; the database driver is checked separately.
@@ -33,12 +43,8 @@ class InstallEnvironment
         $production = app()->isProduction();
         $failures = [];
 
-        if (PHP_VERSION_ID < self::MINIMUM_PHP_VERSION_ID) {
-            $failures[] = 'PHP 8.4 or newer is required; this is PHP '.PHP_VERSION.'.';
-        }
-
         $driver = (string) config('database.connections.'.config('database.default').'.driver');
-        $extensions = [...self::EXTENSIONS, $production || $driver === 'mysql' ? 'pdo_mysql' : 'pdo_sqlite'];
+        $extensions = [...self::EXTENSIONS, $production || in_array($driver, self::SERVER_DRIVERS, true) ? 'pdo_mysql' : 'pdo_sqlite'];
 
         foreach ($extensions as $extension) {
             if (! extension_loaded($extension)) {
@@ -74,6 +80,17 @@ class InstallEnvironment
     }
 
     /**
+     * Whether the CRM runs on a database server that reports this version,
+     * for example `8.4.3` or `10.11.20-MariaDB-ubu2204`.
+     */
+    public static function supportsServer(string $version): bool
+    {
+        $minimum = str_contains(strtolower($version), 'mariadb') ? self::MINIMUM_MARIADB_VERSION : self::MINIMUM_MYSQL_VERSION;
+
+        return version_compare((string) preg_replace('/[^\d.].*$/', '', $version), $minimum, '>=');
+    }
+
+    /**
      * @return list<string>
      */
     private function databaseFailures(string $driver, bool $production): array
@@ -84,19 +101,19 @@ class InstallEnvironment
             return ['The database cannot be reached: '.$exception->getMessage()];
         }
 
-        if ($production && $driver !== 'mysql') {
-            return ["Production needs MySQL 8 (ADR-0007); the database driver is [{$driver}]."];
+        if ($production && ! in_array($driver, self::SERVER_DRIVERS, true)) {
+            return ["Production needs MySQL 8 or MariaDB 10.11 (ADR-0010); the database driver is [{$driver}]."];
         }
 
-        if ($driver !== 'mysql') {
+        if (! in_array($driver, self::SERVER_DRIVERS, true)) {
             return [];
         }
 
         $failures = [];
         $version = (string) DB::scalar('select version()');
 
-        if (version_compare($version, '8.0.0', '<') || str_contains(strtolower($version), 'mariadb')) {
-            $failures[] = "MySQL 8.0 or newer is required; the server is [{$version}].";
+        if (! self::supportsServer($version)) {
+            $failures[] = "MySQL 8.0 or MariaDB 10.11, or newer, is required; the server is [{$version}].";
         }
 
         if (config('database.connections.'.config('database.default').'.charset') !== 'utf8mb4') {

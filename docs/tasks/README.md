@@ -16,6 +16,7 @@ milestone starts.
 
 | ID                                                  | Title                                           | Owner             | Priority | Plan                                                | Updated    |
 | --------------------------------------------------- | ----------------------------------------------- | ----------------- | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0040](TASK-0040-staging-environment-setup.md) | Set up the single shared staging environment    | devops-engineer   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0142](TASK-0142-mysql-performance-pass.md)    | Check the speed on MySQL with realistic amounts | database-engineer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0145](TASK-0145-release-preparation-1-0-0.md) | Prepare release 1.0.0                           | devops-engineer   | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 
@@ -131,9 +132,8 @@ milestone starts.
 
 ## To do
 
-| ID                                                  | Title                                        | Owner           | Priority | Plan                                                | Updated    |
-| --------------------------------------------------- | -------------------------------------------- | --------------- | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0040](TASK-0040-staging-environment-setup.md) | Set up the single shared staging environment | devops-engineer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-21 |
+| ID  | Title | Owner | Priority | Plan | Updated |
+| --- | ----- | ----- | -------- | ---- | ------- |
 
 ## Backlog
 

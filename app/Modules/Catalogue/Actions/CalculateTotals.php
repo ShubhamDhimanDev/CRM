@@ -11,9 +11,9 @@ use App\Modules\Catalogue\Data\DocumentTotals;
 use App\Modules\Catalogue\Enums\DiscountType;
 use App\Modules\Platform\Contracts\Concerns\MoneyRules;
 use App\Modules\Platform\Data\Currency;
+use App\Modules\Platform\Data\Decimal;
 use App\Modules\Platform\Data\Money;
 use App\Modules\Platform\Enums\TaxRounding;
-use BcMath\Number;
 use Closure;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -123,9 +123,9 @@ class CalculateTotals
      */
     private function tax(Money $amount, string $percent, DocumentInput $input): Money
     {
-        $rate = new Number($this->decimal($percent));
+        $rate = new Decimal($this->decimal($percent));
 
-        return $amount->portion($rate, $input->pricesIncludeTax ? $rate->add(100) : new Number(100), $input->currency);
+        return $amount->portion($rate, $input->pricesIncludeTax ? $rate->add(100) : new Decimal(100), $input->currency);
     }
 
     /**

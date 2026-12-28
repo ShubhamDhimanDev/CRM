@@ -21,6 +21,7 @@ use App\Modules\Platform\Models\Role;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Prompts\Prompt;
 use Tests\Feature\Modules\Platform\Fixtures\Packs\PackFixtures;
 use Tests\Feature\Modules\Platform\Fixtures\Packs\RecordingSectionSeeder;
 use Tests\Feature\Modules\Platform\Fixtures\Upgrades\RecordingUpgradeStep;
@@ -200,6 +201,10 @@ it('refuses invalid answers before changing anything', function (array $override
 
 it('requires --force in production', function () {
     app()->detectEnvironment(fn (): string => 'production');
+
+    // Outside the testing environment Linux shows the real prompt, which the
+    // test cannot answer; Windows always falls back to the plain question.
+    Prompt::fallbackWhen(true);
 
     $this->artisan('crm:install', installFlags())
         ->expectsConfirmation('Are you sure you want to run this command?', 'no')

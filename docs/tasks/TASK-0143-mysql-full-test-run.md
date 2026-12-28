@@ -45,6 +45,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M4, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-26 - main session - created for project-manager from PLAN-0001 when M4 was planned; status `backlog`.
+- 2026-12-26 - main session - MariaDB belongs to this task too ([ADR-0010](../decisions/ADR-0010-php-83-and-mariadb-support.md)). Whole suite, 1,637 tests: SQLite 0 failures on PHP 8.3 and 8.4; MariaDB 10.11.20 95 failures; MySQL 8.4 160. All 95 are among the 160. Most come from the tests: 48 stop on a savepoint that a test ended by creating a table inside its transaction. The others are not all looked into, for example `CustomFieldQueryTest` "select is exact".
 
 ## Outcome
 

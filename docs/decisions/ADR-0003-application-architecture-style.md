@@ -9,7 +9,7 @@ created: 2026-12-10
 updated: 2026-12-10
 related: [ADR-0001]
 superseded_by:
-amended_by: [ADR-0004, ADR-0005, ADR-0006, ADR-0007]
+amended_by: [ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0010]
 tags: [architecture, scalability, multi-tenancy, product-agnostic]
 ---
 
@@ -37,6 +37,9 @@ tags: [architecture, scalability, multi-tenancy, product-agnostic]
 > **Amended 2026-12-10 by [ADR-0007](ADR-0007-mysql-production-vps-hosting.md):**
 > production database is MySQL 8 on any VPS with manual deploys; SQLite for
 > local development first (open question 4 answered).
+
+> **Amended 2026-12-26 by [ADR-0010](ADR-0010-php-83-and-mariadb-support.md):**
+> PHP 8.3 is supported beside 8.4, and MariaDB beside MySQL.
 
 ## Context
 

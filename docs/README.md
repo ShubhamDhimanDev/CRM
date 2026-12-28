@@ -22,7 +22,7 @@ _Last updated: 2026-12-26_
 - **Architecture:** modular monolith
   ([ADR-0003](decisions/ADR-0003-application-architecture-style.md)) in
   `app/Modules/{Name}` ([ADR-0005](decisions/ADR-0005-module-structure-app-modules.md));
-  MySQL 8 in production on any VPS, manual deploys, SQLite locally
+  MySQL 8 or MariaDB 10.11 in production on any VPS, manual deploys, SQLite locally
   ([ADR-0007](decisions/ADR-0007-mysql-production-vps-hosting.md)).
 - **Extensibility:** universal core + industry packs + per-client extensions
   (drop-in folder or private Composer package, own dependencies allowed);
@@ -215,7 +215,7 @@ _Last updated: 2026-12-26_
   (TASK-0041, in review); to be tried when staging exists.
 - **Pack views (2026-12-26):** the ready-made list view of the mobile-service pack,
   missing until now, is built (TASK-0153, in review).
-- **Ready to start (`todo`):** TASK-0040 (staging).
+- **In progress:** TASK-0040 (staging): the automatic deploy is written, the server is not set up yet.
 - **Mailbox (2026-12-26):** [DES-0012](designs/DES-0012-mailbox-two-way-email.md)
   (two-way email with Google) approved and built (TASK-0121 to TASK-0123, in
   review). Not tried with a real Google account yet.
@@ -250,7 +250,7 @@ _Last updated: 2026-12-26_
 
 ## Tech stack (summary)
 
-Laravel 13 · PHP 8.4 · Fortify auth (2FA, passkeys) · Inertia v3 · React 19 ·
+Laravel 13 · PHP 8.3+ · Fortify auth (2FA, passkeys) · Inertia v3 · React 19 ·
 TypeScript · Tailwind CSS v4 · shadcn/ui · Wayfinder · Pest 5 · Larastan
 level 7 · Pint · vite-plus. Binding coding rules live in `AGENTS.md` (and
 `.ai/rules/` once it exists).

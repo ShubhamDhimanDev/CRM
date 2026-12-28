@@ -2,15 +2,13 @@
 
 namespace App\Modules\Platform\Data;
 
-use BcMath\Number;
 use InvalidArgumentException;
 use JsonSerializable;
-use RoundingMode;
 use Stringable;
 use ValueError;
 
 /**
- * An amount of the install currency (DES-0009 M4): a `BcMath\Number` with
+ * An amount of the install currency (DES-0009 M4): a `Decimal` with
  * up to four decimal places, never a float.
  *
  * Arithmetic stays exact; rounding is explicit and always half away from
@@ -37,16 +35,16 @@ final readonly class Money implements JsonSerializable, Stringable
      */
     private const int DIVISION_SCALE = 20;
 
-    private function __construct(public Number $amount) {}
+    private function __construct(public Decimal $amount) {}
 
     /**
-     * @param  Number|numeric-string|int  $amount  A plain decimal such as `"1234.50"` or `-3`; no plus sign, exponent or thousands separators
+     * @param  Decimal|numeric-string|int  $amount  A plain decimal such as `"1234.50"` or `-3`; no plus sign, exponent or thousands separators
      *
      * @throws InvalidArgumentException when the amount is not a plain decimal or has more than four decimal places
      */
-    public static function of(Number|string|int $amount): self
+    public static function of(Decimal|string|int $amount): self
     {
-        if ($amount instanceof Number) {
+        if ($amount instanceof Decimal) {
             $number = $amount;
         } else {
             $text = trim((string) $amount);
@@ -56,13 +54,13 @@ final readonly class Money implements JsonSerializable, Stringable
             }
 
             try {
-                $number = new Number($text);
+                $number = new Decimal($text);
             } catch (ValueError) {
                 throw new InvalidArgumentException("Invalid money amount [{$text}].");
             }
         }
 
-        if ($number->scale > self::SCALE && $number->round(self::SCALE, RoundingMode::HalfAwayFromZero)->compare($number) !== 0) {
+        if ($number->scale > self::SCALE && $number->round(self::SCALE)->compare($number) !== 0) {
             throw new InvalidArgumentException("Money amounts have at most four decimal places, [{$number->value}] given.");
         }
 
@@ -71,7 +69,7 @@ final readonly class Money implements JsonSerializable, Stringable
 
     public static function zero(): self
     {
-        return new self(new Number('0'));
+        return new self(new Decimal('0'));
     }
 
     public function plus(self $other): self
@@ -109,7 +107,7 @@ final readonly class Money implements JsonSerializable, Stringable
      * The amount times `$part / $whole`, rounded once to the currency's minor
      * units, for example the tax inside a tax-inclusive amount.
      */
-    public function portion(Number $part, Number $whole, Currency $currency): self
+    public function portion(Decimal $part, Decimal $whole, Currency $currency): self
     {
         return (new self($this->amount->mul($part)->div($whole, self::DIVISION_SCALE)))->rounded($currency);
     }
@@ -131,7 +129,7 @@ final readonly class Money implements JsonSerializable, Stringable
             throw new InvalidArgumentException("Only amounts of whole minor units, at least zero, can be allocated, [{$this->amount->value}] given.");
         }
 
-        $sum = new Number(0);
+        $sum = new Decimal(0);
 
         foreach ($weights as $weight) {
             if ($weight->isNegative()) {
@@ -149,7 +147,7 @@ final readonly class Money implements JsonSerializable, Stringable
             throw new InvalidArgumentException('An amount cannot be allocated over weights that are all zero.');
         }
 
-        $unitsPerWhole = (new Number(10))->pow($currency->minorUnits());
+        $unitsPerWhole = (new Decimal(10))->pow($currency->minorUnits());
         $units = $this->amount->mul($unitsPerWhole)->round(0);
         $left = $units;
         $shares = [];
@@ -189,7 +187,7 @@ final readonly class Money implements JsonSerializable, Stringable
      */
     public function isStorable(): bool
     {
-        $stored = $this->amount->round(self::SCALE, RoundingMode::HalfAwayFromZero);
+        $stored = $this->amount->round(self::SCALE);
 
         return $stored->compare(self::MAX) <= 0 && $stored->compare('-'.self::MAX) >= 0;
     }
@@ -214,7 +212,7 @@ final readonly class Money implements JsonSerializable, Stringable
      */
     public function rounded(Currency $currency): self
     {
-        return new self($this->amount->round($currency->minorUnits(), RoundingMode::HalfAwayFromZero));
+        return new self($this->amount->round($currency->minorUnits()));
     }
 
     /**
@@ -225,7 +223,7 @@ final readonly class Money implements JsonSerializable, Stringable
      */
     public function toDecimalString(int $decimals): string
     {
-        return $this->amount->round($decimals, RoundingMode::HalfAwayFromZero)->value;
+        return $this->amount->round($decimals)->value;
     }
 
     /**
