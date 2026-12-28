@@ -5,6 +5,7 @@ use App\Modules\Platform\Contracts\HasVisibility;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
 use App\Modules\Platform\Contracts\RecordVisibility;
+use App\Modules\Platform\Data\JsonContent;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Models\AuditLog;
@@ -17,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Assert;
 use Tests\Feature\Modules\Platform\Fixtures\Directory\DirectoryModule;
 use Tests\Feature\Modules\Platform\Fixtures\Insights\InsightsModule;
 use Tests\Feature\Modules\Platform\Fixtures\Invoicing\InvoicingModule;
@@ -53,6 +55,21 @@ expect()->extend('toBeOne', function () {
     return $this->toBe(1);
 });
 
+/**
+ * MySQL stores the keys of a JSON object in an order of its own, so there
+ * `toBe()` takes arrays that differ in key order only. The other databases
+ * keep the order, and there it still counts.
+ */
+expect()->pipe('toBe', function (Closure $next, mixed $expected): void {
+    if (is_array($this->value) && is_array($expected) && getenv('DB_CONNECTION') === 'mysql' && JsonContent::same($this->value, $expected)) {
+        Assert::assertTrue(true);
+
+        return;
+    }
+
+    $next();
+});
+
 /*
 |--------------------------------------------------------------------------
 | Functions
@@ -67,6 +84,15 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * SQL written with double-quoted names, as SQLite has them, with the quotes
+ * of the database the tests run on, to compare with a query that was sent.
+ */
+function sqlInDialect(string $sql): string
+{
+    return DB::getDriverName() === 'sqlite' ? $sql : str_replace('"', '`', $sql);
 }
 
 /**

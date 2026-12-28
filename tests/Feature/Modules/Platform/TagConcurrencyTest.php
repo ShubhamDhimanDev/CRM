@@ -5,11 +5,14 @@ use App\Modules\Platform\Actions\MergeTags;
 use App\Modules\Platform\Models\AuditLog;
 use App\Modules\Platform\Models\Tag;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\Grammars\MariaDbGrammar;
+use Illuminate\Database\Query\Grammars\MySqlGrammar;
 use Illuminate\Database\Query\Grammars\SQLiteGrammar;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\Feature\Modules\Platform\Fixtures\CustomFields\CustomFieldFixtures;
 use Tests\Feature\Modules\Platform\Fixtures\CustomFields\ServiceJob;
+use Tests\Feature\Modules\Platform\Fixtures\Tags\IgnoresTagPivotWrites;
 
 /*
 |--------------------------------------------------------------------------
@@ -18,7 +21,8 @@ use Tests\Feature\Modules\Platform\Fixtures\CustomFields\ServiceJob;
 |
 | SQLite has one writer and no row locks, so another request is simulated:
 | its change runs just before a chosen query of the request under test, and
-| the locks are read from the SQL that is sent.
+| the locks are read from the SQL that is sent. MySQL and MariaDB run the same
+| simulation, on one connection.
 |
 */
 
@@ -35,7 +39,7 @@ function interleaveBefore(string $sql, Closure $change): void
     $done = false;
 
     DB::connection()->beforeExecuting(function (string $query) use ($sql, $change, &$done): void {
-        if (! $done && str_contains($query, $sql)) {
+        if (! $done && str_contains($query, sqlInDialect($sql))) {
             $done = true;
             $change();
         }
@@ -43,21 +47,32 @@ function interleaveBefore(string $sql, Closure $change): void
 }
 
 /**
- * Makes every write to the tag pivot affect no rows until a tag row is
- * deleted, like MySQL does for rows a snapshot still shows but another
- * request has already removed, and stops a loop that never ends.
+ * Makes every write to the tag pivot affect no rows, like MySQL does for rows
+ * a snapshot still shows but another request has already removed, and stops a
+ * loop that never ends. The rows go with their tag, through the foreign key.
  */
 function ignoreTagPivotWrites(): void
 {
-    DB::statement('create temp table ignored_writes (id integer)');
-    DB::statement('insert into ignored_writes values (1)');
-    DB::statement('create temp trigger ignore_pivot_delete before delete on taggables when exists (select 1 from ignored_writes) begin select raise(ignore); end');
-    DB::statement('create temp trigger ignore_pivot_update before update on taggables when exists (select 1 from ignored_writes) begin select raise(ignore); end');
-    DB::statement('create temp trigger stop_ignoring before delete on tags begin delete from ignored_writes; end');
+    $connection = DB::connection();
+
+    $connection->setQueryGrammar(match ($connection->getDriverName()) {
+        'mariadb' => new class($connection) extends MariaDbGrammar
+        {
+            use IgnoresTagPivotWrites;
+        },
+        'mysql' => new class($connection) extends MySqlGrammar
+        {
+            use IgnoresTagPivotWrites;
+        },
+        default => new class($connection) extends SQLiteGrammar
+        {
+            use IgnoresTagPivotWrites;
+        },
+    });
 
     $queries = 0;
 
-    DB::connection()->beforeExecuting(function () use (&$queries): void {
+    $connection->beforeExecuting(function () use (&$queries): void {
         if (++$queries > 100) {
             throw new RuntimeException('The loop does not end.');
         }
@@ -175,22 +190,25 @@ it('locks the record, then the tags it uses, before it writes', function () {
     $job = ServiceJob::query()->create(['name' => 'Service']);
     $job->syncTags(['Urgent']);
 
-    DB::connection()->setQueryGrammar(new class(DB::connection()) extends SQLiteGrammar
-    {
-        protected function compileLock(Builder $query, $value): string
+    if (DB::getDriverName() === 'sqlite') {
+        DB::connection()->setQueryGrammar(new class(DB::connection()) extends SQLiteGrammar
         {
-            return $value === true ? '/* for update */' : '/* share */';
-        }
-    });
+            protected function compileLock(Builder $query, $value): string
+            {
+                return $value === true ? '/* for update */' : '/* lock in share mode */';
+            }
+        });
+    }
+
     DB::enableQueryLog();
 
     $job->syncTags(['VIP']);
 
     $queries = array_column(DB::getQueryLog(), 'query');
-    $position = fn (string $pattern): int|false => array_find_key($queries, fn (string $query): bool => preg_match($pattern, $query) === 1) ?? false;
+    $position = fn (string $pattern): int|false => array_find_key($queries, fn (string $query): bool => preg_match(sqlInDialect($pattern), $query) === 1) ?? false;
 
-    expect($position('#from "testing_service_jobs".*/\* for update \*/#'))->toBe(0)
-        ->and($position('#from "tags".*/\* share \*/#'))->toBeInt()
-        ->and($position('#from "tags".*/\* share \*/#'))->toBeLessThan($position('#^delete from "taggables"#'))
+    expect($position('#from "testing_service_jobs".* for update#'))->toBe(0)
+        ->and($position('#from "tags".* share#'))->toBeInt()
+        ->and($position('#from "tags".* share#'))->toBeLessThan($position('#^delete from "taggables"#'))
         ->and($position('#^delete from "taggables"#'))->toBeLessThan($position('#^insert into "taggables"#'));
 });

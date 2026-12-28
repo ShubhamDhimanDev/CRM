@@ -5,6 +5,7 @@ namespace App\Modules\Automation\Models;
 use App\Models\User;
 use App\Modules\Automation\Database\Factories\AutomationRuleFactory;
 use App\Modules\Automation\Queries\ActiveRules;
+use App\Modules\Platform\Contracts\Concerns\ComparesJsonContent;
 use App\Modules\Platform\Contracts\Concerns\RecordsAudit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -44,7 +45,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class AutomationRule extends Model
 {
     /** @use HasFactory<AutomationRuleFactory> */
-    use HasFactory, RecordsAudit;
+    use ComparesJsonContent, HasFactory, RecordsAudit;
 
     protected static function booted(): void
     {

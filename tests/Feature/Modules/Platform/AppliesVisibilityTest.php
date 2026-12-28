@@ -7,7 +7,6 @@ use Tests\Feature\Modules\Platform\Fixtures\Visibility\VisibleRecord;
 
 beforeEach(function () {
     registerAccessTestPermissions();
-    VisibleRecord::createTable();
 });
 
 /**

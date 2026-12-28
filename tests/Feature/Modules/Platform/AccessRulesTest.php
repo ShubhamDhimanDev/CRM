@@ -134,7 +134,7 @@ it('takes the authorization lock as the first statement of its transaction', fun
 
     $firstStatement = $log[array_search('begin', $log, true) + 1];
 
-    expect($firstStatement['sql'])->toStartWith('select "id" from "roles" where "name" = ? and "guard_name" = ?')
+    expect($firstStatement['sql'])->toStartWith(sqlInDialect('select "id" from "roles" where "name" = ? and "guard_name" = ?'))
         ->and($firstStatement['bindings'])->toBe(['owner', 'web']);
 })->with('access actions');
 
@@ -197,7 +197,7 @@ it('lets an access Action nested in another one reuse its lock', function () {
     $member = User::factory()->create();
     $locks = 0;
     DB::listen(function (QueryExecuted $query) use (&$locks): void {
-        if (str_starts_with($query->sql, 'select "id" from "roles" where "name" = ? and "guard_name" = ?')) {
+        if (str_starts_with($query->sql, sqlInDialect('select "id" from "roles" where "name" = ? and "guard_name" = ?'))) {
             $locks++;
         }
     });

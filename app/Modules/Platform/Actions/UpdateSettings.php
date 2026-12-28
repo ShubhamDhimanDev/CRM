@@ -7,6 +7,7 @@ use App\Modules\Platform\Contracts\GuardsSettingsChanges;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Contracts\SettingsGroup;
 use App\Modules\Platform\Data\AuditEntry;
+use App\Modules\Platform\Data\JsonContent;
 use App\Modules\Platform\Events\SettingsUpdated;
 use App\Modules\Platform\Models\Setting;
 use App\Modules\Platform\Queries\SettingsReader;
@@ -66,7 +67,7 @@ class UpdateSettings
 
             $changedKeys = array_values(array_filter(
                 array_keys($after),
-                fn (string $key): bool => $after[$key] !== ($before[$key] ?? null),
+                fn (string $key): bool => ! JsonContent::same($after[$key], $before[$key] ?? null),
             ));
 
             if ($changedKeys === []) {
