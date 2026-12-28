@@ -230,8 +230,8 @@ _Last updated: 2026-12-28_
   built (TASK-0154, in review) and extended to the everyday records (TASK-0156, in
   review). New routes need a line for it: [guide](guides/add-an-action-for-claude.md).
 - **Security reviews (2026-12-28):** M0 to M3, the Claude connection and the deploy
-  (REV-0021 to REV-0025, tasks in review). One design choice and the deploy
-  recommendations wait for the user.
+  (REV-0021 to REV-0025, tasks in review). One design choice and the
+  new deploy key on the server wait for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none
