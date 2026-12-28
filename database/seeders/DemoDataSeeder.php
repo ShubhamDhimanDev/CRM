@@ -80,10 +80,17 @@ use RuntimeException;
  * PDFs and timelines are real. Nothing leaves the CRM: emails end in memory,
  * and the events that start automation rules, reminders and notifications are
  * not sent. Every address is at example.com. Refused in production and in a
- * database that already has contacts.
+ * database that already has contacts. Demo data of an earlier run, also one
+ * that was stopped halfway, is deleted first; `RemoveDemoDataSeeder` only
+ * deletes it.
  */
 class DemoDataSeeder extends Seeder
 {
+    /** The payload of every demo lead, by which `RemoveDemoDataSeeder` finds them. */
+    public const array MARK = ['demo' => true];
+
+    public const string TEAM = 'Demo team';
+
     private const int LEADS = 60;
 
     private const int DAYS = 60;
@@ -97,7 +104,7 @@ class DemoDataSeeder extends Seeder
     private const array VEHICLES = [['Toyota', 'Corolla', '205/55R16'], ['Mazda', 'CX-5', '225/65R17'], ['Hyundai', 'i30', '205/55R16'], ['Ford', 'Ranger', '265/65R17'], ['Kia', 'Sportage', '225/60R17']];
 
     /** Name, SKU, type, price, cost. */
-    private const array ITEMS = [
+    public const array ITEMS = [
         ['Touring tyre 205/55R16', 'DEMO-TYR-16', ItemType::Product, '149.00', '92.00'],
         ['SUV tyre 225/65R17', 'DEMO-TYR-17', ItemType::Product, '215.00', '140.00'],
         ['All-terrain tyre 265/65R17', 'DEMO-TYR-AT', ItemType::Product, '289.00', '198.00'],
@@ -106,6 +113,15 @@ class DemoDataSeeder extends Seeder
         ['Puncture repair', 'DEMO-PUN', ItemType::Service, '45.00', '10.00'],
         ['Wheel alignment', 'DEMO-ALI', ItemType::Service, '89.00', '30.00'],
         ['Call-out fee', 'DEMO-CALL', ItemType::Service, '49.00', '15.00'],
+    ];
+
+    /** Name, address, role. */
+    private const array STAFF = [
+        ['Maya Manager', 'demo.manager@example.com', DefaultRole::Manager],
+        ['Adam Agent', 'demo.agent@example.com', DefaultRole::Agent],
+        ['Ella Agent', 'demo.agent2@example.com', DefaultRole::Agent],
+        ['Tom Technician', 'demo.technician@example.com', DefaultRole::FieldTechnician],
+        ['Tara Technician', 'demo.technician2@example.com', DefaultRole::FieldTechnician],
     ];
 
     private CarbonImmutable $now;
@@ -142,6 +158,16 @@ class DemoDataSeeder extends Seeder
             throw new RuntimeException('Demo data does not belong in production.');
         }
 
+        // A run that was stopped halfway leaves records behind.
+        if (array_sum((new RemoveDemoDataSeeder)->found()) > 0) {
+            $this->command->warn('There is demo data already. It has to go first.');
+            $this->call(RemoveDemoDataSeeder::class);
+
+            if (array_sum((new RemoveDemoDataSeeder)->found()) > 0) {
+                throw new RuntimeException('There is still demo data. Nothing was added.');
+            }
+        }
+
         if (Contact::query()->withTrashed()->exists()) {
             throw new RuntimeException('This database already has contacts. Demo data only goes into a fresh install.');
         }
@@ -154,11 +180,13 @@ class DemoDataSeeder extends Seeder
 
         $this->timezone = $regional->timezone;
         $this->now = CarbonImmutable::now('UTC');
-        $password = $this->command?->secret('Password for the demo staff logins (at least 12 characters, empty: nobody can sign in as them)');
+        $password = $this->command->secret('Password for the demo staff logins (at least 12 characters, empty: nobody can sign in as them)');
 
         if (is_string($password) && $password !== '' && mb_strlen($password) < 12) {
             throw new RuntimeException('The password needs at least 12 characters. Nothing was changed.');
         }
+
+        $this->command->info('Adding demo data. This can take a minute; let it finish.');
 
         $this->quietly(function () use ($password): void {
             // The same data every time.
@@ -186,10 +214,18 @@ class DemoDataSeeder extends Seeder
             }
         });
 
-        $this->command?->info(sprintf(
+        $this->command->info(sprintf(
             'Added %d contacts, %d deals, %d quotes, %d jobs and %d invoices.',
             Contact::query()->count(), Deal::query()->count(), Quote::query()->count(), Booking::query()->count(), Invoice::query()->count(),
         ));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function staffEmails(): array
+    {
+        return array_column(self::STAFF, 1);
     }
 
     /**
@@ -240,19 +276,13 @@ class DemoDataSeeder extends Seeder
 
     private function staff(string $password): void
     {
-        $team = Team::query()->create(['name' => 'Demo team', 'type' => 'team']);
+        $team = Team::query()->create(['name' => self::TEAM, 'type' => 'team']);
         $hash = Hash::make($password);
 
-        foreach ([
-            ['Maya Manager', 'manager', DefaultRole::Manager],
-            ['Adam Agent', 'agent', DefaultRole::Agent],
-            ['Ella Agent', 'agent2', DefaultRole::Agent],
-            ['Tom Technician', 'technician', DefaultRole::FieldTechnician],
-            ['Tara Technician', 'technician2', DefaultRole::FieldTechnician],
-        ] as [$name, $address, $role]) {
+        foreach (self::STAFF as [$name, $email, $role]) {
             $user = User::query()->forceCreate([
                 'name' => $name,
-                'email' => "demo.{$address}@example.com",
+                'email' => $email,
                 'password' => $hash,
                 'email_verified_at' => now(),
                 'primary_team_id' => $team->id,
@@ -262,7 +292,7 @@ class DemoDataSeeder extends Seeder
             $this->withoutEmails($user);
 
             if ($role === DefaultRole::FieldTechnician) {
-                app(AddTechnician::class)->handle($user->id, $address === 'technician' ? '#2563eb' : '#16a34a');
+                app(AddTechnician::class)->handle($user->id, $name === 'Tom Technician' ? '#2563eb' : '#16a34a');
             } else {
                 $this->sales[] = $user;
             }
@@ -297,7 +327,7 @@ class DemoDataSeeder extends Seeder
         [$make, $model, $size] = $this->pick(self::VEHICLES);
         $source = $this->pick($this->sources);
 
-        $submission = new LeadSubmission(['source_id' => $source->id, 'status' => SubmissionStatus::Pending, 'payload' => ['demo' => true], 'received_at' => now()]);
+        $submission = new LeadSubmission(['source_id' => $source->id, 'status' => SubmissionStatus::Pending, 'payload' => self::MARK, 'received_at' => now()]);
         $deal = app(CaptureLead::class)->handle($submission, new LeadData(
             contact: new ContactData(
                 firstName: $first,

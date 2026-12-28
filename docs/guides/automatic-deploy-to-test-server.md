@@ -191,5 +191,7 @@ The error is at the end of the "Upload and activate the release" step.
 - To fill an empty install with 60 made-up leads and their quotes, jobs, invoices and
   payments, run `php8.4 artisan db:seed --class=DemoDataSeeder` in `public_html`. It
   sends no email. It asks for a password for the demo staff; without one, nobody can
-  sign in as them. `ExampleDataSeeder`, with 30,000 deals, needs Composer's
+  sign in as them. If a run was stopped, run it again: it deletes what is there first.
+  To only delete the demo data, run `php8.4 artisan db:seed --class=RemoveDemoDataSeeder`.
+  Both ask before they delete, and records of your own stay. `ExampleDataSeeder`, with 30,000 deals, needs Composer's
   development packages, which a deploy leaves out.
