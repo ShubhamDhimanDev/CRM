@@ -26,8 +26,6 @@ export default function MailboxSettings({
         <>
             <Head title="Mailbox" />
 
-            <h1 className="sr-only">Mailbox</h1>
-
             <div ref={content} tabIndex={-1} className="space-y-8 outline-none">
                 <Heading
                     variant="small"
