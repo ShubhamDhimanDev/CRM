@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Platform\Queries\InstallEnvironment;
+use Illuminate\Support\Facades\DB;
 
 it('requires a production-ready setup in production', function () {
     app()->detectEnvironment(fn (): string => 'production');
@@ -11,11 +12,19 @@ it('requires a production-ready setup in production', function () {
     ]);
 
     expect(app(InstallEnvironment::class)->failures())->toContain(
-        'Production needs MySQL 8 or MariaDB 10.11 (ADR-0010); the database driver is [sqlite].',
         'APP_URL must be an https:// address in production.',
         'QUEUE_CONNECTION must not be [sync] in production; run a queue worker.',
         'MAIL_MAILER must be a real mailer in production, not [log].',
     );
+});
+
+it('refuses SQLite in production, and takes MySQL and MariaDB', function () {
+    app()->detectEnvironment(fn (): string => 'production');
+    $refusals = array_filter(app(InstallEnvironment::class)->failures(), fn (string $failure): bool => str_contains($failure, 'Production needs MySQL 8'));
+
+    expect(array_values($refusals))->toBe(DB::getDriverName() === 'sqlite'
+        ? ['Production needs MySQL 8 or MariaDB 10.11 (ADR-0010); the database driver is [sqlite].']
+        : []);
 });
 
 it('does not apply the production checks outside production', function () {

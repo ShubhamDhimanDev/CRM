@@ -9,9 +9,7 @@ use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 use function Pest\Laravel\actingAs;
 
@@ -84,29 +82,6 @@ class AuditedPrivateNote extends Model
 }
 
 beforeEach(function () {
-    Schema::create('audited_service_jobs', function (Blueprint $table) {
-        $table->id();
-        $table->string('name');
-        $table->string('status');
-        $table->integer('amount')->nullable();
-        $table->string('access_code')->nullable();
-        $table->text('bank_reference')->nullable();
-        $table->string('webhook_token')->nullable();
-        $table->string('internal_ref')->nullable();
-        $table->text('settings')->nullable();
-        $table->timestamps();
-        $table->softDeletes();
-    });
-
-    Schema::create('audited_private_notes', function (Blueprint $table) {
-        $table->id();
-        $table->string('name');
-        $table->text('title');
-        $table->string('email');
-        $table->string('number');
-        $table->timestamps();
-    });
-
     $this->previousMorphMap = Relation::morphMap();
     Relation::morphMap([
         'testing.service_job' => AuditedServiceJob::class,

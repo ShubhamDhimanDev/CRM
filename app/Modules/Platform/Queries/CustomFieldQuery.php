@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -124,7 +125,7 @@ class CustomFieldQuery
         $qualified = 'cff.'.$column;
 
         $match = match ($storage) {
-            CustomFieldStorage::String => $this->stringCondition($field, $qualified, $operator, $value),
+            CustomFieldStorage::String => $this->stringCondition($field, $operator, $value),
             CustomFieldStorage::Number => $this->numberCondition($field, $operator, $value),
             CustomFieldStorage::Date => $this->dateCondition($field, $qualified, $operator, $value),
             CustomFieldStorage::Boolean => $this->booleanCondition($field, $qualified, $operator),
@@ -323,17 +324,17 @@ class CustomFieldQuery
         $values = $this->stringList($field, $value);
         $model = $query->getModel();
 
-        $having = fn (array $options): Closure => function (QueryBuilder $rows) use ($model, $field, $options): void {
+        $having = fn (Closure $match): Closure => function (QueryBuilder $rows) use ($model, $field, $match): void {
             $this->valueRows($model, $field)($rows);
-            $rows->whereIn('cff.value', $options);
+            $match($rows);
         };
 
         return match ($operator) {
-            FilterOperator::HasAnyOf => $query->whereExists($having($values)),
-            FilterOperator::HasNoneOf => $query->whereNotExists($having($values)),
+            FilterOperator::HasAnyOf => $query->whereExists($having($this->optionIn('cff.value', $values))),
+            FilterOperator::HasNoneOf => $query->whereNotExists($having($this->optionIn('cff.value', $values))),
             FilterOperator::HasAllOf => $query->where(function (Builder $all) use ($having, $values): void {
                 foreach ($values as $option) {
-                    $all->whereExists($having([$option]));
+                    $all->whereExists($having($this->optionIn('cff.value', [$option])));
                 }
             }),
             default => throw $this->unsupported($field, $operator),
@@ -343,18 +344,39 @@ class CustomFieldQuery
     /**
      * @return Closure(QueryBuilder): mixed
      */
-    private function stringCondition(CustomField $field, string $column, FilterOperator $operator, mixed $value): Closure
+    private function stringCondition(CustomField $field, FilterOperator $operator, mixed $value): Closure
     {
         $exact = $field->fieldType()->usesOptions();
 
         return match ($operator) {
             FilterOperator::Equals, FilterOperator::NotEquals => $exact
-                ? fn (QueryBuilder $rows) => $rows->where($column, $this->string($field, $value))
+                ? $this->optionIn('cff.value_string', [$this->string($field, $value)])
                 : $this->like($this->escapeLike($this->string($field, $value))),
             FilterOperator::Contains => $this->like('%'.$this->escapeLike($this->string($field, $value)).'%'),
             FilterOperator::StartsWith => $this->like($this->escapeLike($this->string($field, $value)).'%'),
-            FilterOperator::IsAnyOf => fn (QueryBuilder $rows) => $rows->whereIn($column, $this->stringList($field, $value)),
+            FilterOperator::IsAnyOf => $this->optionIn('cff.value_string', $this->stringList($field, $value)),
             default => throw $this->unsupported($field, $operator),
+        };
+    }
+
+    /**
+     * Rows with one of the option values, compared exactly. The columns have
+     * the default collation of MySQL and MariaDB, which ignores case and
+     * accents; the plain condition still finds the rows through the index, and
+     * the binary one drops the inexact matches.
+     *
+     * @param  literal-string  $column
+     * @param  list<string>  $options
+     * @return Closure(QueryBuilder): mixed
+     */
+    private function optionIn(string $column, array $options): Closure
+    {
+        return function (QueryBuilder $rows) use ($column, $options): void {
+            $rows->whereIn($column, $options);
+
+            if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                $rows->whereIn(DB::raw($column.' collate utf8mb4_bin'), $options);
+            }
         };
     }
 

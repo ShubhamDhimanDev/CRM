@@ -298,7 +298,7 @@ it('never creates a second Owner when another run creates one first', function (
     Role::factory()->template(DefaultRole::Owner)->create();
     $other = null;
     DB::listen(function (QueryExecuted $query) use (&$other): void {
-        if ($other === null && str_starts_with($query->sql, 'select "id" from "roles" where "name" = ? and "guard_name" = ?')) {
+        if ($other === null && str_starts_with($query->sql, sqlInDialect('select "id" from "roles" where "name" = ? and "guard_name" = ?'))) {
             $other = User::factory()->create();
             $other->assignRole(DefaultRole::Owner->value);
         }

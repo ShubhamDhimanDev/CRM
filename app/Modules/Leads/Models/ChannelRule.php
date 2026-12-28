@@ -3,6 +3,7 @@
 namespace App\Modules\Leads\Models;
 
 use App\Modules\Leads\Database\Factories\ChannelRuleFactory;
+use App\Modules\Platform\Contracts\Concerns\ComparesJsonContent;
 use App\Modules\Platform\Contracts\Concerns\RecordsAudit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -34,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
 class ChannelRule extends Model
 {
     /** @use HasFactory<ChannelRuleFactory> */
-    use HasFactory, RecordsAudit;
+    use ComparesJsonContent, HasFactory, RecordsAudit;
 
     public const string ALIAS = 'leads.channel_rule';
 

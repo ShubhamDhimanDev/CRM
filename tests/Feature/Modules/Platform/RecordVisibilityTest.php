@@ -11,7 +11,6 @@ use Tests\Feature\Modules\Platform\Fixtures\Visibility\VisibleRecord;
 
 beforeEach(function () {
     registerAccessTestPermissions();
-    VisibleRecord::createTable();
 });
 
 it('gives the widest scope the user holds across their roles', function (array $grantsPerRole, ?VisibilityScope $expected) {

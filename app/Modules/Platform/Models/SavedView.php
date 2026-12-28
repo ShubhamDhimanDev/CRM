@@ -3,6 +3,7 @@
 namespace App\Modules\Platform\Models;
 
 use App\Models\User;
+use App\Modules\Platform\Contracts\Concerns\ComparesJsonContent;
 use App\Modules\Platform\Database\Factories\SavedViewFactory;
 use App\Modules\Platform\Enums\SavedViewVisibility;
 use Carbon\CarbonImmutable;
@@ -51,7 +52,7 @@ class SavedView extends Model
     public const string SHARE_PERMISSION = 'platform.saved_view.share';
 
     /** @use HasFactory<SavedViewFactory> */
-    use HasFactory;
+    use ComparesJsonContent, HasFactory;
 
     public const string ALIAS = 'platform.saved_view';
 

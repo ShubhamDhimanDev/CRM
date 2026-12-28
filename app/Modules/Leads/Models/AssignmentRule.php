@@ -5,6 +5,7 @@ namespace App\Modules\Leads\Models;
 use App\Models\User;
 use App\Modules\Leads\Database\Factories\AssignmentRuleFactory;
 use App\Modules\Leads\Enums\AssignmentStrategy;
+use App\Modules\Platform\Contracts\Concerns\ComparesJsonContent;
 use App\Modules\Platform\Contracts\Concerns\RecordsAudit;
 use App\Modules\Platform\Models\Team;
 use Carbon\CarbonImmutable;
@@ -47,7 +48,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class AssignmentRule extends Model
 {
     /** @use HasFactory<AssignmentRuleFactory> */
-    use HasFactory, RecordsAudit;
+    use ComparesJsonContent, HasFactory, RecordsAudit;
 
     public const string ALIAS = 'leads.assignment_rule';
 
