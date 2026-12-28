@@ -325,3 +325,19 @@ function assertVisibleRecords(User $user, string $permission, array $records, ar
         expect($visibility->allows($user, $permission, $record))->toBeFalse();
     }
 }
+
+/**
+ * A key pair for the access tokens of a connected Claude, made once per run.
+ */
+function useSigningKeys(): void
+{
+    static $keys = null;
+
+    if ($keys === null) {
+        $key = openssl_pkey_new(['private_key_bits' => 2048]);
+        openssl_pkey_export($key, $private);
+        $keys = ['passport.private_key' => $private, 'passport.public_key' => openssl_pkey_get_details($key)['key']];
+    }
+
+    config($keys);
+}

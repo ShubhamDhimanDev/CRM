@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
     Bell,
     Blocks,
+    Bot,
     CalendarCheck,
     CalendarClock,
     CalendarDays,
@@ -52,6 +53,7 @@ import {
 const icons: Record<string, LucideIcon> = {
     bell: Bell,
     blocks: Blocks,
+    bot: Bot,
     'calendar-check': CalendarCheck,
     'calendar-clock': CalendarClock,
     'calendar-days': CalendarDays,

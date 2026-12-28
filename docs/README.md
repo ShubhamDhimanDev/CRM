@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-26_
+_Last updated: 2026-12-28_
 
 - **Phase:** M0 and M1 (lead capture and pipeline) are built except the
   staging server, M2 (quotes, invoices, payments) is built, and M3 (automation, bookings,
@@ -224,7 +224,10 @@ _Last updated: 2026-12-26_
 - **Erasing personal data (2026-12-26):**
   [DES-0013](designs/DES-0013-erase-personal-data.md) approved and built (TASK-0150
   to TASK-0152, in review).
-- **User decisions pending:** none
+- **Claude in the admin panel (2026-12-28):** an MCP server for every admin setting is
+  built (TASK-0154, in review). Not tried with claude.ai itself yet.
+- **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
+  with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none
 - **Client decisions pending:** invoice trigger and auto mode (defaulted in
   settings: deal won, draft), PayPal needed, SOW changes C1-C6.
