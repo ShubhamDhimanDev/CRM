@@ -47,4 +47,5 @@ set. Copies go to any Laravel filesystem disk, and only encrypted.
   gigabytes of files needs that much room several times over. Move those to a server
   tool.
 - **Follow-up work:** the storage off the server needs an account and one package for
-  it, for example `league/flysystem-aws-s3-v3`; the user decides.
+  it, for example `league/flysystem-aws-s3-v3`. The user decided on 2026-12-28 to keep backups on the
+  server only for now; the first client install needs it (REQ-0001 #68).

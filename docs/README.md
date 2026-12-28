@@ -36,7 +36,8 @@ _Last updated: 2026-12-28_
 - **Deferred to Phase 2:** MySQL CI job.
 - **Daily backups (2026-12-28):** built with a tested restore (TASK-0200, in review;
   [guide](guides/backups.md)). [ADR-0011](decisions/ADR-0011-backups-built-into-the-crm.md)
-  and the storage off the server wait for the user.
+  waits for the user. Backups stay on the server only for now (user decision
+  2026-12-28); a client install needs copies off it.
 - **Requirements:**
   [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
   baseline (70 capabilities), approved 2026-12-10.

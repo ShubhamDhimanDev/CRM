@@ -46,6 +46,7 @@ Feature #68 of [REQ-0001](../requirements/REQ-0001-universal-crm-baseline.md): e
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-28 - main session - created and built. Backed up, damaged and restored an install with the demo data on MariaDB 10.11.14 and MySQL 8.0.46, and restored it into an empty database: every table was the same.
+- 2026-12-28 - user - backups stay on the server only for now; no storage account yet.
 
 ## Outcome
 
