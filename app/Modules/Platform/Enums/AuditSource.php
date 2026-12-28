@@ -26,4 +26,9 @@ enum AuditSource: string
      * Inbound webhook processing (DES-0004).
      */
     case Webhook = 'webhook';
+
+    /**
+     * Claude, working for the signed-in user (DES-0014).
+     */
+    case Assistant = 'assistant';
 }

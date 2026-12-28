@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Activities\Providers\ActivitiesServiceProvider;
+use App\Modules\Assistant\Providers\AssistantServiceProvider;
 use App\Modules\Automation\Providers\AutomationServiceProvider;
 use App\Modules\Billing\Providers\BillingServiceProvider;
 use App\Modules\Catalogue\Providers\CatalogueServiceProvider;
@@ -41,4 +42,5 @@ return [
     BillingServiceProvider::class,
     PaymentsServiceProvider::class,
     ReportingServiceProvider::class,
+    AssistantServiceProvider::class,
 ];
