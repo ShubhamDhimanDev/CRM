@@ -33,8 +33,10 @@ _Last updated: 2026-12-28_
 - **Access control:** `spatie/laravel-permission` roles and permissions with
   own/team/all visibility over teams/branches
   ([ADR-0009](decisions/ADR-0009-authorization-roles-permissions-visibility.md)).
-- **Deferred to Phase 2:** MySQL CI job, daily backups (#68) and backup tool
-  choice.
+- **Deferred to Phase 2:** MySQL CI job.
+- **Daily backups (2026-12-28):** built with a tested restore (TASK-0200, in review;
+  [guide](guides/backups.md)). [ADR-0011](decisions/ADR-0011-backups-built-into-the-crm.md)
+  and the storage off the server wait for the user.
 - **Requirements:**
   [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
   baseline (70 capabilities), approved 2026-12-10.
