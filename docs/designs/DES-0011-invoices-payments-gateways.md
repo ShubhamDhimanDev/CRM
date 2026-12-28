@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-11
-updated: 2026-12-25
+updated: 2026-12-28
 related:
     [
         TASK-0009,
@@ -38,6 +38,7 @@ amended_by:
         TASK-0110,
         TASK-0111,
         TASK-0113,
+        DES-0023,
     ]
 superseded_by:
 tags: [billing, invoices, payments, stripe, paypal, receipts, overdue]
@@ -45,6 +46,10 @@ tags: [billing, invoices, payments, stripe, paypal, receipts, overdue]
 
 # DES-0011: Invoices, payments, receipts and the multi-gateway contract
 
+> **Amended 2026-12-28 by [DES-0023](DES-0023-credit-notes-refunds.md) (draft):**
+> credit notes and refunds from the CRM are built (V6, V7). A refund now counts
+> in the balance once a credit note covers it.
+>
 > **Amended 2026-12-14 by [TASK-0016](../tasks/TASK-0016-settings-service-brand-settings.md)
 > (user decision 2026-12-14; details in
 > [DES-0002, amendment 2026-12-14](DES-0002-platform-settings-admin-registries.md#amendment-2026-12-14-platform-tax-payment-terms-and-numbering)):**

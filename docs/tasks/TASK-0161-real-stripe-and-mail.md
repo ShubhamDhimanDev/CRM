@@ -45,6 +45,7 @@ a mail account of the user.
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-28 - tester - created from TASK-0160; status `blocked` by the accounts of the user.
+- 2026-12-28 - backend-developer - also try a refund from the invoice page (TASK-0231): one that works, one that Stripe refuses.
 
 ## Outcome
 

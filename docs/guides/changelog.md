@@ -61,6 +61,14 @@ to come.
 - **Dashboard:** new leads, response time, open pipeline, won revenue and
   conversion.
 
+### Credit notes and refunds
+
+- **Credit notes:** take something off an issued invoice, per line and with the tax,
+  with a number, a PDF and an email to the customer. Their title can be changed, for
+  example to "Adjustment note" in Australia.
+- **Refunds:** give money back by hand or through Stripe, up to what the credit notes
+  leave to refund. A restricted Stripe key needs write access to Refunds.
+
 ### Backups
 
 - Every day the database, the uploaded files and the settings of the server are backed
