@@ -23,12 +23,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $user_id
  * @property string|null $colour
  * @property int $position
+ * @property int|null $vehicle_id The usual one
  * @property bool $is_active
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read User $user
+ * @property-read Vehicle|null $vehicle
  */
-#[Fillable(['user_id', 'colour', 'position', 'is_active'])]
+#[Fillable(['user_id', 'colour', 'position', 'vehicle_id', 'is_active'])]
 #[UseFactory(TechnicianFactory::class)]
 class Technician extends Model
 {
@@ -45,6 +47,14 @@ class Technician extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Vehicle, $this>
+     */
+    public function vehicle(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class);
     }
 
     /**
@@ -71,6 +81,7 @@ class Technician extends Model
         return [
             'user_id' => 'integer',
             'position' => 'integer',
+            'vehicle_id' => 'integer',
             'is_active' => 'boolean',
         ];
     }

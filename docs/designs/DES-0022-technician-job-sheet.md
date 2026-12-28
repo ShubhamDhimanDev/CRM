@@ -1,18 +1,18 @@
 ---
 id: DES-0022
-title: The job sheet of a technician - checklist, photos, signature
+title: The job sheet of a technician and dispatch with vehicles
 type: design
 status: draft
 owner: software-architect
 area: backend
 created: 2026-12-28
 updated: 2026-12-28
-related: [REQ-0001, DES-0010, DES-0013, DES-0014, TASK-0220]
+related: [REQ-0001, DES-0010, DES-0013, DES-0014, TASK-0220, TASK-0221]
 superseded_by:
 tags: [scheduling, bookings, technicians, mobile, photos]
 ---
 
-# DES-0022: The job sheet of a technician - checklist, photos, signature
+# DES-0022: The job sheet of a technician and dispatch with vehicles
 
 ## Context & goals
 
@@ -50,6 +50,27 @@ Both tables are deleted with their booking. Files are in
 - `JobSheetController` with the Actions `TickChecklistItem`, `AddJobPhoto`,
   `DeleteJobPhoto` and `SignJob`; `CompleteJob` checks J3 and keeps the checklist.
 - The browser makes photos smaller before it sends them, one at a time.
+
+## Dispatch
+
+SOW #59, TASK-0221: who does which job of a day, with which vehicle and on which route.
+
+| #   | Decision                                                                                                                                                                 | Why                                                                     |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| J8  | The board shows one day by technician. A job always has a technician; there is no list of jobs without one.                                                              | A job is booked into the free time of a technician (DES-0010).          |
+| J9  | Dispatch keeps the time of a job. It checks that the technician is free and not away, but not the lead time or the business hours.                                       | It has to work on the day itself, when somebody is ill or late.         |
+| J10 | The technicians are told about it, the customer is not.                                                                                                                  | Nothing changes for the customer.                                       |
+| J11 | `technicians.vehicle_id` is the usual vehicle. `bookings.vehicle_id` is null for that one; it is filled in when another is chosen and when the job is done.              | A changed usual vehicle reaches the jobs to come, and old jobs stay.    |
+| J12 | A job that goes to another technician loses its chosen vehicle, unless one is chosen with it.                                                                            | The vehicle was chosen for the other technician.                        |
+| J13 | A vehicle chosen for a job is refused while another technician has it. When usual vehicles clash, the board only warns.                                                  | A van can be lent; bookings must not fail over it.                      |
+| J14 | Vehicles are taken out of use, never deleted. That takes them from their technicians and open jobs.                                                                      | Jobs that are done keep their vehicle.                                  |
+| J15 | The route is a Google Maps link with the open jobs in the order of their time, at most 10 stops. The office starts at the business address, a technician where they are. | It needs no key. A map inside the CRM needs a Google Maps key (Google). |
+
+- `vehicles`: `name` (unique), `registration`, `is_active`; audited as `scheduling.vehicle`.
+- Page "Dispatch" (`DispatchBoard`, `DispatchBooking`), page Admin, Vehicles (`SaveVehicle`), `RouteOfDay`.
+- The board needs `scheduling.booking.view` and `scheduling.booking.update`; what a user
+  sees on it is what the calendar shows them. Vehicles need `scheduling.technician.update`.
+- Google's own app on a phone may show fewer stops than were sent: mobile browsers take 3 on the way.
 
 ## Authorization & tenancy
 

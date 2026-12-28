@@ -41,6 +41,14 @@ class BookingTimeline
         return $this->record($booking, self::RESCHEDULED, __('Job moved from :before to :time with :technician', ['before' => $before, ...$this->words($booking)]), $actor);
     }
 
+    /**
+     * @param  string  $before  Who had the job
+     */
+    public function givenTo(Booking $booking, string $before, ?User $actor): Activity
+    {
+        return $this->record($booking, self::RESCHEDULED, __('Job on :time given from :before to :technician', ['before' => $before, ...$this->words($booking)]), $actor);
+    }
+
     public function cancelled(Booking $booking, ?User $actor): Activity
     {
         return $this->record($booking, self::CANCELLED, __('Job on :time with :technician cancelled', $this->words($booking)), $actor, $booking->cancelReasonText());

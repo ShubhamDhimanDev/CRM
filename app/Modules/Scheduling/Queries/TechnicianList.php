@@ -7,6 +7,7 @@ use App\Modules\Automation\Contracts\Clock;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Scheduling\Models\Technician;
 use App\Modules\Scheduling\Models\TechnicianBlock;
+use App\Modules\Scheduling\Models\Vehicle;
 
 /**
  * The technicians for their admin page, with the times they are away from
@@ -27,7 +28,7 @@ class TechnicianList
     public function handle(): array
     {
         $clock = Clock::fromSettings($this->settings);
-        $technicians = Technician::query()->with('user:id,name,email,deactivated_at')->orderBy('position')->orderBy('id')->get();
+        $technicians = Technician::query()->with(['user:id,name,email,deactivated_at', 'vehicle:id,name'])->orderBy('position')->orderBy('id')->get();
         $blocks = TechnicianBlock::query()
             ->whereIn('user_id', $technicians->pluck('user_id'))
             ->where('ends_at', '>', $clock->startOfLocalDay($clock->now()))
@@ -41,6 +42,7 @@ class TechnicianList
             'name' => $technician->user->name,
             'email' => $technician->user->email,
             'colour' => $technician->colour,
+            'vehicle' => $technician->vehicle === null ? null : ['id' => $technician->vehicle->id, 'name' => $technician->vehicle->name],
             'isActive' => $technician->is_active,
             'isUserActive' => $technician->user->deactivated_at === null,
             'blocks' => array_values(($blocks->get($technician->user_id) ?? collect())
@@ -64,6 +66,21 @@ class TechnicianList
             ->orderBy('id')
             ->get(['id', 'name'])
             ->map(fn (User $user): array => ['value' => (string) $user->id, 'label' => $user->name])
+            ->all());
+    }
+
+    /**
+     * The vehicles in use.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function vehicles(): array
+    {
+        return array_values(Vehicle::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Vehicle $vehicle): array => ['value' => (string) $vehicle->id, 'label' => $vehicle->name])
             ->all());
     }
 

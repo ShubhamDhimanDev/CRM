@@ -206,6 +206,9 @@ final class CoreActions
             self::change('scheduling.technicians.reorder', $area, 'Set the order of the technicians.', ['order' => 'required; list of every technician id in the new order']),
             self::change('scheduling.technicians.blocks.store', $area, 'Add time off for a technician.'),
             self::change('scheduling.technicians.blocks.update', $area, 'Change time off of a technician.'),
+            self::read('scheduling.vehicles.index', $area, 'List the vehicles and whose usual one each is.'),
+            self::change('scheduling.vehicles.store', $area, 'Add a vehicle.'),
+            self::change('scheduling.vehicles.update', $area, 'Change a vehicle. One taken out of use leaves its technicians and the jobs to come.'),
             self::sensitive('scheduling.technicians.blocks.destroy', $area, 'Delete time off of a technician.'),
         ];
     }

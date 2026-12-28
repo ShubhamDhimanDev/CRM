@@ -49,10 +49,13 @@ class RescheduleBooking
                 return $booking;
             }
 
+            // A vehicle was chosen for the technician who had the job.
+            $vehicleId = $slot->technicianId === $booking->technician_id ? $booking->vehicle_id : null;
             $before = $this->times->of($booking);
             $booking->fill([
                 ...$times,
                 'technician_id' => $slot->technicianId,
+                'vehicle_id' => $vehicleId,
                 'local_date' => $slot->date,
                 'reschedule_count' => $booking->reschedule_count + 1,
             ])->save();
