@@ -141,7 +141,7 @@ it('does not keep values loaded before another process saved a change', function
     Setting::factory()->forGroup(BrandSettings::class, ['display_name' => 'Old Name'])->create();
     $changedMeanwhile = false;
     DB::listen(function (QueryExecuted $query) use (&$changedMeanwhile): void {
-        if ($changedMeanwhile || ! str_contains($query->sql, 'from "settings"') || str_contains($query->sql, 'for update')) {
+        if ($changedMeanwhile || ! str_contains($query->sql, sqlInDialect('from "settings"')) || str_contains($query->sql, 'for update')) {
             return;
         }
 

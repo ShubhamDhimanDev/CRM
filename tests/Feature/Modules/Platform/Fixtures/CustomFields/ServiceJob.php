@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * A soft-deleting, scoped record type with custom fields and tags (`testing.service_job`),
- * on a test-only table created by `CustomFieldFixtures::setUp()`.
+ * on a test-only table (`tests/Fixtures/Migrations`).
  *
  * @property int $id
  * @property string $name
