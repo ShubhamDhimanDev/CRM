@@ -16,8 +16,22 @@ final readonly class FormOptions
     public const string DEFAULT_HONEYPOT = 'crm_website_url';
 
     /**
+     * The fields the embedded form adds for a visitor who agreed that an
+     * unfinished form is kept (DES-0021 "Unfinished forms").
+     */
+    public const string DRAFT_FIELD = 'crm_draft';
+
+    public const string CONSENT_FIELD = 'crm_consent';
+
+    /**
+     * What the visitor agrees to, unless the form has its own text.
+     */
+    public const string DEFAULT_CONSENT_TEXT = 'If I do not finish this form, you may keep what I typed and contact me about it.';
+
+    /**
      * @param  list<string>  $allowedOrigins  Such as `https://www.example.com`; empty allows every website
      * @param  string|null  $successUrl  The page to go to afterwards
+     * @param  bool  $keepsUnfinished  Whether visitors are asked if an unfinished form may be kept; never with a captcha, whose answer works only once
      * @param  array<string, array{label: string|null, required: bool}>  $fields  How the embedded form shows its fields, by name and in order
      */
     private function __construct(
@@ -26,6 +40,8 @@ final readonly class FormOptions
         public array $allowedOrigins,
         public ?string $successUrl,
         public ?string $submitLabel,
+        public bool $keepsUnfinished,
+        public string $consentText,
         public array $fields,
     ) {}
 
@@ -36,6 +52,7 @@ final readonly class FormOptions
         $origins = $options['allowed_origins'] ?? null;
         $successUrl = $options['success_url'] ?? null;
         $submitLabel = $options['submit_label'] ?? null;
+        $consentText = $options['consent_text'] ?? null;
         $fields = $options['fields'] ?? null;
 
         return new self(
@@ -44,6 +61,8 @@ final readonly class FormOptions
             allowedOrigins: array_map(self::normalizeOrigin(...), array_values(array_filter(is_array($origins) ? $origins : [], is_string(...)))),
             successUrl: is_string($successUrl) && preg_match('#^https?://#i', $successUrl) === 1 ? $successUrl : null,
             submitLabel: is_string($submitLabel) && $submitLabel !== '' ? $submitLabel : null,
+            keepsUnfinished: ($options['keep_unfinished'] ?? false) === true && ($options['captcha'] ?? false) !== true,
+            consentText: is_string($consentText) && $consentText !== '' ? $consentText : __(self::DEFAULT_CONSENT_TEXT),
             fields: self::fields(is_array($fields) ? $fields : []),
         );
     }

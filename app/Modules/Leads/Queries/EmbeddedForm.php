@@ -43,7 +43,7 @@ class EmbeddedForm
     ) {}
 
     /**
-     * @return array{key: string, url: string, honeypot: string, successUrl: string|null, texts: array{submit: string, sending: string, error: string, choose: string}, captcha: array{provider: string, siteKey: string}|null, fields: list<array{name: string, label: string, input: string, autocomplete: string, required: bool, options: list<array{value: string, label: string}>}>}
+     * @return array{key: string, url: string, honeypot: string, successUrl: string|null, texts: array{submit: string, sending: string, error: string, choose: string}, captcha: array{provider: string, siteKey: string}|null, unfinished: array{url: string, consent: string, draftField: string, consentField: string}|null, fields: list<array{name: string, label: string, input: string, autocomplete: string, required: bool, options: list<array{value: string, label: string}>}>}
      */
     public function handle(LeadSource $source): array
     {
@@ -61,6 +61,12 @@ class EmbeddedForm
                 'choose' => __('Choose…'),
             ],
             'captcha' => $options->requiresCaptcha ? $this->captcha() : null,
+            'unfinished' => $options->keepsUnfinished ? [
+                'url' => route('leads.capture.unfinished', ['publicKey' => $source->public_key]),
+                'consent' => $options->consentText,
+                'draftField' => FormOptions::DRAFT_FIELD,
+                'consentField' => FormOptions::CONSENT_FIELD,
+            ] : null,
             'fields' => $this->fields($source, $options),
         ];
     }

@@ -1,3 +1,4 @@
+import type { ScoreBandBadge } from './leads';
 import type { DealPriority } from './pipelines';
 import type { Task } from './tasks';
 
@@ -12,6 +13,10 @@ export type NewLead = {
     stage: string;
     /** Null for a deal without attribution. */
     source: string | null;
+    /** Null while leads are not scored. */
+    band: ScoreBandBadge | null;
+    /** From a form the customer did not finish. */
+    isIncomplete: boolean;
     priority: DealPriority;
     /** A decimal string; null when the deal has no value yet. */
     value: string | null;

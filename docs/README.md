@@ -38,6 +38,8 @@ _Last updated: 2026-12-28_
   [guide](guides/backups.md)). [ADR-0011](decisions/ADR-0011-backups-built-into-the-crm.md)
   waits for the user. Backups stay on the server only for now (user decision
   2026-12-28); a client install needs copies off it.
+- **Lead scoring and incomplete leads (2026-12-28):** built, in review (TASK-0210,
+  TASK-0211). [DES-0021](designs/DES-0021-lead-scoring-incomplete-leads.md) waits for the user.
 - **Requirements:**
   [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
   baseline (70 capabilities), approved 2026-12-10.

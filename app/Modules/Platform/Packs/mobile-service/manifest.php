@@ -17,5 +17,6 @@ return [
     'description' => 'Sales and on-site service: vehicle details on deals, quotes, bookings for field technicians, invoices and payments.',
     'version' => '1.0.0',
     'core_majors' => [1],
-    'sections' => ['roles', 'modules', 'settings', 'pipelines', 'lost_reasons', 'custom_fields', 'saved_views', 'templates', 'automation'],
+    // The scoring rules in the settings name custom fields, so those come first.
+    'sections' => ['roles', 'modules', 'pipelines', 'lost_reasons', 'custom_fields', 'settings', 'saved_views', 'templates', 'automation'],
 ];

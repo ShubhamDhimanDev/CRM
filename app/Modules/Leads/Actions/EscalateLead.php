@@ -8,14 +8,12 @@ use App\Modules\Activities\Data\TimelineEntry;
 use App\Modules\Leads\Data\Settings\LeadEscalationSettings;
 use App\Modules\Leads\Listeners\NotifyNewLeadOwner;
 use App\Modules\Leads\Models\LeadAttribution;
+use App\Modules\Leads\Queries\LeadManagers;
 use App\Modules\Notifications\Actions\NotifyUsers;
 use App\Modules\Notifications\Data\NotificationData;
 use App\Modules\Pipelines\Enums\DealStatus;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Platform\Contracts\Settings;
-use App\Modules\Platform\Enums\DefaultRole;
-use App\Modules\Platform\Queries\RoleHolders;
-use App\Modules\Platform\Queries\TeamManagers;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -36,8 +34,7 @@ class EscalateLead
         private readonly AssignLead $assignLead,
         private readonly RecordTimelineEntry $recordTimelineEntry,
         private readonly NotifyUsers $notifyUsers,
-        private readonly TeamManagers $teamManagers,
-        private readonly RoleHolders $roleHolders,
+        private readonly LeadManagers $leadManagers,
     ) {}
 
     /**
@@ -66,7 +63,7 @@ class EscalateLead
             LeadAttribution::query()->where('deal_id', $deal->id)->update(['escalated_at' => now()]);
 
             $settings = $this->settings->get(LeadEscalationSettings::class);
-            $managers = $this->managers($deal);
+            $managers = $this->leadManagers->of($deal, exceptId: $deal->owner_id);
             $lateOwner = $deal->owner;
 
             $this->recordTimelineEntry->handle(new TimelineEntry(
@@ -86,22 +83,6 @@ class EscalateLead
             $this->tellManagers($deal, $managers, $lateOwner, $newOwner, $settings->minutes);
             $this->tellNewOwner($deal, $newOwner);
         });
-    }
-
-    /**
-     * Who is responsible for the team the lead was with. The late owner knows
-     * already, also when they manage the team themself.
-     *
-     * @return list<User>
-     */
-    private function managers(Deal $deal): array
-    {
-        $managers = array_values(array_filter(
-            $this->teamManagers->of($deal->team_id)->all(),
-            fn (User $user): bool => $user->id !== $deal->owner_id && $user->can('view', $deal),
-        ));
-
-        return $managers === [] ? array_values($this->roleHolders->activeUsersWith(DefaultRole::Owner)->all()) : $managers;
     }
 
     /**

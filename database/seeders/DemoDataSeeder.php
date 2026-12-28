@@ -27,6 +27,7 @@ use App\Modules\Leads\Actions\CaptureLead;
 use App\Modules\Leads\Data\AttributionData;
 use App\Modules\Leads\Data\LeadData;
 use App\Modules\Leads\Enums\SubmissionStatus;
+use App\Modules\Leads\Jobs\RefreshLeadScores;
 use App\Modules\Leads\Models\LeadSource;
 use App\Modules\Leads\Models\LeadSubmission;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
@@ -213,6 +214,9 @@ class DemoDataSeeder extends Seeder
                 $step();
             }
         });
+
+        // The events that score a lead were kept quiet above.
+        RefreshLeadScores::dispatchSync();
 
         $this->command->info(sprintf(
             'Added %d contacts, %d deals, %d quotes, %d jobs and %d invoices.',

@@ -7,13 +7,28 @@
  * and the invoice trigger ("deal won") are the defaults of their groups, as
  * is the booking window of 2 hours. Jobs can be booked Monday to Saturday
  * from 07:00 to 18:00.
+ *
+ * A lead scores by urgency and quantity too (DES-0021): today for a full set
+ * is hot, wherever it came from.
  */
 $hours = array_map(
     fn (int $weekday): array => ['weekday' => $weekday, 'is_open' => $weekday <= 6, 'open' => '07:00', 'close' => '18:00'],
     range(1, 7),
 );
 
+$answer = fn (string $field, string $value, int $points): array => ['kind' => 'field', 'field' => $field, 'values' => [$value], 'at_least' => null, 'points' => $points];
+$quantity = fn (int $atLeast, int $points): array => ['kind' => 'field', 'field' => 'quantity', 'values' => [], 'at_least' => $atLeast, 'points' => $points];
+
 return [
     ['key' => 'platform.regional.business_days', 'value' => [1, 2, 3, 4, 5, 6]],
     ['key' => 'scheduling.hours.days', 'value' => $hours],
+    ['key' => 'leads.scoring.rules', 'value' => [
+        $answer('urgency', 'today', 40),
+        $answer('urgency', 'this_week', 20),
+        $quantity(2, 10),
+        $quantity(4, 10),
+        ['kind' => 'channel', 'field' => null, 'values' => ['paid_search', 'referral'], 'at_least' => null, 'points' => 10],
+        ['kind' => 'response', 'field' => null, 'values' => ['email', 'enquiry'], 'at_least' => null, 'points' => 20],
+        ['kind' => 'response', 'field' => null, 'values' => ['call'], 'at_least' => null, 'points' => 10],
+    ]],
 ];

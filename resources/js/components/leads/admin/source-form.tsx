@@ -9,6 +9,7 @@ import { FormField } from '@/components/admin/form-field';
 import { SelectField } from '@/components/admin/select-field';
 import { FormFieldsEditor } from '@/components/leads/admin/form-fields-editor';
 import type { EditedFormField } from '@/components/leads/admin/form-fields-editor';
+import InputError from '@/components/input-error';
 import { TagInput } from '@/components/tags/tag-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -42,6 +43,8 @@ type FormValues = {
     allowed_origins: string;
     success_url: string;
     submit_label: string;
+    keep_unfinished: boolean;
+    consent_text: string;
 };
 
 /** Adds a website form or changes a lead source. */
@@ -53,6 +56,7 @@ export function SourceForm({
     channels,
     isCaptchaConnected,
     defaultHoneypot,
+    defaultConsentText,
 }: Omit<LeadSourcePageProps, 'website' | 'refusedLeads'>) {
     const form = useForm<FormValues>({
         name: source?.name ?? '',
@@ -69,6 +73,8 @@ export function SourceForm({
         allowed_origins: (source?.allowedOrigins ?? []).join('\n'),
         success_url: source?.successUrl ?? '',
         submit_label: source?.submitLabel ?? '',
+        keep_unfinished: source?.keepUnfinished ?? false,
+        consent_text: source?.consentText ?? defaultConsentText,
     });
     const { data, setData, errors, processing } = form;
     const formElement = useRef<HTMLFormElement>(null);
@@ -264,6 +270,57 @@ export function SourceForm({
                                 : 'No captcha is connected yet, so the form works without one. Connect Turnstile or reCAPTCHA under Integrations.'}
                         </p>
                     </div>
+                    <div className="grid gap-2">
+                        <label className="flex items-center gap-2 text-sm">
+                            <Checkbox
+                                {...controlProps(
+                                    'source-keep-unfinished',
+                                    errors.keep_unfinished,
+                                )}
+                                checked={data.keep_unfinished}
+                                onCheckedChange={(checked) =>
+                                    setData('keep_unfinished', checked === true)
+                                }
+                            />
+                            Make a lead of a form the visitor did not finish
+                        </label>
+                        <p
+                            id="source-keep-unfinished-description"
+                            className="text-sm text-muted-foreground"
+                        >
+                            The form then shows a box that visitors can tick.
+                            Only when they do, and typed an email address or
+                            phone number, what they typed becomes a lead 30
+                            minutes after they left. Works with the code for the
+                            website, not with your own form or a captcha. Say so
+                            in your privacy notice too.
+                        </p>
+                        <InputError
+                            id="source-keep-unfinished-error"
+                            message={errors.keep_unfinished}
+                        />
+                    </div>
+                    {data.keep_unfinished && (
+                        <FormField
+                            id="source-consent-text"
+                            label="Text next to the box"
+                            description="It has to say that you keep what was typed and what you do with it."
+                            error={errors.consent_text}
+                        >
+                            <Textarea
+                                {...controlProps(
+                                    'source-consent-text',
+                                    errors.consent_text,
+                                )}
+                                value={data.consent_text}
+                                onChange={(event) =>
+                                    setData('consent_text', event.target.value)
+                                }
+                                maxLength={500}
+                                placeholder={defaultConsentText}
+                            />
+                        </FormField>
+                    )}
                     <FormField
                         id="source-honeypot"
                         label="Hidden field that catches bots"

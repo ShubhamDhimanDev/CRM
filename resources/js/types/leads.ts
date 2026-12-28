@@ -49,6 +49,9 @@ export type LeadSourceDetails = {
     allowedOrigins: string[];
     successUrl: string | null;
     submitLabel: string | null;
+    /** Whether visitors are asked if an unfinished form may be kept. */
+    keepUnfinished: boolean;
+    consentText: string;
 };
 
 /** What a form's website needs. */
@@ -70,6 +73,7 @@ export type LeadSourcePageProps = {
     channels: ListOption[];
     isCaptchaConnected: boolean;
     defaultHoneypot: string;
+    defaultConsentText: string;
 };
 
 /** Only the conditions that are set; all of them must hold. */
@@ -178,4 +182,45 @@ export type LeadEscalationSettingsValues = {
     enabled: boolean;
     minutes: number;
     reassign: boolean;
+};
+
+export type ScoreBand = {
+    key: string;
+    label: string;
+    min_score: number;
+    alerts_managers: boolean;
+};
+
+/** A band as records show it; `rank` 0 is the highest. */
+export type ScoreBandBadge = { key: string; label: string; rank: number };
+
+export type ScoringRuleKind = 'channel' | 'source' | 'field' | 'response';
+
+/** One of `values` is enough; a number field has `at_least` instead. */
+export type ScoringRule = {
+    kind: ScoringRuleKind;
+    field: string | null;
+    values: string[];
+    at_least: number | null;
+    points: number;
+};
+
+export type LeadScoringSettingsValues = {
+    enabled: boolean;
+    bands: ScoreBand[];
+    rules: ScoringRule[];
+};
+
+export type ScoringField = {
+    key: string;
+    label: string;
+    isNumber: boolean;
+    options: ListOption[];
+};
+
+export type ScoringChoices = {
+    channels: ListOption[];
+    sources: ListOption[];
+    responses: ListOption[];
+    fields: ScoringField[];
 };

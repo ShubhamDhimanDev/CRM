@@ -23,6 +23,7 @@ it('lists only the types of enabled modules as active', function () {
         'pipelines.deal_won',
         'leads.new_lead_assigned',
         'leads.response_escalated',
+        'leads.high_score',
         'quotes.quote_accepted',
         'scheduling.booking_assigned',
         'scheduling.booking_changed',

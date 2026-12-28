@@ -148,6 +148,7 @@ class LeadSourceController extends Controller
             ),
             'isCaptchaConnected' => $embeddedForm->captcha() !== null,
             'defaultHoneypot' => FormOptions::DEFAULT_HONEYPOT,
+            'defaultConsentText' => __(FormOptions::DEFAULT_CONSENT_TEXT),
         ]);
     }
 
@@ -174,6 +175,8 @@ class LeadSourceController extends Controller
             'allowedOrigins' => $options->allowedOrigins,
             'successUrl' => $options->successUrl,
             'submitLabel' => $options->submitLabel,
+            'keepUnfinished' => $options->keepsUnfinished,
+            'consentText' => $options->consentText,
         ];
     }
 

@@ -12,6 +12,7 @@ use App\Modules\Communications\Data\TemplateDefinition;
 use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Contacts\Contracts\ContactErasureParticipants;
 use App\Modules\Leads\Access\LeadsOfErasedContact;
+use App\Modules\Leads\Actions\AlertHighScore;
 use App\Modules\Leads\Actions\CaptureLead;
 use App\Modules\Leads\Actions\EscalateLead;
 use App\Modules\Leads\Actions\LeadImporter;
@@ -20,13 +21,16 @@ use App\Modules\Leads\Automation\LeadCapturedTrigger;
 use App\Modules\Leads\Automation\LeadChannelIs;
 use App\Modules\Leads\Automation\LeadSentByCustomer;
 use App\Modules\Leads\Console\Commands\RetryLeadSubmissionsCommand;
+use App\Modules\Leads\Console\Commands\TakeInUnfinishedFormsCommand;
 use App\Modules\Leads\Data\Settings\LeadAssignmentSettings;
 use App\Modules\Leads\Data\Settings\LeadCaptureSettings;
 use App\Modules\Leads\Data\Settings\LeadChannelsSettings;
 use App\Modules\Leads\Data\Settings\LeadEscalationSettings;
+use App\Modules\Leads\Data\Settings\LeadScoringSettings;
 use App\Modules\Leads\Database\PackSeeders\ChannelRulesSeeder;
 use App\Modules\Leads\Database\PackSeeders\LeadSourcesSeeder;
 use App\Modules\Leads\Enums\SourceType;
+use App\Modules\Leads\Jobs\RefreshLeadScores;
 use App\Modules\Leads\LeadsModule;
 use App\Modules\Leads\Listeners\NotifyNewLeadOwner;
 use App\Modules\Leads\MergeFields\DealMergeFields;
@@ -34,12 +38,16 @@ use App\Modules\Leads\MergeFields\LeadMergeFields;
 use App\Modules\Leads\Models\AssignmentRule;
 use App\Modules\Leads\Models\ChannelRule;
 use App\Modules\Leads\Models\LeadAttribution;
+use App\Modules\Leads\Models\LeadScore;
 use App\Modules\Leads\Models\LeadSource;
 use App\Modules\Leads\Models\LeadSubmission;
 use App\Modules\Leads\Models\ServiceArea;
 use App\Modules\Leads\Queries\AttributionForDeal;
 use App\Modules\Leads\Queries\DealAttributionList;
+use App\Modules\Leads\Queries\DealScoreList;
 use App\Modules\Leads\Queries\NewLeads;
+use App\Modules\Leads\Queries\ScoreForDeal;
+use App\Modules\Leads\Queries\ScoringChoices;
 use App\Modules\Leads\Queries\SubmissionList;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
@@ -117,9 +125,10 @@ class LeadsServiceProvider extends ServiceProvider
             AssignmentRule::ALIAS => AssignmentRule::class,
         ]);
 
-        // Pipelines does not know Leads, so Leads adds the relation its list
+        // Pipelines does not know Leads, so Leads adds the relations its list
         // columns and filters read.
         Deal::resolveRelationUsing(DealAttributionList::RELATION, fn (Deal $deal): HasOne => $deal->hasOne(LeadAttribution::class, 'deal_id'));
+        Deal::resolveRelationUsing(DealScoreList::RELATION, fn (Deal $deal): HasOne => $deal->hasOne(LeadScore::class, 'deal_id'));
 
         $this->callAfterResolving(DashboardRegistry::class, function (DashboardRegistry $dashboard): void {
             $dashboard->register(new DashboardSection(
@@ -148,6 +157,12 @@ class LeadsServiceProvider extends ServiceProvider
                 key: EscalateLead::TYPE,
                 label: 'Lead not contacted in time',
                 description: 'When nobody contacted a new lead of a team you manage in time.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
+                defaults: [NotificationChannel::Mail, NotificationChannel::Push],
+            ), new NotificationType(
+                key: AlertHighScore::TYPE,
+                label: 'Lead with a high score',
+                description: 'When a lead of a team you manage gets a high score, such as Hot.',
                 channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
                 defaults: [NotificationChannel::Mail, NotificationChannel::Push],
             ));
@@ -196,6 +211,12 @@ class LeadsServiceProvider extends ServiceProvider
                 page: 'leads/admin/settings/escalation', permission: 'leads.settings.update', settingsClass: LeadEscalationSettings::class,
                 description: 'What happens when nobody contacts a new lead in time.',
             ));
+            $sections->add(new SettingsSection(
+                key: LeadScoringSettings::group(), module: LeadsModule::key(), label: 'Lead scoring', group: AdminGroup::Sales, order: 54,
+                page: 'leads/admin/settings/scoring', permission: 'leads.settings.update', settingsClass: LeadScoringSettings::class,
+                description: 'What makes a lead promising, and when the managers are told.',
+                props: fn (): array => ['choices' => app(ScoringChoices::class)->handle()],
+            ));
         });
 
         $this->callAfterResolving(MergeFieldProviderRegistry::class, function (MergeFieldProviderRegistry $fields): void {
@@ -209,6 +230,7 @@ class LeadsServiceProvider extends ServiceProvider
         $this->callAfterResolving(ListRegistry::class, function (ListRegistry $lists): void {
             $lists->define($this->app->make(SubmissionList::class)->definition());
             $lists->contribute(DealList::KEY, $this->app->make(DealAttributionList::class)->contribution());
+            $lists->contribute(DealList::KEY, $this->app->make(DealScoreList::class)->contribution());
         });
 
         $this->callAfterResolving(NavigationRegistry::class, function (NavigationRegistry $navigation): void {
@@ -273,6 +295,13 @@ class LeadsServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(DealPanelRegistry::class, function (DealPanelRegistry $panels): void {
             $panels->register(new DealPanel(
+                key: 'leads.score',
+                label: __('Lead score'),
+                module: LeadsModule::key(),
+                component: 'leads/deal-score',
+                props: fn (Deal $deal): ?array => app(ScoreForDeal::class)->handle($deal),
+                order: 5,
+            ), new DealPanel(
                 key: 'leads.attribution',
                 label: __('Attribution'),
                 module: LeadsModule::key(),
@@ -286,6 +315,7 @@ class LeadsServiceProvider extends ServiceProvider
             $types->register(
                 new TimelineEntryType(CaptureLead::CAPTURED, __('Lead captured'), 'inbox', component: 'leads/captured'),
                 new TimelineEntryType(CaptureLead::RESUBMITTED, __('Another enquiry'), 'inbox', component: 'leads/captured'),
+                new TimelineEntryType(CaptureLead::UNFINISHED, __('Form not finished'), 'inbox', component: 'leads/captured'),
                 new TimelineEntryType(EscalateLead::TYPE, __('Not contacted in time'), 'clock-alert'),
             );
         });
@@ -293,16 +323,18 @@ class LeadsServiceProvider extends ServiceProvider
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
             $sections->register(LeadSourcesSeeder::class);
             $sections->register(ChannelRulesSeeder::class);
-            $sections->registerSettingsGroups(LeadCaptureSettings::class, LeadChannelsSettings::class, LeadAssignmentSettings::class, LeadEscalationSettings::class);
+            $sections->registerSettingsGroups(LeadCaptureSettings::class, LeadChannelsSettings::class, LeadAssignmentSettings::class, LeadEscalationSettings::class, LeadScoringSettings::class);
         });
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('model:prune', ['--model' => [LeadSubmission::class]])->dailyAt('03:00')->onOneServer();
             $schedule->command('leads:submissions:retry', ['--waiting'])->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+            $schedule->command('leads:unfinished')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
+            $schedule->job(new RefreshLeadScores)->dailyAt('03:40')->onOneServer();
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([RetryLeadSubmissionsCommand::class]);
+            $this->commands([RetryLeadSubmissionsCommand::class, TakeInUnfinishedFormsCommand::class]);
         }
 
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
@@ -384,7 +416,7 @@ class LeadsServiceProvider extends ServiceProvider
             new PermissionDefinition(
                 name: 'leads.settings.update',
                 label: 'Change lead settings',
-                description: 'Change the channels, how repeat leads are handled and what happens when nobody contacts a new lead in time.',
+                description: 'Change the channels, how repeat leads are handled, how leads are scored and what happens when nobody contacts a new lead in time.',
                 group: 'Leads',
                 defaultRoles: [DefaultRole::Admin->value],
             ),

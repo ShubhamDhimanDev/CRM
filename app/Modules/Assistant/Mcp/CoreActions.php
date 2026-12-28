@@ -159,7 +159,7 @@ final class CoreActions
             self::read('leads.sources.index', $area, 'List the lead sources, such as website forms and ad forms.'),
             self::read('leads.sources.create', $area, 'Read the options for a new website form: the places a field can fill, pipelines and channels.'),
             self::read('leads.sources.edit', $area, 'Read one lead source with its fields and the code for the website.'),
-            self::change('leads.sources.store', $area, 'Add a website form. It starts switched off.'),
+            self::change('leads.sources.store', $area, 'Add a website form. It starts switched off. With keep_unfinished, visitors are asked whether a form they do not finish may be kept.'),
             self::change('leads.sources.update', $area, 'Change a lead source.'),
             self::sensitive('leads.sources.active', $area, 'Switch a lead source on or off.', ['active' => self::ACTIVE]),
             self::sensitive('leads.sources.key', $area, 'Make a new key for a website form. The old code on the website stops working.'),

@@ -142,6 +142,7 @@ class RemoveDemoDataSeeder extends Seeder
             $this->delete('lead_submissions', LeadSubmission::ALIAS, $this->ids(DB::table('lead_submissions')->whereIn('deal_id', $deals)));
             $this->demoLeads()->delete();
             DB::table('email_threads')->where('context_type', Deal::ALIAS)->whereIn('context_id', $deals)->update(['context_type' => null, 'context_id' => null]);
+            DB::table('lead_scores')->whereIn('deal_id', $deals)->delete();
             DB::table('lead_attributions')->whereIn('deal_id', $deals)->delete();
             DB::table('deal_stage_changes')->whereIn('deal_id', $deals)->delete();
             $this->delete('deals', Deal::ALIAS, $deals);

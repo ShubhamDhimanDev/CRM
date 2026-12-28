@@ -39,6 +39,10 @@ to come.
   lead forms, entry by hand and CSV import; channels, rules that assign leads,
   alerts, an automatic answer, a warning when nobody reacts, duplicates and
   merging.
+- **Lead scoring:** points and bands such as Hot, set in the admin panel, and an alert to
+  the managers.
+- **Incomplete leads:** a website form that a visitor left can become a lead, when they
+  agreed. Off until switched on for a form.
 - **Sales:** contacts, pipelines as board and list, saved views, search, notes,
   calls, tasks, a daily agenda, CSV export. The pack for mobile service businesses
   brings a view of today's paid-social leads that nobody contacted.

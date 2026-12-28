@@ -9,6 +9,7 @@ use App\Modules\Platform\Contracts\CustomFieldType;
 use App\Modules\Platform\Contracts\CustomFieldTypes\DateType;
 use App\Modules\Platform\Data\AuditEntry;
 use App\Modules\Platform\Enums\CustomFieldStorage;
+use App\Modules\Platform\Events\CustomFieldValuesSaved;
 use App\Modules\Platform\Models\CustomField;
 use App\Modules\Platform\Models\CustomFieldMultiValue;
 use App\Modules\Platform\Models\CustomFieldValue;
@@ -37,7 +38,8 @@ use LogicException;
  * (ADR-0007) and an emptied value deletes its row; multi-select values add
  * and delete one row per option. One audit entry
  * `<entity>.custom_fields_updated` records the changed keys with their
- * values before and after; a save that changes nothing records nothing.
+ * values before and after, and `CustomFieldValuesSaved` is dispatched after
+ * commit; a save that changes nothing does neither.
  *
  * Owning modules call it inside their create/update Action's transaction
  * (or through `HasCustomFields::saveCustomFields()`); the caller authorises
@@ -96,7 +98,10 @@ class SaveCustomFieldValues
                 actorId: $actor?->id,
             ));
 
-            return array_keys($changes);
+            $changedKeys = array_keys($changes);
+            DB::afterCommit(fn () => CustomFieldValuesSaved::dispatch($entity, (int) $record->getKey(), $changedKeys));
+
+            return $changedKeys;
         });
     }
 

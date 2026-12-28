@@ -64,6 +64,8 @@ it('describes a lead with its contact, stage, source, priority and arrival', fun
             'contact' => $deal->contact->display_name,
             'stage' => $deal->stage->name,
             'source' => 'Spring campaign',
+            'band' => null,
+            'isIncomplete' => false,
             'priority' => 'high',
             'value' => null,
             'createdAt' => '2026-05-04T03:02:01+00:00',
