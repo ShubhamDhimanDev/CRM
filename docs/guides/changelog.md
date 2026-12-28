@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 related: [TASK-0145, ADR-0008, PLAN-0001]
 tags: [release, changelog, versioning]
 ---
@@ -56,6 +56,8 @@ to come.
   after deleting or merging it.
 - **Automation:** rules with switches and waiting times, templates for customer
   messages, a log of what ran and what is planned.
+- **Claude:** users connect their own Claude, which can then read and change the
+  admin settings they may change themselves.
 - **Dashboard:** new leads, response time, open pipeline, won revenue and
   conversion.
 
@@ -86,6 +88,8 @@ or staging install made before it:
    them before the upgrade if any may still be needed.
 6. A database user that may not update `audit_logs` needs `UPDATE` on
    `subject_label`, `diff`, `context`, `ip_address` and `user_agent`.
+7. Owners and Admins may connect Claude after the upgrade. Where that is not wanted,
+   switch off the module "Claude" or take the permission from the role Admin.
 
 ## Gotchas
 

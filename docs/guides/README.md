@@ -11,4 +11,5 @@ Template: [guide.md](../templates/guide.md).
 | [Privacy and personal data](privacy-and-personal-data.md)                 | Outside services, how long data is kept, showing, correcting and deleting the data of a person                       | current | 2026-12-26 |
 | [Release flow](release-flow.md)                                           | From `dev` over staging and the tag to each client install, resetting staging, going back; not tried on a server yet | current | 2026-12-26 |
 | [Automatic deploy to the test server](automatic-deploy-to-test-server.md) | GitHub Actions deploy of `main` to staging on HestiaCP: server setup, secrets, first install, failed deploys         | current | 2026-12-26 |
-| [Changelog](changelog.md)                                                 | What each release brings, and upgrade notes; 1.0.0 is a draft                                                        | current | 2026-12-26 |
+| [Changelog](changelog.md)                                                 | What each release brings, and upgrade notes; 1.0.0 is a draft                                                        | current | 2026-12-28 |
+| [Connect Claude to the admin panel](connect-claude-to-the-admin-panel.md) | Server steps, connecting in Claude, ending a connection                                                              | current | 2026-12-28 |

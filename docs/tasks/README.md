@@ -124,6 +124,7 @@ milestone starts.
 | [TASK-0152](TASK-0152-erase-contact-page.md)                 | Build the page to erase a contact                                        | frontend-developer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0153](TASK-0153-pack-saved-views.md)                   | Add the ready-made list views of the industry pack                       | backend-developer  | low      | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0041](TASK-0041-release-flow-guide.md)                 | Write the release-flow guide from staging to client installs             | devops-engineer    | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0154](TASK-0154-claude-admin-mcp-server.md)            | Let Claude handle the admin settings (MCP server)                        | backend-developer  | high     | none                                                | 2026-12-28 |
 
 ## Blocked
 
