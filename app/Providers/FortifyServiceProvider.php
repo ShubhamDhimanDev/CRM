@@ -3,16 +3,21 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Responses\PasswordResetLinkResponse;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Passkeys;
@@ -24,7 +29,8 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
+        $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
     }
 
     /**
@@ -44,6 +50,12 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureActions(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+
+        // The link in the email always points to the install's own address.
+        ResetPassword::createUrlUsing(fn (User $user, string $token): string => rtrim((string) config('app.url'), '/').route('password.reset', [
+            'token' => $token,
+            'email' => $user->getEmailForPasswordReset(),
+        ], absolute: false));
     }
 
     /**
@@ -60,7 +72,14 @@ class FortifyServiceProvider extends ServiceProvider
             $credentials = ['password' => (string) $request->input('password')];
             $user = $provider?->retrieveByCredentials([Fortify::username() => (string) $request->input(Fortify::username())]);
 
-            if (! $user instanceof User || ! $provider->validateCredentials($user, $credentials)) {
+            if (! $user instanceof User) {
+                // As slow as a wrong password, so that the time does not tell who has an account.
+                Hash::make('password');
+
+                return null;
+            }
+
+            if (! $provider->validateCredentials($user, $credentials)) {
                 return null;
             }
 

@@ -61,6 +61,17 @@ to come.
 - **Dashboard:** new leads, response time, open pipeline, won revenue and
   conversion.
 
+### Security
+
+- A changed or reset password signs out every other browser, and a new email
+  address needs the current password.
+- Web forms and ad leads no longer change a contact that exists already; what is new
+  stands with the enquiry.
+- Security headers on every page, and the same answer to "forgot password" for
+  known and unknown addresses.
+- Reviews REV-0021 to REV-0025 cover sign-in, leads, payments, email, bookings, the
+  Claude connection and the deploy.
+
 ### Not in this release
 
 - SMS: prepared, but no provider is built in.
@@ -90,6 +101,9 @@ or staging install made before it:
    `subject_label`, `diff`, `context`, `ip_address` and `user_agent`.
 7. Owners and Admins may connect Claude after the upgrade. Where that is not wanted,
    switch off the module "Claude" or take the permission from the role Admin.
+8. Set `APP_URL` in `.env` to the real address: the link in the password email uses
+   it. Servers that are not `local` ask for strong passwords from now on, also with
+   `APP_ENV=staging`; passwords already set keep working.
 
 ## Gotchas
 

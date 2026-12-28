@@ -25,6 +25,38 @@ test('reset password link can be requested', function () {
     Notification::assertSentTo($user, ResetPassword::class);
 });
 
+test('the answer does not tell whether the email address has an account', function () {
+    Notification::fake();
+
+    $user = User::factory()->create();
+
+    foreach ([$user->email, $user->email, 'nobody@example.com'] as $email) {
+        $this->from(route('password.request'))
+            ->post(route('password.email'), ['email' => $email])
+            ->assertRedirect(route('password.request'))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', __('passwords.sent'));
+    }
+
+    Notification::assertSentTimes(ResetPassword::class, 1);
+});
+
+test('the link points to the address of the install', function () {
+    Notification::fake();
+    config(['app.url' => 'https://crm.example.com']);
+
+    $user = User::factory()->create();
+
+    $this->post('http://other.example.org/forgot-password', ['email' => $user->email]);
+
+    Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user) {
+        expect($notification->toMail($user)->actionUrl)
+            ->toBe("https://crm.example.com/reset-password/{$notification->token}?email=".urlencode($user->email));
+
+        return true;
+    });
+});
+
 test('reset password screen can be rendered', function () {
     Notification::fake();
 

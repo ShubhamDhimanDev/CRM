@@ -41,6 +41,10 @@ class CustomerPayments implements InvoicePaymentOptions
             return null;
         }
 
+        // First, because a gateway can take the money only when the customer comes back.
+        $checkout = $checkoutId === null ? null : $this->checkout($invoice, $checkoutId);
+        $invoice->refresh();
+
         $payments = Payment::query()
             ->where('invoice_id', $invoice->id)
             ->where('status', PaymentStatus::Succeeded)
@@ -68,7 +72,7 @@ class CustomerPayments implements InvoicePaymentOptions
             ])->all()),
             'isRefunded' => $isRefunded,
             'processing' => $processing->isZero() ? null : $this->money->format($processing),
-            'checkout' => $checkoutId === null ? null : $this->checkout($invoice, $checkoutId),
+            'checkout' => $checkout,
             // Whoever got everything back talks to the business before paying again.
             'options' => $isRefunded ? [] : array_map(fn (OnlinePaymentOption $option): array => $this->option($option, $invoice), $this->options->for($invoice)),
         ];

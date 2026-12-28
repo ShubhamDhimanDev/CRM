@@ -145,6 +145,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 - 2026-12-26 - main session - also postponed, TASK-0152, in a browser: the button per role, the password, a wrong name, each open record with its link, records the user may not open, duplicates, the page of an erased contact, long names, 360 px, keyboard only and a screen reader.
 - 2026-12-26 - main session - also postponed, TASK-0142: the permission lookup after a role changed, in a long-running worker, after the cache was cleared, and for a permission that does not exist.
 - 2026-12-26 - main session - also postponed, TASK-0153: the view of the pack on a new install and after an upgrade, changed or deleted by an admin, with Leads switched off, per role; the filter "Contacted" on MySQL and in a browser.
+- 2026-12-28 - tester - the checks postponed for M2 are covered by [TASK-0115](TASK-0115-m2-tests.md), except those listed in [TASK-0160](TASK-0160-remaining-m2-checks.md).
 - 2026-12-28 - main session - TASK-0082 and TASK-0134 wrote the main tests for the M1 and M3 entries above (roles and record access, matching, capture, assignment, moving and closing deals, import, export, the agenda, bookings, reminders, mailbox, SMS, dashboard figures). Still open from them: the browser checks, two requests at once on two connections, word search on MySQL, large files and real outside accounts.
 
 ## Outcome
