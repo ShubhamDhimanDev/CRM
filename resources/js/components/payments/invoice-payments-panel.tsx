@@ -85,10 +85,7 @@ export function InvoicePaymentsPanel({
                     No payments yet.
                 </p>
             ) : (
-                <ul
-                    className="divide-y rounded-md border"
-                    aria-label="Payments"
-                >
+                <ul className="divide-y panel" aria-label="Payments">
                     {payments.map((payment) => (
                         <PaymentRow
                             key={payment.id}

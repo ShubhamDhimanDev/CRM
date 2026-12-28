@@ -19,8 +19,8 @@ export default function Notifications({
     return (
         <>
             <Head title="Notifications" />
-            <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="w-full max-w-5xl space-y-6 px-4 py-5 md:px-6">
+                <div className="page-header">
                     <Heading
                         title="Notifications"
                         description={
@@ -60,7 +60,7 @@ export default function Notifications({
                         ))}
                     </ul>
                 ) : (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                    <p className="panel-empty p-6 text-center text-sm text-muted-foreground">
                         There are no notifications.
                     </p>
                 )}

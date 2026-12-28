@@ -72,10 +72,7 @@ export function NumberSequenceForm({ sequence, resetPeriods }: Props) {
     }
 
     return (
-        <section
-            aria-labelledby={id('heading')}
-            className="rounded-lg border p-4"
-        >
+        <section aria-labelledby={id('heading')} className="panel p-4">
             <form
                 ref={formElement}
                 onSubmit={submit}

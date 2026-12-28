@@ -3,7 +3,7 @@ import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
-import { bunny } from 'laravel-vite-plugin/fonts';
+import { local } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
@@ -11,9 +11,44 @@ export default defineConfig({
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
+            // Self-hosted variable fonts (SIL Open Font License, next to the
+            // files), so a build and a page need no other server.
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
+                local('Outfit', {
+                    variants: [
+                        {
+                            src: 'resources/fonts/outfit/outfit-latin-wght-normal.woff2',
+                            weight: '100 900',
+                        },
+                    ],
+                }),
+                local('Outfit Ext', {
+                    variants: [
+                        {
+                            src: 'resources/fonts/outfit/outfit-latin-ext-wght-normal.woff2',
+                            weight: '100 900',
+                        },
+                    ],
+                    preload: false,
+                    optimizedFallbacks: false,
+                }),
+                local('Figtree', {
+                    variants: [
+                        {
+                            src: 'resources/fonts/figtree/figtree-latin-wght-normal.woff2',
+                            weight: '300 900',
+                        },
+                    ],
+                }),
+                local('Figtree Ext', {
+                    variants: [
+                        {
+                            src: 'resources/fonts/figtree/figtree-latin-ext-wght-normal.woff2',
+                            weight: '300 900',
+                        },
+                    ],
+                    preload: false,
+                    optimizedFallbacks: false,
                 }),
             ],
         }),

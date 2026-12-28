@@ -2,6 +2,7 @@
 
 namespace App\Modules\Activities\Providers;
 
+use App\Models\User;
 use App\Modules\Activities\Access\ActivitiesOfErasedContact;
 use App\Modules\Activities\Access\TasksOfMergedContact;
 use App\Modules\Activities\Access\TimelineOfMergedContact;
@@ -23,6 +24,7 @@ use App\Modules\Activities\Models\Activity;
 use App\Modules\Activities\Models\Task;
 use App\Modules\Activities\Policies\ActivityPolicy;
 use App\Modules\Activities\Policies\TaskPolicy;
+use App\Modules\Activities\Queries\DayTasks;
 use App\Modules\Activities\Queries\TaskList;
 use App\Modules\Automation\Contracts\AutomationRegistry;
 use App\Modules\Contacts\Contracts\ContactErasureParticipants;
@@ -31,6 +33,7 @@ use App\Modules\Contacts\Models\Contact;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
+use App\Modules\Platform\Contracts\DashboardRegistry;
 use App\Modules\Platform\Contracts\ListRegistry;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
@@ -38,6 +41,7 @@ use App\Modules\Platform\Contracts\PackSectionRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
 use App\Modules\Platform\Contracts\RecordTraceErasers;
 use App\Modules\Platform\Contracts\SettingsSectionRegistry;
+use App\Modules\Platform\Data\DashboardSection;
 use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Data\SettingsSection;
@@ -110,6 +114,18 @@ class ActivitiesServiceProvider extends ServiceProvider
                 listsByContact: true,
                 title: fn (Model $contact): string => $contact instanceof Contact ? $contact->display_name : '',
                 url: fn (Model $contact): string => route('contacts.show', $contact, absolute: false),
+            ));
+        });
+
+        $this->callAfterResolving(DashboardRegistry::class, function (DashboardRegistry $dashboard): void {
+            $dashboard->register(new DashboardSection(
+                key: 'activities.day',
+                label: __('Your day\'s tasks'),
+                module: ActivitiesModule::key(),
+                component: 'tasks/day-tasks',
+                props: fn (User $user): array => app(DayTasks::class)->handle($user),
+                order: 2,
+                permission: Task::VIEW_PERMISSION,
             ));
         });
 

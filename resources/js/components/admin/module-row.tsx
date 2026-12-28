@@ -33,7 +33,7 @@ export function ModuleRow({ module }: { module: ModuleSummary }) {
     }
 
     return (
-        <li className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between">
+        <li className="flex flex-col gap-3 panel p-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 gap-3">
                 <Icon
                     className="mt-0.5 size-5 shrink-0 text-muted-foreground"

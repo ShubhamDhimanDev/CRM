@@ -119,7 +119,7 @@ export default function ProviderAccounts({
                             <label
                                 key={account.id}
                                 className={cn(
-                                    'flex min-w-0 cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm has-focus-visible:ring-2 has-focus-visible:ring-ring',
+                                    'flex min-w-0 cursor-pointer items-start gap-2 rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm has-focus-visible:ring-2 has-focus-visible:ring-ring',
                                     form.data.account === account.id &&
                                         'border-primary bg-muted',
                                 )}

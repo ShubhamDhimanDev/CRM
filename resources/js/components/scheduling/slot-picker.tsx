@@ -134,7 +134,7 @@ export function SlotPicker({
                                             {windows.map((window) => (
                                                 <label
                                                     key={window.start}
-                                                    className="cursor-pointer rounded-md border px-3 py-1.5 text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                                                    className="cursor-pointer rounded-full border border-input bg-card px-4 py-1.5 text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
                                                 >
                                                     <input
                                                         type="radio"

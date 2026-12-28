@@ -19,7 +19,7 @@ export function RecordTimeline({ record }: { record: TimelineRecord }) {
 
     return (
         <section aria-labelledby="record-timeline" className="space-y-4">
-            <h2 id="record-timeline" className="text-base font-medium">
+            <h2 id="record-timeline" className="text-xl font-medium">
                 Timeline
             </h2>
 
@@ -89,7 +89,7 @@ function TimelineSkeleton() {
             <span className="sr-only">Loading the timeline</span>
             {[1, 2, 3].map((row) => (
                 <div key={row} className="flex gap-3">
-                    <Skeleton className="size-8 shrink-0 rounded-full" />
+                    <Skeleton className="size-9 shrink-0 rounded-full" />
                     <div className="flex-1 space-y-2">
                         <Skeleton className="h-4 w-2/3" />
                         <Skeleton className="h-4 w-1/3" />

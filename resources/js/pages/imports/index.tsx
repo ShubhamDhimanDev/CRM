@@ -53,13 +53,16 @@ export default function ImportsIndex({
     return (
         <>
             <Head title="Imports" />
-            <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6">
+            <div className="w-full max-w-5xl space-y-8 px-4 py-5 md:px-6">
                 <Heading
                     title="Import from a CSV file"
                     description="Upload a file, choose where its columns go and start. Nothing is imported before that."
                 />
 
-                <form onSubmit={submit} className="grid max-w-xl gap-5">
+                <form
+                    onSubmit={submit}
+                    className="grid max-w-2xl gap-5 panel p-5 md:p-6"
+                >
                     {importers.length > 1 && (
                         <SelectField
                             id="import-kind"
@@ -116,13 +119,10 @@ export default function ImportsIndex({
                         aria-labelledby="recent-imports"
                         className="space-y-3"
                     >
-                        <h2
-                            id="recent-imports"
-                            className="text-base font-medium"
-                        >
+                        <h2 id="recent-imports" className="text-xl font-medium">
                             Your recent imports
                         </h2>
-                        <ul className="divide-y rounded-lg border">
+                        <ul className="divide-y panel">
                             {runs.map((run) => (
                                 <li
                                     key={run.id}

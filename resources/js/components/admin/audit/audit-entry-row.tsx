@@ -70,7 +70,7 @@ export function AuditEntryRow({ entry, timeFormat }: Props) {
     const actorType = actorTypeLabels[entry.actorType];
 
     return (
-        <li className="space-y-2 rounded-lg border p-4 text-sm">
+        <li className="space-y-2 panel p-4 text-sm">
             <h3 className="text-base font-medium break-words">
                 {entry.event}
                 {subject && (

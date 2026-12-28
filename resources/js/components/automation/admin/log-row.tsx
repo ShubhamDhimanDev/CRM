@@ -24,11 +24,9 @@ export function LogRow({ row, timeFormat }: Props) {
     const time = row.ranAt ?? row.plannedAt;
 
     return (
-        <li className="space-y-1 rounded-lg border p-4 text-sm">
+        <li className="space-y-1 panel p-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-medium break-words">
-                    {row.step}
-                </h3>
+                <h3 className="text-xl font-medium break-words">{row.step}</h3>
                 <Badge variant={state.variant}>{state.label}</Badge>
             </div>
             {record && (

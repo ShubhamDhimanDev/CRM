@@ -72,7 +72,7 @@ export function PermissionMatrix({ roles, modules }: Props) {
     return (
         <div className="space-y-4">
             <div
-                className="overflow-x-auto rounded-lg border focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="overflow-x-auto panel focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                 role="region"
                 aria-label="Permissions by role"
                 tabIndex={0}
@@ -82,7 +82,7 @@ export function PermissionMatrix({ roles, modules }: Props) {
                         <tr className="border-b">
                             <th
                                 scope="col"
-                                className="sticky left-0 z-10 min-w-44 bg-background p-3 text-left align-bottom font-medium sm:min-w-64"
+                                className="sticky left-0 z-10 min-w-44 bg-card p-3 text-left align-bottom font-medium sm:min-w-64"
                             >
                                 Permission
                             </th>
@@ -148,7 +148,7 @@ export function PermissionMatrix({ roles, modules }: Props) {
                                         >
                                             <th
                                                 scope="row"
-                                                className="sticky left-0 z-10 space-y-1 bg-background p-3 text-left font-normal"
+                                                className="sticky left-0 z-10 space-y-1 bg-card p-3 text-left font-normal"
                                             >
                                                 <span className="block">
                                                     {permission.label}
@@ -220,7 +220,7 @@ export function PermissionMatrix({ roles, modules }: Props) {
             </div>
 
             {editing && (
-                <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background p-4 shadow-lg">
+                <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 panel p-4 shadow-lg">
                     <div className="text-sm">
                         <p role="status">
                             Editing {editing.label}:{' '}

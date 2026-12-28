@@ -26,7 +26,7 @@ export default function Teams({
     return (
         <>
             <Head title="Teams" />
-            <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="page-header">
                 <Heading
                     variant="small"
                     title="Teams"
@@ -70,7 +70,7 @@ export default function Teams({
                     ))}
                 </ul>
             ) : (
-                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                <p className="panel-empty p-6 text-center text-sm text-muted-foreground">
                     There are no teams yet.
                 </p>
             )}

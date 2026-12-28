@@ -112,7 +112,7 @@ export function SourceForm({
         <form
             ref={formElement}
             onSubmit={submit}
-            className="space-y-8"
+            className="space-y-8 panel p-5 md:p-6"
             autoComplete="off"
         >
             <div className="grid gap-6">

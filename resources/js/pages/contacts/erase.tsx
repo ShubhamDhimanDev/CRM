@@ -50,7 +50,7 @@ export default function ContactErase({
     return (
         <>
             <Head title="Erase personal data" />
-            <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6">
+            <div className="w-full max-w-5xl space-y-8 px-4 py-5 md:px-6">
                 <Heading
                     title="Erase personal data"
                     description={`Everything about ${contact.displayName} is removed for good. This cannot be undone.`}
@@ -59,11 +59,11 @@ export default function ContactErase({
                 {duplicates.length > 0 && (
                     <section
                         aria-labelledby="erase-duplicates"
-                        className="space-y-3 rounded-lg border p-4 text-sm"
+                        className="space-y-3 panel p-4 text-sm"
                     >
                         <h2
                             id="erase-duplicates"
-                            className="text-base font-medium"
+                            className="text-xl font-medium"
                         >
                             Probably the same person
                         </h2>
@@ -90,7 +90,7 @@ export default function ContactErase({
                     aria-labelledby="erase-removed"
                     className="space-y-3 text-sm"
                 >
-                    <h2 id="erase-removed" className="text-base font-medium">
+                    <h2 id="erase-removed" className="text-xl font-medium">
                         What is erased
                     </h2>
                     <ul className="list-disc space-y-1 pl-5">
@@ -114,7 +114,7 @@ export default function ContactErase({
                         aria-labelledby="erase-kept"
                         className="space-y-3 text-sm"
                     >
-                        <h2 id="erase-kept" className="text-base font-medium">
+                        <h2 id="erase-kept" className="text-xl font-medium">
                             What stays
                         </h2>
                         <p className="text-muted-foreground">
@@ -131,9 +131,9 @@ export default function ContactErase({
                 {refusals.length > 0 ? (
                     <section
                         aria-labelledby="erase-open"
-                        className="space-y-3 rounded-lg border border-destructive p-4 text-sm"
+                        className="space-y-3 panel border border-destructive p-4 text-sm"
                     >
-                        <h2 id="erase-open" className="text-base font-medium">
+                        <h2 id="erase-open" className="text-xl font-medium">
                             Finish this first
                         </h2>
                         <ErasureRecords records={refusals} />

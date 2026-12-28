@@ -13,6 +13,8 @@ export type UseCompleteTaskReturn = {
 export function useCompleteTask(
     task: Task,
     onCompleted: () => void,
+    /** The page props to refresh; all of them without it. */
+    only: string[] = [],
 ): UseCompleteTaskReturn {
     const form = useForm({});
 
@@ -21,6 +23,7 @@ export function useCompleteTask(
         completeTask: () =>
             form.submit(complete(task.id), {
                 preserveScroll: true,
+                only,
                 onSuccess: onCompleted,
                 onError: (errors) => {
                     toast.error(

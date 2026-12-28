@@ -12,8 +12,7 @@ import { timeSince } from '@/lib/time-since';
 import { cn } from '@/lib/utils';
 import type { BoardCard, BoardColumn } from '@/types';
 
-const cardClasses =
-    'relative space-y-2 rounded-md border bg-card p-3 text-sm text-card-foreground shadow-xs';
+const cardClasses = 'relative space-y-2 panel p-4 text-sm';
 
 function CardContent({
     card,
@@ -100,7 +99,7 @@ export function DealCard({ card, column, isMoving }: Props) {
             {...listeners}
             className={cn(
                 cardClasses,
-                'transition-colors [-webkit-touch-callout:none] hover:border-ring has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50',
+                'lift [-webkit-touch-callout:none] has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50',
                 canMove && 'cursor-grab select-none',
                 isDragging && 'opacity-40',
             )}
@@ -140,7 +139,7 @@ export function DealCard({ card, column, isMoving }: Props) {
 /** The card that follows the pointer. */
 export function DealCardPreview({ card }: { card: BoardCard }) {
     return (
-        <div className={cn(cardClasses, 'cursor-grabbing shadow-lg')}>
+        <div className={cn(cardClasses, 'cursor-grabbing shadow-floating')}>
             <CardContent card={card} title={card.title} />
         </div>
     );

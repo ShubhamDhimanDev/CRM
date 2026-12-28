@@ -73,6 +73,26 @@ class MyTasks
     }
 
     /**
+     * The first open tasks of today that have a time, soonest first, also
+     * those whose time has passed.
+     *
+     * @return Collection<int, Task>
+     */
+    public function timedToday(User $user, int $limit): Collection
+    {
+        $now = CarbonImmutable::now();
+
+        return $this->openTasksOf($user)
+            ->where('due_has_time', true)
+            ->where('due_at', '>', $this->schedule->endOfDay($this->schedule->local($now)->subDay()))
+            ->where('due_at', '<=', $this->schedule->endOfDay($now))
+            ->orderBy('due_at')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
      * @param  Builder<Task>  $tasks
      * @return array{total: int, tasks: Collection<int, Task>}
      */

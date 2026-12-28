@@ -79,7 +79,7 @@ final class BrandSettings implements SettingsGroup
             'pwa_icon_paths' => [],
             'primary_colour' => '#171717',
             'primary_colour_dark' => null,
-            'accent_colour' => '#2563EB',
+            'accent_colour' => '#C5F56B',
         ];
     }
 
@@ -121,7 +121,7 @@ final class BrandSettings implements SettingsGroup
             pwa_icon_paths: $iconPaths,
             primary_colour: self::stringValue($values['primary_colour'], '#171717'),
             primary_colour_dark: self::nullableString($values['primary_colour_dark']),
-            accent_colour: self::stringValue($values['accent_colour'], '#2563EB'),
+            accent_colour: self::stringValue($values['accent_colour'], '#C5F56B'),
         );
     }
 

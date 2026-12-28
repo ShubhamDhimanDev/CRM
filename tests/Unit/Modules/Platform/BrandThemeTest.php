@@ -36,7 +36,7 @@ it('picks the foreground with the higher contrast, which always reaches 4.5:1', 
 
 it('keeps the starter primary tokens while the primary colours are the defaults', function () {
     expect(brandTheme()->variables())->toBe([
-        'light' => ['--brand-accent' => '#2563EB', '--brand-accent-foreground' => '#FFFFFF'],
+        'light' => ['--brand-accent' => '#C5F56B', '--brand-accent-foreground' => '#000000'],
         'dark' => [],
     ]);
 });
@@ -48,22 +48,25 @@ it('sets only the dark tokens when only a dark-mode colour is set', function () 
         ->and($variables['dark']['--primary'])->toBe('#5EEAD4');
 });
 
-it('warns about colours that are hard to read on the page background', function () {
-    expect(brandTheme(['primary_colour' => '#FDE047', 'accent_colour' => '#93C5FD'])->contrastWarnings())->toBe([
-        ['key' => 'primary_colour', 'theme' => 'light', 'colour' => '#FDE047', 'ratio' => 1.31],
-        ['key' => 'accent_colour', 'theme' => 'light', 'colour' => '#93C5FD', 'ratio' => 1.8],
+it('warns about a primary colour that is hard to read on the page background', function () {
+    expect(brandTheme(['primary_colour' => '#FDE047'])->contrastWarnings())->toBe([
+        ['key' => 'primary_colour', 'theme' => 'light', 'colour' => '#FDE047', 'ratio' => 1.21],
     ]);
+});
+
+it('does not warn about the accent, which is only a fill under a readable foreground', function () {
+    expect(brandTheme(['accent_colour' => '#FDE047'])->contrastWarnings())->toBe([]);
 });
 
 it('warns when the dark theme falls back to a dark primary colour', function () {
     expect(brandTheme(['primary_colour' => '#0F766E'])->contrastWarnings())->toBe([
-        ['key' => 'primary_colour_dark', 'theme' => 'dark', 'colour' => '#0F766E', 'ratio' => 3.61],
+        ['key' => 'primary_colour_dark', 'theme' => 'dark', 'colour' => '#0F766E', 'ratio' => 3.3],
     ])->and(brandTheme(['primary_colour' => '#0F766E', 'primary_colour_dark' => '#5EEAD4'])->contrastWarnings())->toBe([]);
 });
 
 it('never reports a failing ratio as 4.5', function () {
-    expect(brandTheme(['primary_colour' => '#008580', 'primary_colour_dark' => '#5EEAD4'])->contrastWarnings())->toBe([
-        ['key' => 'primary_colour', 'theme' => 'light', 'colour' => '#008580', 'ratio' => 4.49],
+    expect(brandTheme(['primary_colour' => '#007D88', 'primary_colour_dark' => '#5EEAD4'])->contrastWarnings())->toBe([
+        ['key' => 'primary_colour', 'theme' => 'light', 'colour' => '#007D88', 'ratio' => 4.49],
     ]);
 });
 

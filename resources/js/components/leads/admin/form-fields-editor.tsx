@@ -125,10 +125,7 @@ export function FormFieldsEditor({
                     );
 
                     return (
-                        <li
-                            key={field.id}
-                            className="grid gap-4 rounded-lg border p-3"
-                        >
+                        <li key={field.id} className="grid gap-4 panel p-3">
                             {!isShown && field.label !== '' && (
                                 <p className="text-sm font-medium break-words">
                                     {field.label}

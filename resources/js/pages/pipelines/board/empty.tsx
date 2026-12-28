@@ -9,7 +9,7 @@ export default function BoardEmpty({ canManage }: { canManage: boolean }) {
     return (
         <>
             <Head title="Board" />
-            <div className="w-full px-4 py-6">
+            <div className="w-full px-4 py-5 md:px-6">
                 <EmptyState
                     title="There is no pipeline yet"
                     description={

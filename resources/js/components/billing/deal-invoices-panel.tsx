@@ -52,10 +52,7 @@ export function DealInvoicesPanel({
                     No invoices for this deal.
                 </p>
             ) : (
-                <ul
-                    className="divide-y rounded-md border"
-                    aria-label="Invoices"
-                >
+                <ul className="divide-y panel" aria-label="Invoices">
                     {invoices.map((invoice) => (
                         <DealInvoiceRow key={invoice.id} invoice={invoice} />
                     ))}

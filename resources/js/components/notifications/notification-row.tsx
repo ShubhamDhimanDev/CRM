@@ -45,8 +45,8 @@ export function NotificationRow({
     return (
         <li
             className={cn(
-                'flex items-start justify-between gap-3 rounded-lg border p-4',
-                isUnread && 'border-primary/40 bg-muted/50',
+                'flex items-start justify-between gap-3 panel p-4',
+                !isUnread && 'bg-card/50 shadow-none',
             )}
         >
             <div className="min-w-0 space-y-1 text-sm">

@@ -6,14 +6,21 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex">
         <title>{{ __('Connect Claude') }} - {{ config('app.name') }}</title>
+        {{-- The same system dark mode check as app.blade.php --}}
+        <script>
+            if ('{{ $appearance ?? 'system' }}' === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+            }
+        </script>
         @fonts
         @vite(['resources/css/app.css'])
+        <style id="brand-tokens">{{ app(\App\Modules\Platform\Queries\BrandAssets::class)->props()['themeCss'] }}</style>
     </head>
-    <body class="bg-background font-sans text-foreground antialiased">
-        <main class="flex min-h-svh items-center justify-center p-6">
-            <div class="w-full max-w-md space-y-6 rounded-lg border bg-card p-6 text-sm text-card-foreground">
+    <body class="font-sans text-foreground antialiased">
+        <main class="flex min-h-svh items-center justify-center p-4 md:p-10">
+            <div class="w-full max-w-md animate-rise-in space-y-6 rounded-3xl bg-card p-7 text-sm text-card-foreground shadow-floating sm:p-10">
                 <div class="space-y-2">
-                    <h1 class="text-xl font-semibold">{{ __('Allow :name to use the admin panel of :brand?', ['name' => $client->name, 'brand' => config('app.name')]) }}</h1>
+                    <h1 class="text-display text-3xl break-words">{{ __('Allow :name to use the admin panel of :brand?', ['name' => $client->name, 'brand' => config('app.name')]) }}</h1>
                     <p class="text-muted-foreground">{{ __('You are signed in as :email.', ['email' => $user->email]) }}</p>
                 </div>
 
@@ -24,7 +31,7 @@
                     <li>{{ __('You can disconnect it at any time under Admin, Claude.') }}</li>
                 </ul>
 
-                <p class="rounded-md bg-muted p-3">
+                <p class="rounded-2xl bg-muted p-4">
                     {{ __('Afterwards you go to:') }}
                     <strong class="break-all">{{ parse_url($request->query('redirect_uri', $client->redirect_uris[0] ?? ''), PHP_URL_HOST) }}</strong>.
                     {{ __('Only allow this if you started it yourself just now.') }}
@@ -35,12 +42,12 @@
                         @csrf
                         @method('DELETE')
                         <input type="hidden" name="auth_token" value="{{ $authToken }}">
-                        <button type="submit" class="h-10 w-full rounded-md border bg-background px-4 font-medium hover:bg-accent">{{ __('Cancel') }}</button>
+                        <button type="submit" class="h-10 w-full rounded-full border border-input bg-card px-5 font-medium outline-none transition-[color,background-color,scale] duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97] hover:bg-accent">{{ __('Cancel') }}</button>
                     </form>
                     <form method="POST" action="{{ route('passport.authorizations.approve') }}" class="flex-1">
                         @csrf
                         <input type="hidden" name="auth_token" value="{{ $authToken }}">
-                        <button type="submit" class="h-10 w-full rounded-md bg-primary px-4 font-medium text-primary-foreground hover:bg-primary/90">{{ __('Allow') }}</button>
+                        <button type="submit" class="h-10 w-full rounded-full bg-primary px-5 font-medium text-primary-foreground outline-none transition-[color,background-color,scale] duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97] hover:bg-primary/85">{{ __('Allow') }}</button>
                     </form>
                 </div>
             </div>

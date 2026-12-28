@@ -2,6 +2,7 @@
 
 namespace App\Modules\Leads\Providers;
 
+use App\Models\User;
 use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Automation\Contracts\AutomationRegistry;
@@ -38,6 +39,7 @@ use App\Modules\Leads\Models\LeadSubmission;
 use App\Modules\Leads\Models\ServiceArea;
 use App\Modules\Leads\Queries\AttributionForDeal;
 use App\Modules\Leads\Queries\DealAttributionList;
+use App\Modules\Leads\Queries\NewLeads;
 use App\Modules\Leads\Queries\SubmissionList;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
@@ -46,6 +48,7 @@ use App\Modules\Pipelines\Contracts\DealPanelRegistry;
 use App\Modules\Pipelines\Data\DealPanel;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Pipelines\Queries\DealList;
+use App\Modules\Platform\Contracts\DashboardRegistry;
 use App\Modules\Platform\Contracts\ImporterRegistry;
 use App\Modules\Platform\Contracts\ListRegistry;
 use App\Modules\Platform\Contracts\ModuleRegistry;
@@ -53,6 +56,7 @@ use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PackSectionRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
 use App\Modules\Platform\Contracts\SettingsSectionRegistry;
+use App\Modules\Platform\Data\DashboardSection;
 use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Data\SettingsSection;
@@ -116,6 +120,18 @@ class LeadsServiceProvider extends ServiceProvider
         // Pipelines does not know Leads, so Leads adds the relation its list
         // columns and filters read.
         Deal::resolveRelationUsing(DealAttributionList::RELATION, fn (Deal $deal): HasOne => $deal->hasOne(LeadAttribution::class, 'deal_id'));
+
+        $this->callAfterResolving(DashboardRegistry::class, function (DashboardRegistry $dashboard): void {
+            $dashboard->register(new DashboardSection(
+                key: 'leads.new',
+                label: __('New leads'),
+                module: LeadsModule::key(),
+                component: 'leads/new-leads',
+                props: fn (User $user): array => app(NewLeads::class)->handle($user),
+                order: 1,
+                permission: Deal::VIEW_PERMISSION,
+            ));
+        });
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
             $permissions->register(...$this->permissions());

@@ -47,7 +47,7 @@ export function CalendarCell({
                             return (
                                 <li
                                     key={`${entry.kind}-${index}`}
-                                    className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground"
+                                    className="rounded-xl bg-muted px-2.5 py-1.5 text-xs text-muted-foreground"
                                 >
                                     {entry.kind === 'busy' ? 'Busy' : 'Away'}
                                     {entry.window
@@ -69,9 +69,9 @@ export function CalendarCell({
                                 <Link
                                     href={show(entry.id)}
                                     className={cn(
-                                        'block rounded-md border border-l-4 bg-card px-2 py-1 text-xs hover:bg-accent',
+                                        'block rounded-xl border-l-4 border-l-input bg-well px-2.5 py-1.5 text-xs transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
                                         entry.status !== 'scheduled' &&
-                                            'opacity-70',
+                                            'border-l-border text-muted-foreground',
                                     )}
                                     style={
                                         technician.colour

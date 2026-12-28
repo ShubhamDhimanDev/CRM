@@ -50,7 +50,7 @@ export default function InvoicesIndex({
     return (
         <>
             <Head title="Invoices" />
-            <div className="w-full space-y-6 px-4 py-6">
+            <div className="w-full space-y-6 px-4 py-5 md:px-6">
                 <Heading
                     title="Invoices"
                     description="The invoices you can see. You write a new one on the page of its deal."

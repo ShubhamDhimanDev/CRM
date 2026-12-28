@@ -50,7 +50,7 @@ export function ChannelRuleRow({
     }
 
     return (
-        <li className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
+        <li className="flex flex-wrap items-center gap-2 panel p-3">
             <div className="min-w-0 flex-1 basis-60">
                 <p className="flex flex-wrap items-center gap-2 font-medium break-words">
                     {position + 1}. {rule.name}

@@ -105,7 +105,7 @@ export function PipelineCard({
     const focusAddStage = () => addStageButton.current?.focus();
 
     return (
-        <li className="space-y-4 rounded-xl border p-4">
+        <li className="space-y-4 panel p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                     <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold break-words">
@@ -167,7 +167,7 @@ export function PipelineCard({
                         {archivedStages.map((stage) => (
                             <li
                                 key={stage.id}
-                                className="flex items-center justify-between gap-2 rounded-lg border border-dashed p-3 text-sm"
+                                className="flex items-center justify-between gap-2 panel-empty p-3 text-sm"
                             >
                                 <span className="min-w-0 break-words text-muted-foreground">
                                     {stage.name}

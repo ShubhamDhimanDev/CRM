@@ -56,7 +56,7 @@ export function BrandImageUpload({
             <div className="flex flex-wrap items-start gap-4">
                 <div
                     className={cn(
-                        'flex h-20 shrink-0 items-center justify-center rounded-md border p-2',
+                        'flex h-20 shrink-0 items-center justify-center panel p-2',
                         square ? 'w-20' : 'w-48',
                         previewTheme === 'light'
                             ? 'border-neutral-200 bg-white'

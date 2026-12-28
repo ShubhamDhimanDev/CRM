@@ -13,14 +13,14 @@ type Props = {
 export function DocumentLineSummary({ lines, currency, taxLabel }: Props) {
     if (lines.length === 0) {
         return (
-            <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+            <p className="panel-empty p-6 text-center text-sm text-muted-foreground">
                 There are no lines yet.
             </p>
         );
     }
 
     return (
-        <ol className="divide-y rounded-md border">
+        <ol className="divide-y panel">
             {lines.map((line) => (
                 <li
                     key={line.id}

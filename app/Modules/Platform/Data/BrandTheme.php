@@ -25,9 +25,9 @@ final readonly class BrandTheme
     /**
      * The page backgrounds of the starter theme (`--background` in `app.css`).
      */
-    public const string LIGHT_BACKGROUND = '#FFFFFF';
+    public const string LIGHT_BACKGROUND = '#F5F5F7';
 
-    public const string DARK_BACKGROUND = '#0A0A0A';
+    public const string DARK_BACKGROUND = '#161618';
 
     /**
      * WCAG 2 AA minimum contrast for normal text.
@@ -102,8 +102,8 @@ final readonly class BrandTheme
     /**
      * Colours that are hard to read as text on the page background, for the
      * admin warning. The dark-mode primary is checked only when the dark
-     * theme uses a brand colour, and the accent only on the light background
-     * (one colour cannot reach 4.5:1 on both backgrounds).
+     * theme uses a brand colour. The accent is not checked: it is only ever a
+     * fill with the foreground picked for it on top, never text.
      *
      * Ratios are cut (not rounded) to two decimals, as the admin form shows
      * them, so a failing ratio never reads as 4.5.
@@ -115,7 +115,6 @@ final readonly class BrandTheme
         $colours = $this->colours();
         $checks = [
             ['key' => 'primary_colour', 'theme' => 'light', 'colour' => $colours['primary'], 'background' => self::LIGHT_BACKGROUND],
-            ['key' => 'accent_colour', 'theme' => 'light', 'colour' => $colours['accent'], 'background' => self::LIGHT_BACKGROUND],
         ];
 
         if ($this->variables()['dark'] !== []) {

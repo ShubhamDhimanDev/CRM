@@ -47,8 +47,8 @@ export default function ContactsIndex({
     return (
         <>
             <Head title="Contacts" />
-            <div className="w-full space-y-6 px-4 py-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="w-full space-y-6 px-4 py-5 md:px-6">
+                <div className="page-header">
                     <Heading
                         title="Contacts"
                         description="The people and businesses you work with."

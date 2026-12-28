@@ -13,20 +13,20 @@ export default function AuthSimpleLayout({
     const { name } = useBrand();
 
     return (
-        <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
-            <div className="w-full max-w-sm">
+        <div className="flex min-h-svh flex-col items-center justify-center gap-6 p-4 md:p-10">
+            <div className="w-full max-w-md animate-rise-in rounded-3xl bg-card p-7 text-card-foreground shadow-floating sm:p-10">
                 <div className="flex flex-col gap-8">
                     <div className="flex flex-col items-center gap-4">
                         <Link
                             href={home()}
                             className="flex flex-col items-center gap-2 font-medium"
                         >
-                            <div className="mb-1 flex h-9 items-center justify-center">
+                            <div className="mb-3 flex h-12 items-center justify-center">
                                 <BrandLogo
-                                    className="h-9 w-auto max-w-48"
+                                    className="h-12 w-auto max-w-56"
                                     fallback={
                                         <AppLogoIcon
-                                            className="size-9"
+                                            className="size-12"
                                             label={name}
                                         />
                                     }
@@ -35,7 +35,7 @@ export default function AuthSimpleLayout({
                         </Link>
 
                         <div className="space-y-2 text-center">
-                            <h1 className="text-xl font-medium">{title}</h1>
+                            <h1 className="text-display text-3xl">{title}</h1>
                             <p className="text-center text-sm text-muted-foreground">
                                 {description}
                             </p>

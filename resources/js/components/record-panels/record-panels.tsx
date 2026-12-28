@@ -44,9 +44,9 @@ export function RecordPanels({ panels }: { panels: RecordPanel[] }) {
             <section
                 key={panel.key}
                 aria-labelledby={`panel-${panel.key}`}
-                className="space-y-3"
+                className="space-y-4 panel p-5 md:p-6"
             >
-                <h2 id={`panel-${panel.key}`} className="text-base font-medium">
+                <h2 id={`panel-${panel.key}`} className="text-xl font-medium">
                     {headingOf(panel)}
                 </h2>
                 <Component {...panel.props} />

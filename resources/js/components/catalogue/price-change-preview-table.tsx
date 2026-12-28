@@ -32,7 +32,7 @@ export function PriceChangePreviewTable({
                 <h3
                     ref={heading}
                     tabIndex={-1}
-                    className="text-base font-medium outline-none"
+                    className="text-xl font-medium outline-none"
                 >
                     {title}
                 </h3>
@@ -49,10 +49,10 @@ export function PriceChangePreviewTable({
                 role="region"
                 aria-label="Old and new prices"
                 tabIndex={0}
-                className="max-h-72 overflow-auto rounded-md border focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="max-h-72 overflow-auto panel focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             >
                 <table className="w-full">
-                    <thead className="sticky top-0 bg-background">
+                    <thead className="sticky top-0 bg-well">
                         <tr className="border-b text-left">
                             <th scope="col" className="p-2 font-medium">
                                 Item

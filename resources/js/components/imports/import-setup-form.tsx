@@ -76,10 +76,7 @@ export function ImportSetupForm({
                     className="min-w-0 space-y-3"
                 >
                     <div className="space-y-1">
-                        <h2
-                            id="import-columns"
-                            className="text-base font-medium"
-                        >
+                        <h2 id="import-columns" className="text-xl font-medium">
                             Match the columns
                         </h2>
                         <p className="text-sm text-muted-foreground">
@@ -115,7 +112,7 @@ export function ImportSetupForm({
                     aria-labelledby="import-options"
                     className="min-w-0 space-y-3"
                 >
-                    <h2 id="import-options" className="text-base font-medium">
+                    <h2 id="import-options" className="text-xl font-medium">
                         Options
                     </h2>
                     <ImportOptions
@@ -135,7 +132,7 @@ export function ImportSetupForm({
                     aria-labelledby="import-preview"
                     className="min-w-0 space-y-3"
                 >
-                    <h2 id="import-preview" className="text-base font-medium">
+                    <h2 id="import-preview" className="text-xl font-medium">
                         {preview.rows.length < run.counts.total
                             ? `First ${preview.rows.length} of ${run.counts.total.toLocaleString()} rows`
                             : `All ${run.counts.total.toLocaleString()} rows`}

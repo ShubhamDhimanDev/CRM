@@ -22,7 +22,7 @@ export default function ImportShow({ run, setup }: ImportShowPageProps) {
     return (
         <>
             <Head title={title} />
-            <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6">
+            <div className="w-full max-w-5xl space-y-6 px-4 py-5 md:px-6">
                 <Heading title={title} description={run.fileName} />
                 {setup ? (
                     <ImportSetupForm run={run} setup={setup} />

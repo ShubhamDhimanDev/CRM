@@ -108,11 +108,14 @@ export function CustomFieldValues({
     values: CustomFieldFormValues;
 }) {
     return groupCustomFields(fields).map((group) => (
-        <section key={group.label ?? ''} className="space-y-3">
+        <section
+            key={group.label ?? ''}
+            className="@container space-y-4 panel p-5 md:p-6"
+        >
             {group.label && (
-                <h3 className="text-base font-medium">{group.label}</h3>
+                <h3 className="text-xl font-medium">{group.label}</h3>
             )}
-            <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <dl className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
                 {group.fields.map((field) => (
                     <div key={field.key} className="min-w-0 text-sm">
                         <dt className="text-muted-foreground">{field.label}</dt>

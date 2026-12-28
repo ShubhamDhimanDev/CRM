@@ -33,7 +33,7 @@ export default function Users({
     return (
         <>
             <Head title="Users" />
-            <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="page-header">
                 <Heading
                     variant="small"
                     title="Users"
@@ -101,7 +101,7 @@ export default function Users({
                         ))}
                     </ul>
                 ) : (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                    <p className="panel-empty p-6 text-center text-sm text-muted-foreground">
                         {isFiltered
                             ? 'Nobody matches this search.'
                             : 'There are no users yet.'}

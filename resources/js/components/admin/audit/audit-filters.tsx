@@ -83,7 +83,7 @@ export function AuditFilters({ filters, options, timezone }: Props) {
         <form
             role="search"
             aria-label="Filter the audit log"
-            className="grid gap-4 rounded-lg border p-4"
+            className="grid gap-4 panel p-4"
             onSubmit={(event) => {
                 event.preventDefault();
                 router.visit(index({ query: auditQuery(draft) }), {

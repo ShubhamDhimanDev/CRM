@@ -211,7 +211,7 @@ export function TagInput({ id, value, onChange, error }: Props) {
                     role="listbox"
                     aria-label="Tag suggestions"
                     hidden={!isListShown}
-                    className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-md"
+                    className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-2xl border bg-popover p-1.5 text-sm text-popover-foreground shadow-floating"
                 >
                     {choices.map((choice, index) => (
                         <li

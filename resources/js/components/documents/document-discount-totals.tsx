@@ -23,10 +23,10 @@ export function DocumentDiscountTotals({
     return (
         <section
             aria-labelledby="document-totals"
-            className="grid gap-6 sm:grid-cols-2"
+            className="grid gap-6 panel p-5 sm:grid-cols-2 md:p-6"
         >
             <div className="space-y-4">
-                <h2 id="document-totals" className="text-base font-medium">
+                <h2 id="document-totals" className="text-xl font-medium">
                     Discount and totals
                 </h2>
                 <div className="grid grid-cols-2 items-start gap-4">

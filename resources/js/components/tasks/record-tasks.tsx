@@ -25,7 +25,7 @@ export function RecordTasks({ record }: { record: PickedRecord }) {
 
     return (
         <section aria-labelledby="record-tasks" className="space-y-3">
-            <h2 id="record-tasks" className="text-base font-medium">
+            <h2 id="record-tasks" className="text-xl font-medium">
                 Open tasks
             </h2>
 
@@ -64,7 +64,7 @@ export function RecordTasks({ record }: { record: PickedRecord }) {
                     className="rounded-lg outline-none"
                 >
                     {data.tasks.length > 0 ? (
-                        <ul className="divide-y rounded-lg border">
+                        <ul className="divide-y panel">
                             {data.tasks.map((task) => (
                                 <TaskItem
                                     key={task.id}

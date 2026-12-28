@@ -61,7 +61,7 @@ export default function BusinessHoursSettings({
                     In the timezone of the business. Jobs that are booked
                     already keep their time.
                 </p>
-                <ul className="divide-y rounded-lg border">
+                <ul className="divide-y panel">
                     {form.data.days.map((day, index) => {
                         const name = WEEKDAYS[day.weekday - 1];
                         const id = `day-${day.weekday}`;

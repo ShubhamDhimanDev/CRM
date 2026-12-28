@@ -111,7 +111,7 @@ export function UserRow({
     });
 
     return (
-        <li className="flex items-start justify-between gap-3 rounded-lg border p-4">
+        <li className="flex items-start justify-between gap-3 panel p-4">
             <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                     <h4 className="font-medium break-words">{user.name}</h4>

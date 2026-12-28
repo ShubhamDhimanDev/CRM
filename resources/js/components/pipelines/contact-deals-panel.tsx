@@ -43,10 +43,7 @@ export function ContactDealsPanel({
 
     return (
         <div className="space-y-2">
-            <ul
-                className="divide-y rounded-md border"
-                aria-label={labels.plural}
-            >
+            <ul className="divide-y panel" aria-label={labels.plural}>
                 {deals.map((deal) => (
                     <li
                         key={deal.id}

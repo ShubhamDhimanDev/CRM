@@ -103,7 +103,7 @@ export function CustomFieldInput({ id, field, value, error, onChange }: Props) {
                     max={limits.maxSelections}
                     error={error}
                     describedBy={describedBy(id)}
-                    className="rounded-md border p-2"
+                    className="panel p-2"
                 />
                 {(field.helpText || limits.maxSelections !== null) && (
                     <p

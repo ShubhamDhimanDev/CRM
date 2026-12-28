@@ -20,10 +20,9 @@ export default function MyJobs({ today, jobs, late }: MyJobsPageProps) {
     return (
         <>
             <Head title="My jobs" />
-            <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-6">
+            <div className="w-full max-w-[110rem] space-y-8 px-4 py-5 md:px-6">
                 <div ref={heading} tabIndex={-1} className="outline-none">
                     <Heading
-                        variant="small"
                         title="My jobs"
                         description="Today and the next 7 days."
                     />
@@ -88,15 +87,12 @@ function JobSection({
 }) {
     return (
         <section aria-labelledby={id} className="space-y-3">
-            <h2 id={id} className="text-base font-medium">
+            <h2 id={id} className="text-xl font-medium">
                 {title}
             </h2>
-            <ol className="space-y-3">
+            <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {jobs.map((job) => (
-                    <li
-                        key={job.id}
-                        className="space-y-2 rounded-lg border p-4 text-sm"
-                    >
+                    <li key={job.id} className="space-y-2 panel p-5 text-sm">
                         <p className="font-medium">
                             {withDay && `${job.day}, `}
                             {job.window}

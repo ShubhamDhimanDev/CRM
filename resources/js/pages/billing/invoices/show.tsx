@@ -26,7 +26,12 @@ import {
 import { EmailState } from '@/components/documents/email-state';
 import Heading from '@/components/heading';
 import { Money } from '@/components/money';
-import { Detail, Section } from '@/components/record-details';
+import {
+    Detail,
+    RecordColumn,
+    RecordColumns,
+    Section,
+} from '@/components/record-details';
 import { RecordPanels } from '@/components/record-panels/record-panels';
 import { TimelineItem } from '@/components/timeline/timeline-item';
 import { Button } from '@/components/ui/button';
@@ -94,12 +99,11 @@ function InvoicePage({
     return (
         <>
             <Head title={title} />
-            <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6">
+            <div className="w-full max-w-[110rem] space-y-6 px-4 py-5 md:px-6">
                 <div className="space-y-4">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="page-header">
                         <div className="min-w-0 space-y-2">
                             <Heading
-                                variant="small"
                                 title={title}
                                 description={`For ${invoice.contact.displayName}`}
                             />
@@ -174,68 +178,78 @@ function InvoicePage({
                     <InvoiceNotice invoice={invoice} />
                 </div>
 
-                <InvoiceFacts invoice={invoice} />
+                <RecordColumns isLeadingNarrow>
+                    <RecordColumn>
+                        <InvoiceFacts invoice={invoice} />
+                    </RecordColumn>
+                    <RecordColumn>
+                        <Section id="invoice-lines" title="Lines">
+                            <p className="text-sm text-muted-foreground">
+                                {invoice.pricesIncludeTax
+                                    ? `Prices include ${taxLabel}.`
+                                    : `Prices are without ${taxLabel}.`}
+                            </p>
+                            <DocumentLineSummary
+                                lines={invoice.lines}
+                                currency={invoice.currency}
+                                taxLabel={taxLabel}
+                            />
+                            <div className="sm:ml-auto sm:max-w-sm">
+                                <DocumentTotals
+                                    totals={invoice.totals}
+                                    currency={invoice.currency}
+                                    taxLabel={taxLabel}
+                                >
+                                    {invoice.number !== null && (
+                                        <>
+                                            <TotalRow label="Paid">
+                                                <Money
+                                                    amount={invoice.amountPaid}
+                                                    currency={invoice.currency}
+                                                />
+                                            </TotalRow>
+                                            <TotalRow
+                                                label="Balance due"
+                                                isStrong
+                                            >
+                                                <Money
+                                                    amount={invoice.balanceDue}
+                                                    currency={invoice.currency}
+                                                />
+                                            </TotalRow>
+                                        </>
+                                    )}
+                                </DocumentTotals>
+                            </div>
+                        </Section>
 
-                <Section id="invoice-lines" title="Lines">
-                    <p className="text-sm text-muted-foreground">
-                        {invoice.pricesIncludeTax
-                            ? `Prices include ${taxLabel}.`
-                            : `Prices are without ${taxLabel}.`}
-                    </p>
-                    <DocumentLineSummary
-                        lines={invoice.lines}
-                        currency={invoice.currency}
-                        taxLabel={taxLabel}
-                    />
-                    <div className="sm:ml-auto sm:max-w-sm">
-                        <DocumentTotals
-                            totals={invoice.totals}
-                            currency={invoice.currency}
-                            taxLabel={taxLabel}
-                        >
-                            {invoice.number !== null && (
-                                <>
-                                    <TotalRow label="Paid">
-                                        <Money
-                                            amount={invoice.amountPaid}
-                                            currency={invoice.currency}
+                        {invoice.notes && (
+                            <Section id="invoice-notes" title="Notes">
+                                <p className="text-sm break-words whitespace-pre-line">
+                                    {invoice.notes}
+                                </p>
+                            </Section>
+                        )}
+
+                        <RecordPanels panels={panels} />
+
+                        {history.length > 0 && (
+                            <Section id="invoice-history" title="History">
+                                <ol className="space-y-4">
+                                    {history.map((entry) => (
+                                        <TimelineItem
+                                            key={entry.id}
+                                            entry={entry}
+                                            onDeleted={() =>
+                                                actions.current?.focus()
+                                            }
                                         />
-                                    </TotalRow>
-                                    <TotalRow label="Balance due" isStrong>
-                                        <Money
-                                            amount={invoice.balanceDue}
-                                            currency={invoice.currency}
-                                        />
-                                    </TotalRow>
-                                </>
-                            )}
-                        </DocumentTotals>
-                    </div>
-                </Section>
-
-                {invoice.notes && (
-                    <Section id="invoice-notes" title="Notes">
-                        <p className="text-sm break-words whitespace-pre-line">
-                            {invoice.notes}
-                        </p>
-                    </Section>
-                )}
-
-                <RecordPanels panels={panels} />
-
-                {history.length > 0 && (
-                    <Section id="invoice-history" title="History">
-                        <ol className="space-y-4">
-                            {history.map((entry) => (
-                                <TimelineItem
-                                    key={entry.id}
-                                    entry={entry}
-                                    onDeleted={() => actions.current?.focus()}
-                                />
-                            ))}
-                        </ol>
-                    </Section>
-                )}
+                                    ))}
+                                </ol>
+                            </Section>
+                        )}
+                    </RecordColumn>
+                </RecordColumns>
             </div>
 
             {Dialog && (
@@ -253,7 +267,7 @@ function InvoicePage({
 function InvoiceNotice({ invoice }: { invoice: InvoiceDetails }) {
     if (invoice.needsReview) {
         return (
-            <p className="rounded-md border p-3 text-sm">
+            <p className="panel p-3 text-sm">
                 <span className="font-medium">
                     The CRM made this draft and could not be sure that it is
                     right.
@@ -265,7 +279,7 @@ function InvoiceNotice({ invoice }: { invoice: InvoiceDetails }) {
 
     if (Number(invoice.balanceDue) < 0) {
         return (
-            <p className="rounded-md border border-destructive/50 p-3 text-sm">
+            <p className="panel border border-destructive/50 p-3 text-sm">
                 <span className="font-medium">
                     More was paid than is due:{' '}
                     <Money
@@ -289,7 +303,7 @@ function InvoiceFacts({ invoice }: { invoice: InvoiceDetails }) {
 
     return (
         <Section id="invoice-details" title="Details">
-            <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <dl className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
                 <Detail label="Deal">
                     {deal.canView ? (
                         <Link href={showDeal(deal.id)} className={linkClasses}>

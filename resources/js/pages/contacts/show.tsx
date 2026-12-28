@@ -14,7 +14,12 @@ import { ContactFormDialog } from '@/components/contacts/contact-form-dialog';
 import { CustomFieldValues } from '@/components/custom-fields/custom-field-values';
 import { ListCell } from '@/components/data-table/list-cell';
 import Heading from '@/components/heading';
-import { Detail } from '@/components/record-details';
+import {
+    Detail,
+    RecordColumn,
+    RecordColumns,
+    Section,
+} from '@/components/record-details';
 import { RecordPanels } from '@/components/record-panels/record-panels';
 import { RecordTasks } from '@/components/tasks/record-tasks';
 import { RecordTimeline } from '@/components/timeline/record-timeline';
@@ -47,8 +52,8 @@ export default function ContactShow({
     return (
         <>
             <Head title={contact.displayName} />
-            <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="w-full max-w-[110rem] space-y-6 px-4 py-5 md:px-6">
+                <div className="page-header">
                     <Heading
                         title={contact.displayName}
                         description={
@@ -101,116 +106,121 @@ export default function ContactShow({
                     />
                 )}
 
-                <section
-                    aria-labelledby="contact-details"
-                    className="space-y-3"
-                >
-                    <h2 id="contact-details" className="text-base font-medium">
-                        Details
-                    </h2>
-                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                        <Detail label="Email">
-                            {contact.email ? (
-                                <a
-                                    href={`mailto:${contact.email}`}
-                                    className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
-                                >
-                                    <Mail
-                                        aria-hidden="true"
-                                        className="size-4"
+                <RecordColumns>
+                    <RecordColumn>
+                        <Section id="contact-details" title="Details">
+                            <dl className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
+                                <Detail label="Email">
+                                    {contact.email ? (
+                                        <a
+                                            href={`mailto:${contact.email}`}
+                                            className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                                        >
+                                            <Mail
+                                                aria-hidden="true"
+                                                className="size-4"
+                                            />
+                                            {contact.email}
+                                        </a>
+                                    ) : (
+                                        <ListCell type="text" value={null} />
+                                    )}
+                                </Detail>
+                                <Detail label="Phone">
+                                    {contact.phone ? (
+                                        <a
+                                            href={`tel:${contact.phoneE164 ?? contact.phone}`}
+                                            className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                                        >
+                                            <Phone
+                                                aria-hidden="true"
+                                                className="size-4"
+                                            />
+                                            {contact.phone}
+                                        </a>
+                                    ) : (
+                                        <ListCell type="text" value={null} />
+                                    )}
+                                </Detail>
+                                <Detail label="Address">
+                                    {address.length > 0 ? (
+                                        <address className="not-italic">
+                                            {address.map((line) => (
+                                                <span
+                                                    key={line}
+                                                    className="block"
+                                                >
+                                                    {line}
+                                                </span>
+                                            ))}
+                                        </address>
+                                    ) : (
+                                        <ListCell type="text" value={null} />
+                                    )}
+                                </Detail>
+                                <Detail label="Team">
+                                    <ListCell
+                                        type="text"
+                                        value={contact.team?.name ?? null}
                                     />
-                                    {contact.email}
-                                </a>
-                            ) : (
-                                <ListCell type="text" value={null} />
-                            )}
-                        </Detail>
-                        <Detail label="Phone">
-                            {contact.phone ? (
-                                <a
-                                    href={`tel:${contact.phoneE164 ?? contact.phone}`}
-                                    className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
-                                >
-                                    <Phone
-                                        aria-hidden="true"
-                                        className="size-4"
+                                </Detail>
+                                <Detail label="Added">
+                                    <ListCell
+                                        type="date"
+                                        value={contact.createdAt}
                                     />
-                                    {contact.phone}
-                                </a>
-                            ) : (
-                                <ListCell type="text" value={null} />
-                            )}
-                        </Detail>
-                        <Detail label="Address">
-                            {address.length > 0 ? (
-                                <address className="not-italic">
-                                    {address.map((line) => (
-                                        <span key={line} className="block">
-                                            {line}
-                                        </span>
-                                    ))}
-                                </address>
-                            ) : (
-                                <ListCell type="text" value={null} />
-                            )}
-                        </Detail>
-                        <Detail label="Team">
-                            <ListCell
-                                type="text"
-                                value={contact.team?.name ?? null}
+                                </Detail>
+                                <Detail label="Tags">
+                                    <ListCell
+                                        type="multi"
+                                        value={contact.tags.map(
+                                            ({ name, colour }) => ({
+                                                label: name,
+                                                colour,
+                                            }),
+                                        )}
+                                    />
+                                </Detail>
+                            </dl>
+                        </Section>
+
+                        {customFieldLayout.length > 0 && (
+                            <CustomFieldValues
+                                fields={customFieldLayout}
+                                values={contact.customFields}
                             />
-                        </Detail>
-                        <Detail label="Added">
-                            <ListCell type="date" value={contact.createdAt} />
-                        </Detail>
-                        <Detail label="Tags">
-                            <ListCell
-                                type="multi"
-                                value={contact.tags.map(({ name, colour }) => ({
-                                    label: name,
-                                    colour,
-                                }))}
+                        )}
+
+                        <RecordPanels panels={panels} />
+                    </RecordColumn>
+                    {hasActivities && (
+                        <RecordColumn>
+                            <RecordTasks
+                                key={`tasks-${contact.id}`}
+                                record={{
+                                    type: 'contacts.contact',
+                                    id: contact.id,
+                                    title: contact.displayName,
+                                    detail: null,
+                                }}
                             />
-                        </Detail>
-                    </dl>
-                </section>
-
-                {customFieldLayout.length > 0 && (
-                    <CustomFieldValues
-                        fields={customFieldLayout}
-                        values={contact.customFields}
-                    />
-                )}
-
-                <RecordPanels panels={panels} />
-
-                {hasActivities && (
-                    <>
-                        <RecordTasks
-                            key={`tasks-${contact.id}`}
-                            record={{
-                                type: 'contacts.contact',
-                                id: contact.id,
-                                title: contact.displayName,
-                                detail: null,
-                            }}
-                        />
-                        <RecordEmails
-                            key={`emails-${contact.id}`}
-                            record={{
-                                type: 'contacts.contact',
-                                id: contact.id,
-                            }}
-                        />
-                        <RecordTimeline
-                            key={`timeline-${contact.id}`}
-                            record={{
-                                type: 'contacts.contact',
-                                id: contact.id,
-                            }}
-                        />
-                    </>
-                )}
+                            <RecordEmails
+                                key={`emails-${contact.id}`}
+                                record={{
+                                    type: 'contacts.contact',
+                                    id: contact.id,
+                                }}
+                            />
+                            <RecordTimeline
+                                key={`timeline-${contact.id}`}
+                                record={{
+                                    type: 'contacts.contact',
+                                    id: contact.id,
+                                }}
+                            />
+                        </RecordColumn>
+                    )}
+                </RecordColumns>
             </div>
 
             {dialog === 'edit' && (

@@ -2,7 +2,7 @@
 export function ErasureOutside({ contactId }: { contactId: number }) {
     return (
         <section aria-labelledby="erasure-outside" className="space-y-3">
-            <h2 id="erasure-outside" className="text-base font-medium">
+            <h2 id="erasure-outside" className="text-xl font-medium">
                 Still to do outside the CRM
             </h2>
             <ul className="list-disc space-y-1 pl-5 text-sm">

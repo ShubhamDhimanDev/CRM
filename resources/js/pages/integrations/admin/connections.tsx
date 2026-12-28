@@ -64,7 +64,7 @@ export default function Connections({
                         ))}
                     </ul>
                 ) : (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                    <p className="panel-empty p-6 text-center text-sm text-muted-foreground">
                         {providers.length > 0
                             ? 'Nothing is connected yet.'
                             : 'No services can be connected yet. They appear here when they are installed.'}
@@ -111,7 +111,7 @@ export default function Connections({
                             {available.map((provider) => (
                                 <li
                                     key={provider.key}
-                                    className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between"
+                                    className="flex flex-col gap-3 panel p-4 sm:flex-row sm:items-start sm:justify-between"
                                 >
                                     <div className="min-w-0 space-y-1">
                                         <h4 className="font-medium">

@@ -27,7 +27,12 @@ import { EditDealDialog } from '@/components/pipelines/deals/edit-deal-dialog';
 import { LostDealDialog } from '@/components/pipelines/deals/lost-deal-dialog';
 import { ReopenDealDialog } from '@/components/pipelines/deals/reopen-deal-dialog';
 import { WonDealDialog } from '@/components/pipelines/deals/won-deal-dialog';
-import { Detail, Section } from '@/components/record-details';
+import {
+    Detail,
+    RecordColumn,
+    RecordColumns,
+    Section,
+} from '@/components/record-details';
 import { RecordPanels } from '@/components/record-panels/record-panels';
 import { RecordTasks } from '@/components/tasks/record-tasks';
 import { RecordTimeline } from '@/components/timeline/record-timeline';
@@ -81,11 +86,10 @@ export default function DealShow({
     return (
         <>
             <Head title={deal.title} />
-            <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="w-full max-w-[110rem] space-y-6 px-4 py-5 md:px-6">
+                <div className="page-header">
                     <div className="min-w-0 space-y-2">
                         <Heading
-                            variant="small"
                             title={deal.title}
                             description={`${deal.pipeline.name}, for ${contact.displayName}`}
                         />
@@ -183,170 +187,198 @@ export default function DealShow({
                     </div>
                 </div>
 
-                <Section id="deal-details" title="Details">
-                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                        <Detail label="Stage">
-                            {deal.stage.name}
-                            <span className="text-muted-foreground">
-                                {' '}
-                                for {timeSince(deal.stageEnteredAt)}
-                            </span>
-                        </Detail>
-                        <Detail label="Value">
-                            <ListCell type="money" value={deal.value} />
-                        </Detail>
-                        <Detail label="Priority">
-                            {priorityLabels[deal.priority]}
-                        </Detail>
-                        <Detail label="Owner">
-                            <ListCell type="text" value={deal.owner?.name} />
-                        </Detail>
-                        <Detail label="Team">
-                            <ListCell type="text" value={deal.team?.name} />
-                        </Detail>
-                        <Detail label="Added">
-                            <ListCell type="date" value={deal.createdAt} />
-                        </Detail>
-                        <Detail label="First contacted">
-                            <ListCell
-                                type="date"
-                                value={deal.firstContactedAt}
-                            />
-                        </Detail>
-                        <Detail label="Last activity">
-                            <ListCell type="date" value={deal.lastActivityAt} />
-                        </Detail>
-                        {deal.status === 'won' && (
-                            <Detail label="Won">
-                                <ListCell type="date" value={deal.wonAt} />
-                            </Detail>
-                        )}
-                        {deal.status === 'lost' && (
-                            <>
-                                <Detail label="Lost">
-                                    <ListCell type="date" value={deal.lostAt} />
+                <RecordColumns>
+                    <RecordColumn>
+                        <Section id="deal-details" title="Details">
+                            <dl className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
+                                <Detail label="Stage">
+                                    {deal.stage.name}
+                                    <span className="text-muted-foreground">
+                                        {' '}
+                                        for {timeSince(deal.stageEnteredAt)}
+                                    </span>
                                 </Detail>
-                                <Detail label="Lost reason">
+                                <Detail label="Value">
+                                    <ListCell type="money" value={deal.value} />
+                                </Detail>
+                                <Detail label="Priority">
+                                    {priorityLabels[deal.priority]}
+                                </Detail>
+                                <Detail label="Owner">
                                     <ListCell
                                         type="text"
-                                        value={deal.lostReason}
+                                        value={deal.owner?.name}
                                     />
-                                    {deal.lostNote && (
-                                        <p className="whitespace-pre-line text-muted-foreground">
-                                            {deal.lostNote}
-                                        </p>
+                                </Detail>
+                                <Detail label="Team">
+                                    <ListCell
+                                        type="text"
+                                        value={deal.team?.name}
+                                    />
+                                </Detail>
+                                <Detail label="Added">
+                                    <ListCell
+                                        type="date"
+                                        value={deal.createdAt}
+                                    />
+                                </Detail>
+                                <Detail label="First contacted">
+                                    <ListCell
+                                        type="date"
+                                        value={deal.firstContactedAt}
+                                    />
+                                </Detail>
+                                <Detail label="Last activity">
+                                    <ListCell
+                                        type="date"
+                                        value={deal.lastActivityAt}
+                                    />
+                                </Detail>
+                                {deal.status === 'won' && (
+                                    <Detail label="Won">
+                                        <ListCell
+                                            type="date"
+                                            value={deal.wonAt}
+                                        />
+                                    </Detail>
+                                )}
+                                {deal.status === 'lost' && (
+                                    <>
+                                        <Detail label="Lost">
+                                            <ListCell
+                                                type="date"
+                                                value={deal.lostAt}
+                                            />
+                                        </Detail>
+                                        <Detail label="Lost reason">
+                                            <ListCell
+                                                type="text"
+                                                value={deal.lostReason}
+                                            />
+                                            {deal.lostNote && (
+                                                <p className="whitespace-pre-line text-muted-foreground">
+                                                    {deal.lostNote}
+                                                </p>
+                                            )}
+                                        </Detail>
+                                    </>
+                                )}
+                                <Detail label="Tags">
+                                    <ListCell
+                                        type="multi"
+                                        value={deal.tags.map(
+                                            ({ name, colour }) => ({
+                                                label: name,
+                                                colour,
+                                            }),
+                                        )}
+                                    />
+                                </Detail>
+                            </dl>
+                        </Section>
+
+                        <Section id="deal-contact-details" title="Contact">
+                            <dl className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
+                                <Detail label="Name">
+                                    {contact.canView ? (
+                                        <Link
+                                            href={showContact(contact.id)}
+                                            className="font-medium underline-offset-4 hover:underline"
+                                        >
+                                            {contact.displayName}
+                                        </Link>
+                                    ) : (
+                                        contact.displayName
                                     )}
                                 </Detail>
-                            </>
-                        )}
-                        <Detail label="Tags">
-                            <ListCell
-                                type="multi"
-                                value={deal.tags.map(({ name, colour }) => ({
-                                    label: name,
-                                    colour,
-                                }))}
+                                <Detail label="Email">
+                                    {contact.email ? (
+                                        <a
+                                            href={`mailto:${contact.email}`}
+                                            className="inline-flex max-w-full items-center gap-1 break-all underline-offset-4 hover:underline"
+                                        >
+                                            <Mail
+                                                aria-hidden="true"
+                                                className="size-4 shrink-0"
+                                            />
+                                            {contact.email}
+                                        </a>
+                                    ) : (
+                                        <ListCell type="text" value={null} />
+                                    )}
+                                </Detail>
+                                <Detail label="Phone">
+                                    {contact.phone ? (
+                                        <a
+                                            href={`tel:${contact.phone.replaceAll(/[^\d+]/g, '')}`}
+                                            className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                                        >
+                                            <Phone
+                                                aria-hidden="true"
+                                                className="size-4 shrink-0"
+                                            />
+                                            {contact.phone}
+                                        </a>
+                                    ) : (
+                                        <ListCell type="text" value={null} />
+                                    )}
+                                </Detail>
+                            </dl>
+                        </Section>
+
+                        {customFieldLayout.length > 0 && (
+                            <CustomFieldValues
+                                fields={customFieldLayout}
+                                values={deal.customFields}
                             />
-                        </Detail>
-                    </dl>
-                </Section>
+                        )}
 
-                <Section id="deal-contact-details" title="Contact">
-                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                        <Detail label="Name">
-                            {contact.canView ? (
-                                <Link
-                                    href={showContact(contact.id)}
-                                    className="font-medium underline-offset-4 hover:underline"
-                                >
-                                    {contact.displayName}
-                                </Link>
-                            ) : (
-                                contact.displayName
-                            )}
-                        </Detail>
-                        <Detail label="Email">
-                            {contact.email ? (
-                                <a
-                                    href={`mailto:${contact.email}`}
-                                    className="inline-flex max-w-full items-center gap-1 break-all underline-offset-4 hover:underline"
-                                >
-                                    <Mail
-                                        aria-hidden="true"
-                                        className="size-4 shrink-0"
-                                    />
-                                    {contact.email}
-                                </a>
-                            ) : (
-                                <ListCell type="text" value={null} />
-                            )}
-                        </Detail>
-                        <Detail label="Phone">
-                            {contact.phone ? (
-                                <a
-                                    href={`tel:${contact.phone.replaceAll(/[^\d+]/g, '')}`}
-                                    className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
-                                >
-                                    <Phone
-                                        aria-hidden="true"
-                                        className="size-4 shrink-0"
-                                    />
-                                    {contact.phone}
-                                </a>
-                            ) : (
-                                <ListCell type="text" value={null} />
-                            )}
-                        </Detail>
-                    </dl>
-                </Section>
+                        <RecordPanels panels={panels} />
+                    </RecordColumn>
+                    <RecordColumn>
+                        <RecordTasks
+                            // Closing the deal cancels its tasks.
+                            key={`${deal.id}-${deal.status}`}
+                            record={{
+                                type: 'pipelines.deal',
+                                id: deal.id,
+                                title: deal.title,
+                                detail: null,
+                            }}
+                        />
 
-                {customFieldLayout.length > 0 && (
-                    <CustomFieldValues
-                        fields={customFieldLayout}
-                        values={deal.customFields}
-                    />
-                )}
+                        <RecordEmails
+                            key={`emails-${deal.id}`}
+                            record={{ type: 'pipelines.deal', id: deal.id }}
+                        />
 
-                <RecordPanels panels={panels} />
+                        <Section id="deal-stage-history" title="Stage history">
+                            <ol className="space-y-2 text-sm">
+                                {stageHistory.map((change) => (
+                                    <li key={change.id}>
+                                        <span className="font-medium">
+                                            {change.from === null
+                                                ? `Started in ${change.to}`
+                                                : `${change.from} to ${change.to}`}
+                                        </span>{' '}
+                                        <span className="text-muted-foreground">
+                                            {change.by && `by ${change.by}, `}
+                                            <ListCell
+                                                type="date"
+                                                value={change.at}
+                                            />
+                                        </span>
+                                    </li>
+                                ))}
+                            </ol>
+                        </Section>
 
-                <RecordTasks
-                    // Closing the deal cancels its tasks.
-                    key={`${deal.id}-${deal.status}`}
-                    record={{
-                        type: 'pipelines.deal',
-                        id: deal.id,
-                        title: deal.title,
-                        detail: null,
-                    }}
-                />
-
-                <RecordEmails
-                    key={`emails-${deal.id}`}
-                    record={{ type: 'pipelines.deal', id: deal.id }}
-                />
-
-                <Section id="deal-stage-history" title="Stage history">
-                    <ol className="space-y-2 text-sm">
-                        {stageHistory.map((change) => (
-                            <li key={change.id}>
-                                <span className="font-medium">
-                                    {change.from === null
-                                        ? `Started in ${change.to}`
-                                        : `${change.from} to ${change.to}`}
-                                </span>{' '}
-                                <span className="text-muted-foreground">
-                                    {change.by && `by ${change.by}, `}
-                                    <ListCell type="date" value={change.at} />
-                                </span>
-                            </li>
-                        ))}
-                    </ol>
-                </Section>
-
-                <RecordTimeline
-                    key={`timeline-${deal.id}`}
-                    record={{ type: 'pipelines.deal', id: deal.id }}
-                />
+                        <RecordTimeline
+                            key={`timeline-${deal.id}`}
+                            record={{ type: 'pipelines.deal', id: deal.id }}
+                        />
+                    </RecordColumn>
+                </RecordColumns>
             </div>
 
             {dialog === 'won' && (

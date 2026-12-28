@@ -10,7 +10,7 @@ export function DataTableSkeleton({
     rows?: number;
 }) {
     return (
-        <div role="status" className="overflow-hidden rounded-lg border">
+        <div role="status" className="overflow-hidden panel">
             <span className="sr-only">Loading</span>
             {Array.from({ length: rows }, (_row, row) => (
                 <div

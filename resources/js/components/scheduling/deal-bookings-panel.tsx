@@ -36,10 +36,7 @@ export function DealBookingsPanel({
                     No jobs booked for this deal.
                 </p>
             ) : (
-                <ul
-                    className="divide-y rounded-md border"
-                    aria-label="Booked jobs"
-                >
+                <ul className="divide-y panel" aria-label="Booked jobs">
                     {bookings.map((booking) => (
                         <li
                             key={booking.id}

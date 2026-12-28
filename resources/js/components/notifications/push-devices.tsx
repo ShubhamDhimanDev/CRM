@@ -120,7 +120,7 @@ export function PushDevices({ pushKey, devices }: Props) {
             )}
 
             {support === 'supported' && !isOnHere && (
-                <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-4 panel p-4">
                     <p className="min-w-0 flex-1 basis-60 text-sm text-muted-foreground">
                         Get alerts on this device, even when the CRM is closed.
                         Signing out turns them off again.
@@ -138,7 +138,7 @@ export function PushDevices({ pushKey, devices }: Props) {
             )}
 
             {devices.length > 0 && (
-                <ul className="divide-y rounded-lg border">
+                <ul className="divide-y panel">
                     {devices.map((device) => (
                         <li
                             key={device.id}

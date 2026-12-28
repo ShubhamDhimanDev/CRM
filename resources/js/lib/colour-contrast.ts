@@ -8,8 +8,8 @@
 export const HEX_COLOUR = /^#[0-9A-Fa-f]{6}$/;
 
 /** The page backgrounds of the theme (`--background` in `app.css`). */
-export const LIGHT_BACKGROUND = '#FFFFFF';
-export const DARK_BACKGROUND = '#0A0A0A';
+export const LIGHT_BACKGROUND = '#F5F5F7';
+export const DARK_BACKGROUND = '#161618';
 
 /** WCAG 2 AA minimum contrast for normal text. */
 export const MIN_TEXT_CONTRAST = 4.5;

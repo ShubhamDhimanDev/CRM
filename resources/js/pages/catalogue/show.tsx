@@ -58,8 +58,8 @@ export default function CatalogueShow({
     return (
         <>
             <Head title={item.name} />
-            <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="w-full max-w-5xl space-y-8 px-4 py-5 md:px-6">
+                <div className="page-header">
                     <Heading
                         title={item.name}
                         description={item.sku ? `SKU: ${item.sku}` : 'No SKU'}

@@ -48,16 +48,15 @@ function InvoiceForm({ invoice, tax, can }: InvoiceEditPageProps) {
                 ref={builder.formElement}
                 onSubmit={builder.save}
                 autoComplete="off"
-                className="mx-auto w-full max-w-4xl space-y-8 px-4 pt-6"
+                className="w-full max-w-5xl space-y-6 px-4 pt-5 md:px-6"
             >
                 <Heading
-                    variant="small"
                     title="Invoice draft"
                     description={`For ${invoice.contact.displayName}, ${invoice.deal.title}`}
                 />
 
                 {invoice.needsReview && (
-                    <p className="rounded-md border p-3 text-sm">
+                    <p className="panel p-3 text-sm">
                         <span className="font-medium">
                             The CRM made this draft and could not be sure that
                             it is right.
@@ -82,14 +81,16 @@ function InvoiceForm({ invoice, tax, can }: InvoiceEditPageProps) {
                     taxLabel={tax.label}
                 />
 
-                <DocumentTextField
-                    id="invoice-notes"
-                    label="Notes"
-                    description="Optional; prints on the invoice."
-                    error={fieldError(errors, 'notes')}
-                    value={builder.values.texts.notes}
-                    onChange={(notes) => builder.changeTexts({ notes })}
-                />
+                <div className="panel p-5 md:p-6">
+                    <DocumentTextField
+                        id="invoice-notes"
+                        label="Notes"
+                        description="Optional; prints on the invoice."
+                        error={fieldError(errors, 'notes')}
+                        value={builder.values.texts.notes}
+                        onChange={(notes) => builder.changeTexts({ notes })}
+                    />
+                </div>
 
                 <DocumentSaveBar
                     builder={builder}

@@ -63,7 +63,7 @@ export function ImportProgress({ run }: { run: ImportRun }) {
     return (
         <section
             aria-labelledby="import-status"
-            className="max-w-xl space-y-5 rounded-lg border p-4 sm:p-6"
+            className="max-w-xl space-y-5 panel p-4 sm:p-6"
         >
             <div className="space-y-2">
                 <h2
@@ -71,7 +71,7 @@ export function ImportProgress({ run }: { run: ImportRun }) {
                     id="import-status"
                     tabIndex={-1}
                     aria-live="polite"
-                    className="text-base font-medium outline-none"
+                    className="text-xl font-medium outline-none"
                 >
                     {headline(run)}
                 </h2>

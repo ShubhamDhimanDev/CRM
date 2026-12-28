@@ -295,7 +295,7 @@ it('saves the brand colours and warns when a colour is hard to read', function (
         ->put(sectionUrl('brand'), ['primary_colour' => '#FFFF00', 'primary_colour_dark' => null, 'accent_colour' => '#2563EB'])
         ->assertSessionHasNoErrors()
         ->assertInertiaFlash('toast.type', 'warning')
-        ->assertInertiaFlash('toast.message', 'Brand settings saved, but some colours are hard to read as text: primary colour (1.07:1 on the light background).');
+        ->assertInertiaFlash('toast.message', 'Brand settings saved, but some colours are hard to read as text: primary colour (1.01:1 on the light background).');
 
     app(Settings::class)->forget();
 

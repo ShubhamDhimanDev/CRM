@@ -12,9 +12,11 @@ type Props = {
 /** One figure of the dashboard. */
 export function StatTile({ label, value, children, link }: Props) {
     return (
-        <div className="flex min-w-0 flex-col gap-1 rounded-xl border bg-card p-4 text-card-foreground">
+        <div className="@container flex min-w-0 flex-col gap-2 panel p-5">
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-2xl font-semibold break-words">{value}</dd>
+            <dd className="order-first text-display text-[clamp(1.5rem,14cqw,2.25rem)]">
+                {value}
+            </dd>
             {children && (
                 <dd className="text-sm text-muted-foreground">{children}</dd>
             )}
@@ -22,7 +24,7 @@ export function StatTile({ label, value, children, link }: Props) {
                 <dd className="mt-auto pt-2 text-sm">
                     <Link
                         href={link.href}
-                        className="underline underline-offset-4"
+                        className="font-medium underline decoration-input underline-offset-4 transition-colors hover:decoration-current"
                     >
                         {link.label}
                     </Link>

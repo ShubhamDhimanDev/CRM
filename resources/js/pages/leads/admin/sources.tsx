@@ -32,7 +32,7 @@ export default function LeadSourcesAdmin({
     return (
         <>
             <Head title="Lead sources" />
-            <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="page-header">
                 <Heading
                     variant="small"
                     title="Lead sources"

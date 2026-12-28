@@ -82,7 +82,7 @@ export function TeamNode({
 
     return (
         <li>
-            <div className="rounded-lg border px-4 py-2">
+            <div className="panel px-4 py-2">
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="font-medium break-words">

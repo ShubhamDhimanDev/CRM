@@ -73,6 +73,8 @@ type BrandColourFieldProps = {
     error?: string;
     /** Form field name; defaults to `id`. */
     name?: string;
+    /** Never text, only a background; then no contrast has to be reached. */
+    isFillOnly?: boolean;
 };
 
 /**
@@ -90,8 +92,9 @@ export function BrandColourField({
     description,
     error,
     name,
+    isFillOnly = false,
 }: BrandColourFieldProps) {
-    const ratio = textContrast(value, theme);
+    const ratio = isFillOnly ? null : textContrast(value, theme);
     const isLowContrast = ratio !== null && ratio < MIN_TEXT_CONTRAST;
     const describedBy = [
         description ? `${id}-description` : null,
@@ -135,21 +138,26 @@ export function BrandColourField({
                         className={cn(
                             'flex items-center gap-3 rounded-md border px-3 py-1.5 text-sm',
                             theme === 'light'
-                                ? 'border-neutral-200 bg-white'
-                                : 'border-neutral-800 bg-neutral-950',
+                                ? 'border-neutral-200 bg-[#F5F5F7]'
+                                : 'border-neutral-800 bg-[#161618]',
                         )}
                     >
-                        <span className="font-medium" style={{ color: value }}>
-                            Text
-                        </span>
+                        {!isFillOnly && (
+                            <span
+                                className="font-medium"
+                                style={{ color: value }}
+                            >
+                                Text
+                            </span>
+                        )}
                         <span
-                            className="rounded px-2 py-0.5 text-xs font-medium"
+                            className="rounded-full px-2.5 py-0.5 text-xs font-medium"
                             style={{
                                 backgroundColor: value,
                                 color: foregroundFor(value),
                             }}
                         >
-                            Button
+                            {isFillOnly ? 'Highlight' : 'Button'}
                         </span>
                     </div>
                 )}
@@ -266,7 +274,8 @@ export function BrandColourFields({
             <BrandColourField
                 id="accent_colour"
                 label="Accent colour"
-                description="Highlights such as badges and charts."
+                description="A background for highlights, such as the first task of the day. Text on it is black or white, whichever is easier to read."
+                isFillOnly
                 theme="light"
                 value={values.accent_colour}
                 onChange={(value) => onChange('accent_colour', value)}

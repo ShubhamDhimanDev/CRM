@@ -66,7 +66,7 @@ export function NamedKeyList<TRow extends Row>({
 
     return (
         <div className="space-y-3">
-            <ul className="divide-y rounded-lg border">
+            <ul className="divide-y panel">
                 {rows.map((row, index) => {
                     const id = inputId(row);
                     const path = `${field}.${index}`;

@@ -83,7 +83,7 @@ export function DocumentTotals({
             </dl>
 
             {margin && (
-                <div className="space-y-2 rounded-md bg-muted/50 p-3">
+                <div className="space-y-2 rounded-xl bg-well p-4">
                     <p className="font-medium">
                         Only for staff who may see cost prices
                     </p>

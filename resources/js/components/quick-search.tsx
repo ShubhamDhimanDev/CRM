@@ -19,7 +19,14 @@ import { cn } from '@/lib/utils';
  * The search in the top bar: finds contacts, deals and other records as the
  * user types, and opens the chosen one. Ctrl or Cmd and K opens it anywhere.
  */
-export function QuickSearch({ className }: { className?: string }) {
+export function QuickSearch({
+    className,
+    isCompact = false,
+}: {
+    className?: string;
+    /** Only the icon, where the bar needs the room. */
+    isCompact?: boolean;
+}) {
     const [isOpen, setIsOpen] = useState(false);
 
     useEffect(() => {
@@ -46,18 +53,29 @@ export function QuickSearch({ className }: { className?: string }) {
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
                 <Button
-                    variant="outline"
+                    variant="ghost"
                     className={cn(
-                        'size-9 px-0 text-muted-foreground sm:w-52 sm:justify-start sm:px-3',
+                        'size-9 bg-topbar-chip px-0 text-topbar-foreground hover:bg-topbar-chip/70 hover:text-topbar-foreground md:size-11',
+                        !isCompact && 'lg:w-56 lg:justify-start lg:px-4',
                         className,
                     )}
                     aria-keyshortcuts="Control+K Meta+K"
                 >
                     <Search aria-hidden="true" />
-                    <span className="sr-only sm:not-sr-only">Search</span>
+                    <span
+                        className={cn(
+                            'sr-only',
+                            !isCompact && 'lg:not-sr-only',
+                        )}
+                    >
+                        Search
+                    </span>
                     <kbd
                         aria-hidden="true"
-                        className="ml-auto hidden rounded border bg-muted px-1.5 font-sans text-xs sm:inline"
+                        className={cn(
+                            'ml-auto hidden rounded-full bg-topbar px-2 py-0.5 font-sans text-xs text-topbar-muted',
+                            !isCompact && 'lg:inline',
+                        )}
                     >
                         Ctrl K
                     </kbd>
@@ -136,7 +154,7 @@ function SearchPanel({ onOpenResult }: { onOpenResult: () => void }) {
                 <input
                     type="text"
                     role="combobox"
-                    className="h-12 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
+                    className="h-14 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
                     aria-label="Search"
                     aria-expanded={results.length > 0}
                     aria-controls={listId}
@@ -189,7 +207,7 @@ function SearchPanel({ onOpenResult }: { onOpenResult: () => void }) {
                                     tabIndex={-1}
                                     href={result.url}
                                     className={cn(
-                                        'block rounded-sm px-2 py-2 text-sm',
+                                        'block rounded-sm px-3 py-2 text-sm',
                                         position === activePosition &&
                                             'bg-accent text-accent-foreground',
                                     )}
@@ -219,7 +237,7 @@ function SearchPanel({ onOpenResult }: { onOpenResult: () => void }) {
             <p
                 role="status"
                 className={cn(
-                    'px-4 py-6 text-center text-sm text-muted-foreground',
+                    'px-4 py-5 text-center text-sm text-muted-foreground md:px-6',
                     results.length > 0 && 'sr-only',
                 )}
             >

@@ -29,8 +29,8 @@ it('shares the brand with guests, falling back to no images and the default colo
         ->where('brand.iconUrl', null)
         ->where('brand.faviconUrl', null)
         ->where('brand.appleTouchIconUrl', null)
-        ->where('brand.colours', ['primary' => '#171717', 'primaryDark' => null, 'accent' => '#2563EB'])
-        ->where('brand.themeCss', 'html:root{--brand-accent:#2563EB;--brand-accent-foreground:#FFFFFF;}')
+        ->where('brand.colours', ['primary' => '#171717', 'primaryDark' => null, 'accent' => '#C5F56B'])
+        ->where('brand.themeCss', 'html:root{--brand-accent:#C5F56B;--brand-accent-foreground:#000000;}')
         ->missing('name'));
 });
 
@@ -64,7 +64,7 @@ it('renders the saved colours as theme tokens in the root view, with no rebuild'
     app(UpdateSettings::class)->handle(null, BrandSettings::class, ['primary_colour' => '#0F766E', 'primary_colour_dark' => '#5EEAD4']);
 
     $this->get(route('home'))->assertOk()
-        ->assertSee('<style id="brand-tokens">html:root{--primary:#0F766E;--primary-foreground:#FFFFFF;--ring:#0F766E;--sidebar-primary:#0F766E;--sidebar-primary-foreground:#FFFFFF;--chart-1:#0F766E;--brand-accent:#2563EB;--brand-accent-foreground:#FFFFFF;}', false)
+        ->assertSee('<style id="brand-tokens">html:root{--primary:#0F766E;--primary-foreground:#FFFFFF;--ring:#0F766E;--sidebar-primary:#0F766E;--sidebar-primary-foreground:#FFFFFF;--chart-1:#0F766E;--brand-accent:#C5F56B;--brand-accent-foreground:#000000;}', false)
         ->assertSee('html.dark:root{--primary:#5EEAD4;--primary-foreground:#000000;', false)
         ->assertSee('<meta name="theme-color" content="#0F766E">', false);
 });
@@ -121,7 +121,7 @@ it('never renders a stored colour that is not #RRGGBB into the root view', funct
     ])->create();
 
     $this->get(route('home'))->assertOk()
-        ->assertSee('<style id="brand-tokens">html:root{--brand-accent:#2563EB;--brand-accent-foreground:#FFFFFF;}</style>', false)
+        ->assertSee('<style id="brand-tokens">html:root{--brand-accent:#C5F56B;--brand-accent-foreground:#000000;}</style>', false)
         ->assertDontSee('<script>alert(1)</script>', false)
         ->assertDontSee('javascript:', false);
 });

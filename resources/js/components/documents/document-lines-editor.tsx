@@ -56,7 +56,7 @@ export function DocumentLinesEditor({
     return (
         <section aria-labelledby="document-lines" className="space-y-4">
             <div>
-                <h2 id="document-lines" className="text-base font-medium">
+                <h2 id="document-lines" className="text-xl font-medium">
                     Lines
                 </h2>
                 <p className="text-sm text-muted-foreground">
@@ -68,7 +68,7 @@ export function DocumentLinesEditor({
             </div>
 
             {lines.length === 0 ? (
-                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                <p className="panel-empty p-6 text-center text-sm text-muted-foreground">
                     There are no lines yet.
                 </p>
             ) : (
@@ -88,7 +88,7 @@ export function DocumentLinesEditor({
 
             <InputError role="alert" message={fieldError(errors, 'lines')} />
 
-            <div className="space-y-4 rounded-lg border p-3 sm:p-4">
+            <div className="space-y-4 panel p-3 sm:p-4">
                 {canSearchCatalogue && (
                     <CatalogueItemSearch
                         onPick={(item) => {

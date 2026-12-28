@@ -13,23 +13,23 @@ export default function PublicLayout({
     const { name } = useBrand();
 
     return (
-        <div className="flex min-h-svh flex-col bg-background">
-            <header className="border-b">
-                <div className="mx-auto flex h-16 w-full max-w-3xl items-center px-4 sm:px-6">
+        <div className="min-h-svh md:p-6">
+            <div className="mx-auto flex min-h-svh w-full max-w-4xl flex-col bg-background md:min-h-[calc(100svh-3rem)] md:rounded-3xl">
+                <header className="flex h-20 items-center px-4 sm:px-8 md:h-24">
                     <BrandLogo
-                        className="h-9 w-auto max-w-48"
+                        className="h-10 w-auto max-w-56"
                         fallback={
-                            <span className="truncate text-lg font-semibold">
+                            <span className="truncate text-display text-3xl">
                                 {name}
                             </span>
                         }
                     />
-                </div>
-            </header>
+                </header>
 
-            <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
-                {children}
-            </main>
+                <main className="w-full flex-1 animate-rise-in px-4 pb-10 sm:px-8">
+                    {children}
+                </main>
+            </div>
         </div>
     );
 }

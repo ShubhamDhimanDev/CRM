@@ -48,7 +48,7 @@ export function DealQuotesPanel({
                     No quotes for this deal.
                 </p>
             ) : (
-                <ul className="divide-y rounded-md border" aria-label="Quotes">
+                <ul className="divide-y panel" aria-label="Quotes">
                     {quotes.map((quote) => (
                         <li
                             key={quote.id}

@@ -50,7 +50,7 @@ export function RecordPicker({
 
     if (value) {
         return (
-            <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
+            <div className="flex items-center justify-between gap-2 panel px-3 py-2 text-sm">
                 <div className="min-w-0">
                     <p className="truncate font-medium">{value.title}</p>
                     {value.detail && (

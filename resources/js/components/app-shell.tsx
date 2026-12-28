@@ -17,5 +17,12 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
         );
     }
 
-    return <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>;
+    return (
+        <SidebarProvider
+            defaultOpen={isOpen}
+            className="[--topbar-height:4.25rem] md:p-3 md:[--topbar-height:5.5rem]"
+        >
+            {children}
+        </SidebarProvider>
+    );
 }

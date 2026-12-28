@@ -28,7 +28,7 @@ export function RotationEditor({ people, value, onChange, error }: Props) {
                     {value.map((userId, position) => (
                         <li
                             key={userId}
-                            className="flex items-center gap-2 rounded-md border py-1 pr-1 pl-3 text-sm"
+                            className="flex items-center gap-2 rounded-full border border-input py-0.5 pr-0.5 pl-3.5 text-sm"
                         >
                             <span className="min-w-0 flex-1 break-words">
                                 {position + 1}. {names[position]}

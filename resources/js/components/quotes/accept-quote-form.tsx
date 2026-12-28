@@ -53,7 +53,7 @@ export function AcceptQuoteForm({ token, quote, onSettled }: Props) {
     return (
         <section
             aria-labelledby="accept-quote"
-            className="space-y-4 rounded-lg border p-4 sm:p-6"
+            className="space-y-4 panel p-4 sm:p-6"
         >
             <h2 id="accept-quote" className="text-lg font-medium">
                 Accept this quote

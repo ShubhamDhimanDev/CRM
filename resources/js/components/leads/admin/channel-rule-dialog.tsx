@@ -147,7 +147,7 @@ export function ChannelRuleDialog({
                 error={errors.channel}
             />
 
-            <fieldset className="grid gap-6 rounded-lg border p-4">
+            <fieldset className="grid gap-6 panel p-4">
                 <legend className="px-1 text-sm font-medium">
                     When all of these are true
                 </legend>

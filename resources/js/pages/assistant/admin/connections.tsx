@@ -73,7 +73,7 @@ export default function Connections({ serverUrl, connections }: Props) {
                             description="A connection shows here after you allowed it."
                         />
                     ) : (
-                        <ul className="divide-y rounded-lg border">
+                        <ul className="divide-y panel">
                             {connections.map((connection) => (
                                 <li
                                     key={connection.id}

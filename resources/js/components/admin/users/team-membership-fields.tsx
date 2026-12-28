@@ -69,7 +69,7 @@ export function TeamMembershipFields({
             {teams.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{emptyText}</p>
             ) : (
-                <ul className="max-h-72 divide-y overflow-y-auto rounded-md border">
+                <ul className="max-h-72 divide-y overflow-y-auto panel">
                     {teams.map((team) => {
                         const isMember = value.teams.includes(team.id);
 

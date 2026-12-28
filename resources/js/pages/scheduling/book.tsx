@@ -63,10 +63,9 @@ export default function BookJob({
             <form
                 ref={formElement}
                 onSubmit={submit}
-                className="mx-auto w-full max-w-3xl space-y-8 px-4 py-6"
+                className="w-full max-w-4xl space-y-8 px-4 py-5 md:px-6"
             >
                 <Heading
-                    variant="small"
                     title="Book a job"
                     description={`For ${deal.customer}, ${deal.title}`}
                 />
