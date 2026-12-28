@@ -6,13 +6,16 @@ use App\Modules\Assistant\Data\AdminAction;
 use App\Modules\Assistant\Enums\ActionKind;
 
 /**
- * The admin actions of the core modules, by route name.
+ * The admin actions of the core modules, by route name. The actions on
+ * contacts, deals and other records are in `RecordActions`.
  *
  * Every route under `/admin` is listed here or in `LEFT_OUT`;
  * `CoreActionsTest` fails for a new route that is in neither.
  */
 final class CoreActions
 {
+    use DescribesActions;
+
     /**
      * Routes Claude cannot use, and why.
      */
@@ -267,29 +270,5 @@ final class CoreActions
                 'cursor' => 'optional; the cursor of the next page, from its link',
             ]),
         ];
-    }
-
-    /**
-     * @param  array<string, string>  $fields
-     */
-    private static function read(string $route, string $area, string $description, array $fields = []): AdminAction
-    {
-        return new AdminAction($route, ActionKind::Read, $area, $description, $fields);
-    }
-
-    /**
-     * @param  array<string, string>  $fields
-     */
-    private static function change(string $route, string $area, string $description, array $fields = []): AdminAction
-    {
-        return new AdminAction($route, ActionKind::Change, $area, $description, $fields);
-    }
-
-    /**
-     * @param  array<string, string>  $fields
-     */
-    private static function sensitive(string $route, string $area, string $description, array $fields = []): AdminAction
-    {
-        return new AdminAction($route, ActionKind::Sensitive, $area, $description, $fields);
     }
 }

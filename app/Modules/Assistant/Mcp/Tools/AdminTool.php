@@ -17,7 +17,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
 
 /**
- * What the tools that work on one admin action share.
+ * What the tools that work on one action share.
  */
 abstract class AdminTool extends Tool
 {
@@ -34,7 +34,7 @@ abstract class AdminTool extends Tool
     {
         return [
             'action' => $schema->string()->description('The action name, from list-admin-actions.')->required(),
-            'parameters' => $schema->object()->description('What the action works on, by name, for example {"user": 5}. Leave out when it needs none.'),
+            'parameters' => $schema->object()->description('What the action works on, by name, for example {"contact": 5}. Leave out when it needs none.'),
         ];
     }
 
@@ -43,8 +43,9 @@ abstract class AdminTool extends Tool
      *
      * @param  array<string, mixed>  $fields
      * @param  array<string, UploadedFile>  $files
+     * @param  list<string>  $only
      */
-    protected function runAs(ActionKind $kind, Request $request, array $fields = [], array $files = []): PanelResult
+    protected function runAs(ActionKind $kind, Request $request, array $fields = [], array $files = [], array $only = []): PanelResult
     {
         $action = $this->action($request);
 
@@ -59,7 +60,7 @@ abstract class AdminTool extends Tool
             return PanelResult::failure("Use the tool {$actual->tool()} for this action.");
         }
 
-        return $this->panel->run($this->user($request), $action, $parameters, $fields, $files);
+        return $this->panel->run($this->user($request), $action, $parameters, $fields, $files, $only);
     }
 
     protected function action(Request $request): ?AdminAction

@@ -127,6 +127,7 @@ milestone starts.
 | [TASK-0041](TASK-0041-release-flow-guide.md)                 | Write the release-flow guide from staging to client installs             | devops-engineer    | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0154](TASK-0154-claude-admin-mcp-server.md)            | Let Claude handle the admin settings (MCP server)                        | backend-developer  | high     | none                                                | 2026-12-28 |
 | [TASK-0143](TASK-0143-mysql-full-test-run.md)                | Run the whole test suite on MySQL 8 and MariaDB                          | devops-engineer    | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
+| [TASK-0156](TASK-0156-claude-mcp-crm-records.md)             | Let Claude work with the CRM records over MCP                            | backend-developer  | high     | none                                                | 2026-12-28 |
 
 ## Blocked
 

@@ -20,12 +20,13 @@
         <main class="flex min-h-svh items-center justify-center p-4 md:p-10">
             <div class="w-full max-w-md animate-rise-in space-y-6 rounded-3xl bg-card p-7 text-sm text-card-foreground shadow-floating sm:p-10">
                 <div class="space-y-2">
-                    <h1 class="text-display text-3xl break-words">{{ __('Allow :name to use the admin panel of :brand?', ['name' => $client->name, 'brand' => config('app.name')]) }}</h1>
+                    <h1 class="text-display text-3xl break-words">{{ __('Allow :name to use :brand?', ['name' => $client->name, 'brand' => config('app.name')]) }}</h1>
                     <p class="text-muted-foreground">{{ __('You are signed in as :email.', ['email' => $user->email]) }}</p>
                 </div>
 
                 <ul class="list-disc space-y-2 pl-5">
-                    <li>{{ __('It can read and change every admin setting that you may change yourself, including users, bank details and connections.') }}</li>
+                    <li>{{ __('It can read and change every record that you may yourself, such as contacts, deals, invoices and bookings, and send quotes, invoices and emails to customers.') }}</li>
+                    <li>{{ __('It can also read and change every admin setting that you may, including users, bank details and connections.') }}</li>
                     <li>{{ __('What it reads is sent to the service you connect.') }}</li>
                     <li>{{ __('Its changes are in the audit log under your name.') }}</li>
                     <li>{{ __('You can disconnect it at any time under Admin, Claude.') }}</li>

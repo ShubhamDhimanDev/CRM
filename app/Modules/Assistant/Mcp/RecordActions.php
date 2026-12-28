@@ -1,0 +1,388 @@
+<?php
+
+namespace App\Modules\Assistant\Mcp;
+
+use App\Modules\Assistant\Data\AdminAction;
+use App\Modules\Assistant\Enums\ActionKind;
+
+/**
+ * The actions of the core modules on everyday records, such as contacts,
+ * deals and invoices, by route name.
+ *
+ * Every route for signed-in people outside `/admin` is listed here or in
+ * `LEFT_OUT`; `CoreActionsTest` fails for a new route that is in neither.
+ * How to add one: docs/guides/add-an-action-for-claude.md.
+ */
+final class RecordActions
+{
+    use DescribesActions;
+
+    private const string FILE = 'A file to download in the browser.';
+
+    private const string LOGIN = 'The login of the person, which they change themselves.';
+
+    /**
+     * Routes Claude cannot use, and why.
+     */
+    public const array LEFT_OUT = [
+        'contacts.export' => self::FILE,
+        'deals.export' => self::FILE,
+        'quotes.export' => self::FILE,
+        'quotes.pdf' => self::FILE,
+        'invoices.export' => self::FILE,
+        'invoices.pdf' => self::FILE,
+        'catalogue.items.export' => self::FILE,
+        'communications.emails.attachment' => self::FILE,
+        'platform.exports.download' => self::FILE,
+        'platform.imports.report' => self::FILE,
+        'communications.emails.content' => 'The email as a web page. Its text is in the conversation.',
+        'pipelines.board.index' => 'Only leads to the board of the default pipeline.',
+        'integrations.oauth.redirect' => 'Part of a sign-in at the provider, in the browser.',
+        'integrations.oauth.callback' => 'Part of a sign-in at the provider, in the browser.',
+        'notifications.push-subscriptions.store' => 'Belongs to the browser that gets the notifications.',
+        'notifications.push-subscriptions.destroy' => 'Belongs to the browser that gets the notifications.',
+        'profile.edit' => self::LOGIN,
+        'profile.update' => self::LOGIN,
+        'security.edit' => self::LOGIN,
+        'user-password.update' => self::LOGIN,
+    ];
+
+    /**
+     * What the address of every list takes (`ListQuery`).
+     */
+    private const array LIST = [
+        'search' => 'optional; text to look for, when "searchable" is true in listSchema',
+        'filters' => 'optional; list of {"filter", "operator", "value"}. The filters, their operators and options are in listSchema.filters; "value" is a list for "any of" operators and [from, to] for between. An empty text shows the list without its default filters',
+        'sort' => 'optional; column key, with "-" before it for descending',
+        'columns' => 'optional; column keys from listSchema.columns, separated by commas',
+        'view' => 'optional; id of a saved view',
+        'cursor' => 'optional; the cursor of the next page, from rows.next_page_url',
+    ];
+
+    private const string LIST_HINT = 'Ask for only ["rows"] once you know the filters.';
+
+    private const string TARGET = '"target" is pipelines.deal or contacts.contact, "id" is the id of that record.';
+
+    /**
+     * The timeline and the emails of a record are open to who may see it.
+     */
+    private const array TARGET_PERMISSIONS = ['pipelines.deal.view', 'contacts.contact.view'];
+
+    private const array CUSTOM_FIELDS = [
+        'custom_fields' => 'values by field key, as in customFieldLayout; those left out keep their value',
+        'tags' => 'every tag the record should have; leave out to keep them',
+    ];
+
+    /**
+     * @return list<AdminAction>
+     */
+    public static function all(): array
+    {
+        return [
+            ...self::contacts(),
+            ...self::deals(),
+            ...self::activities(),
+            ...self::quotes(),
+            ...self::invoices(),
+            ...self::bookings(),
+            ...self::catalogue(),
+            ...self::emails(),
+            ...self::general(),
+        ];
+    }
+
+    /**
+     * @return list<AdminAction>
+     */
+    private static function contacts(): array
+    {
+        $area = 'Contacts';
+        $merge = ['contacts.contact.merge'];
+        $erase = ['contacts.contact.erase'];
+
+        return [
+            self::read('contacts.index', $area, 'List the contacts. '.self::LIST_HINT, self::LIST, ['contacts.contact.view']),
+            self::read('contacts.show', $area, 'Read one contact with its deals and other panels, custom fields and possible duplicates.', permissions: ['contacts.contact.view']),
+            self::change('contacts.store', $area, 'Add a contact. For a new enquiry use leads.deals.store, which adds the contact and a deal.', self::CUSTOM_FIELDS, ['contacts.contact.create']),
+            self::change('contacts.update', $area, 'Change a contact.', self::CUSTOM_FIELDS, ['contacts.contact.update']),
+            self::sensitive('contacts.destroy', $area, 'Delete a contact that has no deals.', permissions: ['contacts.contact.delete']),
+            self::read('contacts.merge.show', $area, 'Compare two contacts before merging them, and see what would move.', permissions: $merge),
+            self::sensitive('contacts.merge', $area, 'Merge another contact into this one. Cannot be undone.', [
+                'contact' => 'id of the contact that goes away',
+                'fields' => 'by field, the contact whose value stays',
+                'custom_fields' => 'the same, by custom field key',
+            ], $merge),
+            self::read('contacts.erase.show', $area, 'See what erasing the personal data of a contact would remove and keep.', permissions: $erase),
+            self::sensitive('contacts.erase', $area, 'Erase the personal data of a contact for good, also in its deals, emails and other records. Cannot be undone.', [
+                'name' => 'the full name of the contact, as a check',
+            ], $erase),
+        ];
+    }
+
+    /**
+     * @return list<AdminAction>
+     */
+    private static function deals(): array
+    {
+        $area = 'Deals';
+        $view = ['pipelines.deal.view'];
+        $update = ['pipelines.deal.update'];
+
+        return [
+            self::read('deals.index', $area, 'List the deals, with the active pipelines and their stages. '.self::LIST_HINT, self::LIST, $view),
+            self::read('deals.show', $area, 'Read one deal with its stage history and panels: quotes, invoices, bookings and more. Ask for only ["assignment"] to see who it can be given to.', permissions: $view),
+            self::read('pipelines.board.show', $area, 'Read the board of a pipeline: its stages in order and the deals in each.', permissions: $view),
+            self::read('pipelines.board.column', $area, 'Read more deals of one stage of the board.', ['cursor' => 'optional; the cursor of the next page, from the board'], $view),
+            self::change('leads.deals.store', $area, 'Add a deal, as an enquiry entered by hand. Give "contact_id", or the details of a new contact. A recent open deal of the same contact may take the entry instead of a new one. Colleagues may get an alert.', [
+                ...self::CUSTOM_FIELDS,
+                'value' => 'an amount',
+                'message' => 'what the customer asked',
+                'apply_assignment_rules' => 'true to let the assignment rules choose the owner; otherwise it is yours',
+            ], ['pipelines.deal.create']),
+            self::change('deals.update', $area, 'Change the title, value, priority, custom fields and tags of a deal.', self::CUSTOM_FIELDS, $update),
+            self::change('deals.owner', $area, 'Give a deal to another owner and team, with its quotes, invoices and bookings. Send both; null for none. You may lose sight of the deal.', permissions: ['pipelines.deal.assign']),
+            self::change('deals.stage', $area, 'Move an open deal to another open stage of its pipeline.', permissions: $update),
+            self::change('deals.pipeline', $area, 'Move an open deal to another pipeline.', permissions: $update),
+            self::sensitive('deals.won', $area, 'Close a deal as won. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer.', permissions: $update),
+            self::read('deals.lost-reasons', $area, 'List the reasons to choose from for a lost deal.', permissions: $update),
+            self::sensitive('deals.lost', $area, 'Close a deal as lost. Cancels its booked jobs, and the customer may get a message about that.', permissions: $update),
+            self::change('deals.reopen', $area, 'Open a lost deal again, in one of its openStages.', permissions: ['pipelines.deal.reopen']),
+            self::sensitive('deals.destroy', $area, 'Delete a deal. Cancels its quotes and booked jobs and discards its draft invoices; the customer may get a message.', permissions: ['pipelines.deal.delete']),
+        ];
+    }
+
+    /**
+     * @return list<AdminAction>
+     */
+    private static function activities(): array
+    {
+        $area = 'Tasks and timeline';
+        $view = ['activities.task.view'];
+        $task = [
+            'type' => 'a type from activities.tasks.options',
+            'owner_id' => 'user id of who does it, from activities.tasks.options',
+            'context_type' => 'pipelines.deal or contacts.contact, with "context_id"; null for none',
+        ];
+
+        return [
+            self::read('activities.tasks.index', $area, 'Read your own tasks: late, today and coming.', permissions: $view),
+            self::read('activities.tasks.all', $area, 'List every task you can see. '.self::LIST_HINT, self::LIST, $view),
+            self::read('activities.tasks.show', $area, 'Read one task.', permissions: $view),
+            self::read('activities.tasks.options', $area, 'Read the task types and the users a task can be for.', permissions: ['activities.task.create', 'activities.task.update']),
+            self::read('activities.timeline.tasks.index', $area, 'Read the open tasks of a record. '.self::TARGET, permissions: self::TARGET_PERMISSIONS),
+            self::change('activities.tasks.store', $area, 'Add a task. Its owner may get a notification.', $task, ['activities.task.create']),
+            self::change('activities.tasks.update', $area, 'Change a task.', $task, ['activities.task.update']),
+            self::change('activities.tasks.complete', $area, 'Mark a task done.', permissions: [...$view, 'activities.task.update']),
+            self::change('activities.tasks.cancel', $area, 'Cancel a task.', permissions: ['activities.task.update']),
+            self::sensitive('activities.tasks.destroy', $area, 'Delete a task.', permissions: ['activities.task.delete']),
+            self::read('activities.timeline.index', $area, 'Read the timeline of a record: notes, calls, emails, changes. '.self::TARGET, ['cursor' => 'optional; the cursor of the next page'], self::TARGET_PERMISSIONS),
+            self::change('activities.timeline.notes.store', $area, 'Add a note to a record. '.self::TARGET, permissions: self::TARGET_PERMISSIONS),
+            self::change('activities.notes.update', $area, 'Change a note.', permissions: self::TARGET_PERMISSIONS),
+            self::sensitive('activities.notes.destroy', $area, 'Delete a note.', permissions: self::TARGET_PERMISSIONS),
+            self::change('activities.timeline.calls.store', $area, 'Log a call with the customer. It makes no call. '.self::TARGET, permissions: self::TARGET_PERMISSIONS),
+            self::sensitive('activities.calls.destroy', $area, 'Delete a logged call.', permissions: self::TARGET_PERMISSIONS),
+        ];
+    }
+
+    /**
+     * @return list<AdminAction>
+     */
+    private static function quotes(): array
+    {
+        $area = 'Quotes';
+        $view = ['quotes.quote.view'];
+        $update = ['quotes.quote.update'];
+        $send = ['quotes.quote.send'];
+        $message = ['message' => 'a personal text in the email'];
+
+        return [
+            self::read('quotes.index', $area, 'List the quotes. '.self::LIST_HINT, self::LIST, $view),
+            self::read('quotes.show', $area, 'Read one quote with its lines, totals, versions and what can be done with it.', permissions: $view),
+            self::read('quotes.edit', $area, 'Read a draft quote as its form has it, with the tax rates to choose from.', permissions: $update),
+            self::change('quotes.store', $area, 'Add an empty draft quote to an open deal. Fill it with quotes.update.', permissions: ['quotes.quote.create']),
+            self::change('quotes.update', $area, 'Save a draft quote. "lines" replaces every line; keep the "id" of a line that stays.', self::lineFields(), $update),
+            self::read('quotes.calculate', $area, 'Work out the totals of a draft without saving it. Takes the fields of quotes.update.', ['quote_id' => 'required; id of the draft', ...self::lineFields()], $update),
+            self::sensitive('quotes.send', $area, 'Send a draft quote to the customer by email. It can no longer be changed.', $message, $send),
+            self::sensitive('quotes.resend', $area, 'Email a sent quote to the customer again.', $message, $send),
+            self::change('quotes.revise', $area, 'Make a new draft version of a sent quote. The customer notices nothing until it is sent.', permissions: $update),
+            self::sensitive('quotes.cancel', $area, 'Cancel a quote. The customer can no longer accept it. Cannot be undone.', permissions: $update),
+        ];
+    }
+
+    /**
+     * @return list<AdminAction>
+     */
+    private static function invoices(): array
+    {
+        $area = 'Invoices and payments';
+        $view = ['billing.invoice.view'];
+        $update = ['billing.invoice.update'];
+
+        return [
+            self::read('invoices.index', $area, 'List the invoices. '.self::LIST_HINT, self::LIST, $view),
+            self::read('invoices.show', $area, 'Read one invoice with its lines, totals, payments, history and what can be done with it.', permissions: $view),
+            self::read('invoices.edit', $area, 'Read a draft invoice as its form has it, with the tax rates to choose from.', permissions: $update),
+            self::change('invoices.store', $area, 'Make a draft invoice for a deal, from its accepted quote when there is one.', permissions: ['billing.invoice.create']),
+            self::change('invoices.update', $area, 'Save a draft invoice. "lines" replaces every line; keep the "id" of a line that stays.', self::lineFields(), $update),
+            self::read('invoices.calculate', $area, 'Work out the totals of a draft without saving it. Takes the fields of invoices.update.', self::lineFields(), $update),
+            self::sensitive('invoices.destroy', $area, 'Discard a draft invoice.', permissions: $update),
+            self::sensitive('invoices.issue', $area, 'Issue a draft invoice: it gets its number and date and can no longer be changed.', permissions: ['billing.invoice.issue']),
+            self::sensitive('invoices.send', $area, 'Send an issued invoice to the customer by email.', ['message' => 'a personal text in the email'], ['billing.invoice.send']),
+            self::sensitive('invoices.void', $area, 'Void an issued invoice that has no payment. Cannot be undone.', permissions: ['billing.invoice.void']),
+            self::sensitive('payments.store', $area, 'Record a payment that was received for an invoice. It takes no money.', [
+                'amount' => 'an amount, at most what is still due',
+                'method' => 'bank_transfer, cash, card_terminal, cheque or other',
+                'date' => 'YYYY-MM-DD, not in the future',
+                'send_receipt' => 'true emails a receipt to the customer',
+            ], ['payments.payment.record']),
+            self::sensitive('payments.reverse', $area, 'Undo a payment that was recorded by mistake.', permissions: ['payments.payment.reverse']),
+            self::sensitive('payments.refunds.acknowledge', $area, 'Confirm that a refund made at the payment provider was seen.', permissions: ['payments.refund.acknowledge']),
+        ];
+    }
+
+    /**
+     * @return list<AdminAction>
+     */
+    private static function bookings(): array
+    {
+        $area = 'Bookings';
+        $view = ['scheduling.booking.view'];
+        $update = ['scheduling.booking.update'];
+        $from = ['from' => 'optional; YYYY-MM-DD, the first day to show'];
+        $slot = [
+            'technician_id' => 'a "technicianId" from "choices.free"',
+            'date' => 'a day with a free window, from "choices.free"',
+            'window' => '"start" of the first window, from "choices.days"; "index" in "choices.free" is its place in the windows of that day, from 0',
+            'windows' => 'how many windows in a row',
+        ];
+
+        return [
+            self::read('scheduling.calendar', $area, 'Read the calendar of booked jobs by technician.', [
+                'view' => 'optional; week or day',
+                'date' => 'optional; YYYY-MM-DD',
+                'technicians' => 'optional; list of technician ids, as in the calendar',
+                'cancelled' => 'optional; true to show cancelled jobs too',
+            ], $view),
+            self::read('scheduling.my-jobs', $area, 'Read your own jobs as a technician, for today and the week after.', permissions: $view),
+            self::read('scheduling.bookings.create', $area, 'Read the free windows and technicians for booking a job from a deal, and the address it starts with.', $from, ['scheduling.booking.create']),
+            self::sensitive('scheduling.bookings.store', $area, 'Book a job for a deal. The customer may get a confirmation and reminders.', $slot, ['scheduling.booking.create']),
+            self::read('scheduling.bookings.show', $area, 'Read one booked job.', permissions: $view),
+            self::change('scheduling.bookings.update', $area, 'Change the address and notes of a booked job.', permissions: $update),
+            self::read('scheduling.bookings.time.edit', $area, 'Read the free windows for moving a booked job.', $from, $update),
+            self::sensitive('scheduling.bookings.time.update', $area, 'Move a booked job to another time or technician. The customer may get a message.', $slot, $update),
+            self::sensitive('scheduling.bookings.cancel', $area, 'Cancel a booked job. The customer may get a message.', ['reason' => 'optional; text'], $update),
+            self::sensitive('scheduling.bookings.complete', $area, 'Mark a booked job done. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer.', ['note' => 'optional; text'], ['scheduling.booking.complete']),
+        ];
+    }
+
+    /**
+     * @return list<AdminAction>
+     */
+    private static function catalogue(): array
+    {
+        $area = 'Catalogue';
+        $view = ['catalogue.item.view'];
+        $update = ['catalogue.item.update'];
+        $fields = ['sell_price' => 'an amount', 'custom_fields' => self::CUSTOM_FIELDS['custom_fields']];
+        $price = ['filters' => 'the filters of catalogue.items.index that choose the items; [] for all', 'value' => 'a number, as text'];
+
+        return [
+            self::read('catalogue.items.index', $area, 'List the products and services, with the tax rates and the latest price change. '.self::LIST_HINT, self::LIST, $view),
+            self::read('catalogue.items.search', $area, 'Find active items for a line of a quote or invoice.', ['search' => 'optional; part of a name or SKU'], $view),
+            self::read('catalogue.items.show', $area, 'Read one item.', permissions: $view),
+            self::change('catalogue.items.store', $area, 'Add an item.', $fields, $update),
+            self::change('catalogue.items.update', $area, 'Change an item. Quotes and invoices that have it stay as they are.', $fields, $update),
+            self::sensitive('catalogue.items.archive', $area, 'Archive an item. It is no longer offered for new lines.', permissions: $update),
+            self::change('catalogue.items.unarchive', $area, 'Restore an archived item.', permissions: $update),
+            self::read('catalogue.price-changes.preview', $area, 'Show what a change of many prices at once would do, without doing it.', $price, $update),
+            self::sensitive('catalogue.price-changes.store', $area, 'Change many prices at once. Preview it first.', $price, $update),
+            self::sensitive('catalogue.price-changes.resume', $area, 'Go on with a price change that stopped halfway.', permissions: $update),
+        ];
+    }
+
+    /**
+     * The mailbox routes for writing have a `can:` middleware of their own.
+     *
+     * @return list<AdminAction>
+     */
+    private static function emails(): array
+    {
+        $area = 'Emails';
+        $limit = ['limit' => 'optional; how many to read'];
+        $email = [
+            'key' => 'a new UUID for each email; the same key again sends nothing',
+            'to' => 'email addresses, separated by commas',
+        ];
+
+        return [
+            self::read('communications.emails.index', $area, 'List the email conversations of a record, and whether you can write from here. '.self::TARGET, $limit, self::TARGET_PERMISSIONS),
+            self::read('communications.emails.threads.show', $area, 'Read an email conversation.', $limit, self::TARGET_PERMISSIONS),
+            self::read('communications.emails.template', $area, 'Read a template filled in for a record, to start an email with. '.self::TARGET),
+            self::sensitive('communications.emails.store', $area, 'Send an email from your own mailbox about a record. '.self::TARGET, $email),
+            self::sensitive('communications.emails.threads.answer', $area, 'Answer an email conversation from your own mailbox.', $email),
+            self::change('communications.emails.threads.move', $area, 'Move a conversation to another deal or contact.', [
+                'type' => 'pipelines.deal or contacts.contact; null for none',
+                'id' => 'id of that record; null for none',
+            ], self::TARGET_PERMISSIONS),
+            self::sensitive('communications.emails.threads.private', $area, 'Set who can read a conversation of your mailbox.', ['is_private' => 'required; true for only you, false for everybody who can see the record'], self::TARGET_PERMISSIONS),
+            self::read('communications.mailbox.show', $area, 'See whether your own mailbox is connected. Connecting is done in the browser.'),
+            self::sensitive('communications.mailbox.destroy', $area, 'Disconnect your own mailbox.'),
+        ];
+    }
+
+    /**
+     * @return list<AdminAction>
+     */
+    private static function general(): array
+    {
+        $area = 'General';
+        $import = ['contacts.contact.import', 'leads.import.run', 'catalogue.item.update'];
+
+        return [
+            self::read('dashboard', $area, 'Read the dashboard: the figures of sales and work you may see.'),
+            self::read('platform.search', $area, 'Search contacts, deals and other records at once.', [
+                'term' => 'required; at least 2 characters',
+                'only' => 'optional; one group, by the "key" it has in the answer',
+            ]),
+            self::read('platform.tags.suggestions', $area, 'Find the tags in use.', ['search' => 'optional; part of a tag']),
+            self::change('platform.saved_views.store', $area, 'Save filters, sorting and columns of a list as a view. "list" is listSchema.key of that list.', self::viewFields()),
+            self::change('platform.saved_views.update', $area, 'Change a saved view.', self::viewFields()),
+            self::sensitive('platform.saved_views.destroy', $area, 'Delete a saved view.'),
+            self::read('notifications.notifications.index', $area, 'Read your notifications.', ['cursor' => 'optional; the cursor of the next page']),
+            self::read('notifications.notifications.unread-count', $area, 'Count your unread notifications.'),
+            self::change('notifications.notifications.read', $area, 'Mark a notification as read.'),
+            self::change('notifications.notifications.read-all', $area, 'Mark all your notifications as read.'),
+            self::read('notifications.preferences.edit', $area, 'Read which notifications you get and how.'),
+            self::change('notifications.preferences.update', $area, 'Change which notifications you get. Only those given are changed.'),
+            self::read('platform.imports.index', $area, 'List your CSV imports and what can be imported.', permissions: $import),
+            new AdminAction('platform.imports.store', ActionKind::Upload, $area, 'Upload a CSV file to import, up to 2 MB here. Nothing is imported until platform.imports.start.', ['importer' => 'a key from platform.imports.index'], $import),
+            self::read('platform.imports.show', $area, 'Read an import: the columns of its file and the fields to match them with, or how far it is.', permissions: $import),
+            self::sensitive('platform.imports.start', $area, 'Start an import. It adds or changes many records at once and cannot be undone.', [
+                'mapping' => 'the field key of each column, by the position of the column from 0; null to leave it out',
+                'options' => 'the options from platform.imports.show',
+            ], $import),
+            self::sensitive('platform.imports.resume', $area, 'Go on with an import that failed halfway.', permissions: $import),
+            self::sensitive('platform.imports.cancel', $area, 'Cancel an import. Rows that were already imported stay.', permissions: $import),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function lineFields(): array
+    {
+        return [
+            'lines.*.quantity' => 'a number, as text',
+            'lines.*.unit_price' => 'an amount',
+            'lines.*.tax_rate_key' => 'a key from the tax rates of the edit action',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function viewFields(): array
+    {
+        return array_intersect_key(self::LIST, ['filters' => true, 'sort' => true, 'columns' => true]);
+    }
+}

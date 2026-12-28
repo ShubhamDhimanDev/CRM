@@ -6,7 +6,7 @@ use App\Modules\Platform\Contracts\ModuleDefinition;
 use App\Modules\Platform\Enums\DependencyKind;
 
 /**
- * Assistant (DES-0014): lets a user's Claude work in the admin panel over
+ * Assistant (DES-0014): lets a user's Claude work in the CRM over
  * MCP, with that user's own permissions.
  *
  * Optional. It knows the pages of other modules by route name only, so it
@@ -26,7 +26,7 @@ class AssistantModule implements ModuleDefinition
 
     public static function description(): string
     {
-        return 'Lets administrators connect Claude and have it read and change the admin settings for them.';
+        return 'Lets people connect Claude and have it read and change records and admin settings for them.';
     }
 
     public static function icon(): string
