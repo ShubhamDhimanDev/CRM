@@ -7,7 +7,7 @@ export function ImportPreview({ columns, rows }: ImportSetup['preview']) {
             role="region"
             aria-label="First rows of the file"
             tabIndex={0}
-            className="max-h-96 overflow-auto rounded-lg border focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="max-h-96 overflow-auto panel focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
             <table className="w-full border-collapse text-sm">
                 <thead className="sticky top-0 bg-muted">

@@ -19,7 +19,7 @@ export function DocumentSaveBar({ builder, currency, error, children }: Props) {
     const { calculation, hasChanges, isSaving, values } = builder;
 
     return (
-        <div className="sticky bottom-0 z-20 -mx-4 space-y-2 border-t bg-background px-4 py-3">
+        <div className="sticky bottom-3 z-20 space-y-2 rounded-3xl bg-popover px-5 py-3 text-popover-foreground shadow-floating">
             <InputError role="alert" message={error} />
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="min-w-0 text-sm">

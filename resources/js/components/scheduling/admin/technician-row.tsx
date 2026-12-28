@@ -37,7 +37,7 @@ export function TechnicianRow({ technician, position, count, onMove }: Props) {
             ref={row}
             tabIndex={-1}
             aria-label={technician.name}
-            className="space-y-3 rounded-lg border p-3 outline-none"
+            className="space-y-3 panel p-3 outline-none"
         >
             <div className="flex flex-wrap items-center gap-2">
                 <span
@@ -81,7 +81,7 @@ export function TechnicianRow({ technician, position, count, onMove }: Props) {
 
             {technician.blocks.length > 0 && (
                 <ul
-                    className="divide-y rounded-md border text-sm"
+                    className="divide-y panel text-sm"
                     aria-label={`When ${technician.name} is away`}
                 >
                     {technician.blocks.map((block) => (

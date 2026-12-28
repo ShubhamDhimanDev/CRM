@@ -35,7 +35,7 @@ function FilterChip({
     );
 
     return (
-        <li className="flex max-w-full items-center rounded-md border bg-secondary text-secondary-foreground">
+        <li className="flex max-w-full items-center rounded-full bg-secondary text-secondary-foreground">
             <Popover open={isOpen} onOpenChange={setIsOpen}>
                 <PopoverTrigger asChild>
                     <Button
@@ -61,7 +61,7 @@ function FilterChip({
             <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 shrink-0 rounded-l-none"
+                className="size-9 shrink-0 rounded-l-none"
                 aria-label={`Remove filter: ${description}`}
                 onClick={onRemove}
             >

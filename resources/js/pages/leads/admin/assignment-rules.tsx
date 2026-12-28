@@ -51,7 +51,7 @@ export default function AssignmentRulesAdmin({
     return (
         <>
             <Head title="Assignment rules" />
-            <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="page-header">
                 <Heading
                     variant="small"
                     title="Assignment rules"
@@ -93,7 +93,7 @@ export default function AssignmentRulesAdmin({
                 message={errorWithin(orderForm.errors, 'order')}
             />
 
-            <section className="space-y-4">
+            <section className="space-y-4 panel p-5 md:p-6">
                 <Heading
                     variant="small"
                     title="When no rule matches"

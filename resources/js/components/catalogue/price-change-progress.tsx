@@ -75,7 +75,7 @@ export function PriceChangeProgress({ change }: { change: PriceChange }) {
             className={
                 change.status.value === 'completed'
                     ? 'text-sm text-muted-foreground'
-                    : 'max-w-xl space-y-3 rounded-lg border p-4 text-sm'
+                    : 'max-w-xl space-y-3 panel p-4 text-sm'
             }
         >
             <h2

@@ -101,7 +101,7 @@ function SortableStage({
                 transition,
             }}
             className={cn(
-                'flex items-center gap-2 rounded-lg border bg-background p-3',
+                'flex items-center gap-2 panel p-3',
                 isDragging && 'relative z-10 shadow-md',
             )}
         >
@@ -210,7 +210,7 @@ export function StageList({ pipeline, purposes, renderActions }: Props) {
                 {closed.map((stage) => (
                     <li
                         key={stage.id}
-                        className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3"
+                        className="flex items-center gap-2 panel p-3"
                     >
                         <span className="size-8 shrink-0" aria-hidden="true" />
                         <StageSummary stage={stage} purposes={purposes} />

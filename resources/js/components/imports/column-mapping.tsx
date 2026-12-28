@@ -41,7 +41,7 @@ export function ColumnMapping({
     const groups = [...new Set(fields.map(({ group }) => group))];
 
     return (
-        <ol className="divide-y rounded-lg border">
+        <ol className="divide-y panel">
             {preview.columns.map((column, position) => {
                 const id = `import-column-${position}`;
                 const error = fieldError(errors, `mapping.${position}`);

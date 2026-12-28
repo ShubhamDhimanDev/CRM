@@ -83,7 +83,7 @@ export default function TemplateAdmin({
                         All templates
                     </Link>
                 </Button>
-                <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="page-header">
                     <Heading
                         variant="small"
                         title={template.label}

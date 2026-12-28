@@ -48,7 +48,7 @@ export default function LostReasonsAdmin({
     return (
         <>
             <Head title="Lost reasons" />
-            <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="page-header">
                 <Heading
                     variant="small"
                     title="Lost reasons"
@@ -101,7 +101,7 @@ export default function LostReasonsAdmin({
                         {archived.map((reason) => (
                             <li
                                 key={reason.id}
-                                className="flex items-center justify-between gap-2 rounded-lg border border-dashed p-3 text-sm"
+                                className="flex items-center justify-between gap-2 panel-empty p-3 text-sm"
                             >
                                 <span className="min-w-0 break-words text-muted-foreground">
                                     {reason.label}

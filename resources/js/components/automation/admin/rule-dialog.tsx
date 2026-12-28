@@ -107,7 +107,7 @@ export function RuleDialog({ rule, timezone, onClose, onReturnFocus }: Props) {
                 return (
                     <fieldset
                         key={step.key}
-                        className="grid min-w-0 gap-4 rounded-lg border p-4"
+                        className="grid min-w-0 gap-4 panel p-4"
                     >
                         <legend className="px-1 text-sm font-medium">
                             {index + 1}. {step.label}

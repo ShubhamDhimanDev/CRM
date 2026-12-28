@@ -37,7 +37,7 @@ export default function MailboxSettings({
 
                 {mailbox && (
                     <section
-                        className="space-y-3 rounded-lg border p-4 text-sm"
+                        className="space-y-3 panel p-4 text-sm"
                         aria-label="Connected mailbox"
                     >
                         <p className="font-medium break-words">
@@ -124,7 +124,7 @@ export default function MailboxSettings({
                                 ))}
                             </div>
                         ) : (
-                            <p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground">
+                            <p className="panel-empty p-6 text-center text-muted-foreground">
                                 Mailboxes cannot be connected yet. Your
                                 administrator sets this up under Admin,
                                 Connections.

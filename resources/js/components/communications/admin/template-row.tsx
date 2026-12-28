@@ -22,7 +22,7 @@ export function TemplateRow({ template }: { template: TemplateSummary }) {
     }
 
     return (
-        <li className="flex items-center gap-4 rounded-lg border p-3">
+        <li className="flex items-center gap-4 panel p-3">
             <div className="min-w-0 flex-1 space-y-1">
                 <p className="flex flex-wrap items-center gap-2">
                     <Link

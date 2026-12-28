@@ -21,7 +21,12 @@ import { DocumentLineSummary } from '@/components/documents/document-line-summar
 import { QuoteStateBadge } from '@/components/quotes/quote-state-badge';
 import { DocumentTotals } from '@/components/documents/document-totals';
 import { SendQuoteDialog } from '@/components/quotes/send-quote-dialog';
-import { Detail, Section } from '@/components/record-details';
+import {
+    Detail,
+    RecordColumn,
+    RecordColumns,
+    Section,
+} from '@/components/record-details';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useQueuedEmail } from '@/hooks/use-queued-email';
@@ -63,12 +68,11 @@ function QuotePage({ quote, versions, taxLabel, can }: QuoteShowPageProps) {
     return (
         <>
             <Head title={`Quote ${quote.number}`} />
-            <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6">
+            <div className="w-full max-w-[110rem] space-y-6 px-4 py-5 md:px-6">
                 <div className="space-y-2">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="page-header">
                         <div className="min-w-0 space-y-2">
                             <Heading
-                                variant="small"
                                 title={`Quote ${quote.number}`}
                                 description={
                                     quote.title ?? `For ${contact.displayName}`
@@ -168,92 +172,110 @@ function QuotePage({ quote, versions, taxLabel, can }: QuoteShowPageProps) {
                     )}
                 </div>
 
-                <Section id="quote-details" title="Details">
-                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                        <Detail label="Deal">
-                            {deal.canView ? (
-                                <Link
-                                    href={showDeal(deal.id)}
-                                    className={linkClasses}
-                                >
-                                    {deal.title}
-                                </Link>
-                            ) : (
-                                deal.title
-                            )}
-                        </Detail>
-                        <Detail label="Contact">
-                            {contact.canView ? (
-                                <Link
-                                    href={showContact(contact.id)}
-                                    className={linkClasses}
-                                >
-                                    {contact.displayName}
-                                </Link>
-                            ) : (
-                                contact.displayName
-                            )}
-                        </Detail>
-                        <Detail label="Owner">
-                            <ListCell type="text" value={quote.owner?.name} />
-                        </Detail>
-                        <Detail label="Team">
-                            <ListCell type="text" value={quote.team?.name} />
-                        </Detail>
-                        <Detail label="Created">
-                            <ListCell type="date" value={quote.createdAt} />
-                            {quote.createdBy && ` by ${quote.createdBy}`}
-                        </Detail>
-                        <QuoteDates quote={quote} />
-                        {quote.sentAt && (
-                            <Detail label="Email to the customer">
-                                <EmailState email={quote.email} />
-                            </Detail>
+                <RecordColumns isLeadingNarrow>
+                    <RecordColumn>
+                        <Section id="quote-details" title="Details">
+                            <dl className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
+                                <Detail label="Deal">
+                                    {deal.canView ? (
+                                        <Link
+                                            href={showDeal(deal.id)}
+                                            className={linkClasses}
+                                        >
+                                            {deal.title}
+                                        </Link>
+                                    ) : (
+                                        deal.title
+                                    )}
+                                </Detail>
+                                <Detail label="Contact">
+                                    {contact.canView ? (
+                                        <Link
+                                            href={showContact(contact.id)}
+                                            className={linkClasses}
+                                        >
+                                            {contact.displayName}
+                                        </Link>
+                                    ) : (
+                                        contact.displayName
+                                    )}
+                                </Detail>
+                                <Detail label="Owner">
+                                    <ListCell
+                                        type="text"
+                                        value={quote.owner?.name}
+                                    />
+                                </Detail>
+                                <Detail label="Team">
+                                    <ListCell
+                                        type="text"
+                                        value={quote.team?.name}
+                                    />
+                                </Detail>
+                                <Detail label="Created">
+                                    <ListCell
+                                        type="date"
+                                        value={quote.createdAt}
+                                    />
+                                    {quote.createdBy &&
+                                        ` by ${quote.createdBy}`}
+                                </Detail>
+                                <QuoteDates quote={quote} />
+                                {quote.sentAt && (
+                                    <Detail label="Email to the customer">
+                                        <EmailState email={quote.email} />
+                                    </Detail>
+                                )}
+                            </dl>
+                        </Section>
+                    </RecordColumn>
+                    <RecordColumn>
+                        {quote.intro && (
+                            <Section id="quote-intro" title="Introduction">
+                                <p className="text-sm break-words whitespace-pre-line">
+                                    {quote.intro}
+                                </p>
+                            </Section>
                         )}
-                    </dl>
-                </Section>
 
-                {quote.intro && (
-                    <Section id="quote-intro" title="Introduction">
-                        <p className="text-sm break-words whitespace-pre-line">
-                            {quote.intro}
-                        </p>
-                    </Section>
-                )}
+                        <Section id="quote-lines" title="Lines">
+                            <p className="text-sm text-muted-foreground">
+                                {quote.pricesIncludeTax
+                                    ? `Prices include ${taxLabel}.`
+                                    : `Prices are without ${taxLabel}.`}
+                            </p>
+                            <DocumentLineSummary
+                                lines={quote.lines}
+                                currency={quote.currency}
+                                taxLabel={taxLabel}
+                            />
+                            <div className="sm:ml-auto sm:max-w-sm">
+                                <DocumentTotals
+                                    totals={quote.totals}
+                                    currency={quote.currency}
+                                    taxLabel={taxLabel}
+                                />
+                            </div>
+                        </Section>
 
-                <Section id="quote-lines" title="Lines">
-                    <p className="text-sm text-muted-foreground">
-                        {quote.pricesIncludeTax
-                            ? `Prices include ${taxLabel}.`
-                            : `Prices are without ${taxLabel}.`}
-                    </p>
-                    <DocumentLineSummary
-                        lines={quote.lines}
-                        currency={quote.currency}
-                        taxLabel={taxLabel}
-                    />
-                    <div className="sm:ml-auto sm:max-w-sm">
-                        <DocumentTotals
-                            totals={quote.totals}
-                            currency={quote.currency}
-                            taxLabel={taxLabel}
-                        />
-                    </div>
-                </Section>
+                        {quote.terms && (
+                            <Section id="quote-terms" title="Terms">
+                                <p className="text-sm break-words whitespace-pre-line">
+                                    {quote.terms}
+                                </p>
+                            </Section>
+                        )}
 
-                {quote.terms && (
-                    <Section id="quote-terms" title="Terms">
-                        <p className="text-sm break-words whitespace-pre-line">
-                            {quote.terms}
-                        </p>
-                    </Section>
-                )}
-
-                {versions.length > 1 && (
-                    <Section id="quote-versions" title="Versions">
-                        <QuoteVersions versions={versions} current={quote.id} />
-                    </Section>
-                )}
+                        {versions.length > 1 && (
+                            <Section id="quote-versions" title="Versions">
+                                <QuoteVersions
+                                    versions={versions}
+                                    current={quote.id}
+                                />
+                            </Section>
+                        )}
+                    </RecordColumn>
+                </RecordColumns>
             </div>
 
             {dialog === 'send' && (
@@ -328,7 +350,7 @@ function QuoteVersions({
     current: number;
 }) {
     return (
-        <ol className="divide-y rounded-md border">
+        <ol className="divide-y panel">
             {versions.map((version) => (
                 <li
                     key={version.id}

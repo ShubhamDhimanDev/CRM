@@ -50,15 +50,15 @@ export function BoardColumn({
             ref={setNodeRef}
             aria-labelledby={headingId}
             className={cn(
-                'flex h-full w-72 max-w-[85vw] shrink-0 flex-col rounded-lg border bg-muted/40',
-                isOver && 'border-ring bg-accent',
+                'flex h-full w-72 max-w-[85vw] shrink-0 flex-col rounded-3xl bg-muted transition-colors',
+                isOver && 'bg-accent ring-2 ring-ring ring-inset',
             )}
         >
-            <header className="space-y-0.5 border-b px-3 py-2">
+            <header className="space-y-0.5 px-4 pt-4 pb-2">
                 <div className="flex items-baseline justify-between gap-2">
                     <h3
                         id={headingId}
-                        className="min-w-0 text-sm font-medium break-words"
+                        className="min-w-0 font-medium break-words"
                     >
                         {column.name}
                     </h3>

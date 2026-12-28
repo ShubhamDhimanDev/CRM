@@ -56,7 +56,7 @@ function SortButton({
         <Button
             variant="ghost"
             size="sm"
-            className="-ml-3"
+            className="-ml-3 font-normal"
             onClick={() =>
                 onSort({
                     column: column.key,
@@ -112,12 +112,12 @@ export function DataTable<TRow extends ListRow>({
             aria-busy={isLoading}
             tabIndex={0}
             className={cn(
-                'overflow-x-auto rounded-lg border transition-opacity focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                'overflow-x-auto panel transition-opacity focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                 isLoading && 'opacity-60',
             )}
         >
             <table className="w-full border-collapse text-sm">
-                <thead className="bg-muted/50">
+                <thead>
                     <tr className="border-b">
                         {columns.map((column) => (
                             <th
@@ -128,7 +128,7 @@ export function DataTable<TRow extends ListRow>({
                                         ? ariaSort[sort.direction]
                                         : undefined
                                 }
-                                className="h-11 px-4 text-left font-medium whitespace-nowrap"
+                                className="h-12 px-4 text-left font-normal whitespace-nowrap text-muted-foreground first:pl-6"
                             >
                                 {column.sortable ? (
                                     <SortButton
@@ -147,14 +147,14 @@ export function DataTable<TRow extends ListRow>({
                     {table.getRowModel().rows.map((row) => (
                         <tr
                             key={row.id}
-                            className="border-b last:border-b-0 hover:bg-muted/50"
+                            className="border-b transition-colors last:border-b-0 hover:bg-well"
                         >
                             {row.getAllCells().map((cell, position) =>
                                 position === 0 ? (
                                     <th
                                         key={cell.id}
                                         scope="row"
-                                        className="px-4 py-3 text-left font-medium"
+                                        className="py-3 pr-4 pl-6 text-left font-medium"
                                     >
                                         <table.FlexRender cell={cell} />
                                     </th>

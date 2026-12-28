@@ -17,7 +17,7 @@ export function CustomerNotice({
     children?: ReactNode;
 }) {
     return (
-        <div className="space-y-1 rounded-lg border bg-muted/50 p-4">
+        <div className="space-y-1 panel p-4">
             <p className="flex items-center gap-2 font-medium">
                 {icon}
                 <span className="min-w-0 break-words">{title}</span>
@@ -42,9 +42,7 @@ export function CustomerDocumentHeader({
     return (
         <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 space-y-1">
-                <h1 className="text-2xl font-semibold tracking-tight break-words">
-                    {heading}
-                </h1>
+                <h1 className="text-display text-4xl break-words">{heading}</h1>
                 {title && <p className="text-lg break-words">{title}</p>}
                 {customerName && (
                     <p className="break-words text-muted-foreground">
@@ -123,7 +121,7 @@ export function CustomerDocumentLines({
                 <h2 id="customer-document-lines" className="font-medium">
                     What is included
                 </h2>
-                <ul className="divide-y rounded-md border">
+                <ul className="divide-y panel">
                     {document.lines.map((line, index) => (
                         <li
                             key={index}

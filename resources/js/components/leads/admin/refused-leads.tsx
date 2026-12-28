@@ -13,7 +13,7 @@ export function RefusedLeads({ source, count }: Props) {
 
     return (
         <section
-            className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between"
+            className="flex flex-col gap-3 panel p-4 sm:flex-row sm:items-start sm:justify-between"
             aria-labelledby="refused-leads"
         >
             <div className="space-y-1">

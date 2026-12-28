@@ -70,11 +70,10 @@ export default function CalendarPage({ calendar, canBook }: CalendarPageProps) {
     return (
         <>
             <Head title="Calendar" />
-            <div className="space-y-4 px-4 py-6">
-                <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-4 px-4 py-5 md:px-6">
+                <div className="page-header justify-between">
                     <div aria-live="polite">
                         <Heading
-                            variant="small"
                             title="Calendar"
                             description={calendar.label}
                         />
@@ -111,7 +110,7 @@ export default function CalendarPage({ calendar, canBook }: CalendarPageProps) {
                             type="date"
                             aria-label="Go to a day"
                             defaultValue={calendar.date}
-                            className="h-8 w-40"
+                            className="h-9 w-40"
                             // While typing, the browser reports half a date too.
                             onBlur={(event) => {
                                 const { value } = event.target;
@@ -132,7 +131,7 @@ export default function CalendarPage({ calendar, canBook }: CalendarPageProps) {
                                     key={view}
                                     variant={
                                         calendar.view === view
-                                            ? 'secondary'
+                                            ? 'default'
                                             : 'ghost'
                                     }
                                     size="sm"

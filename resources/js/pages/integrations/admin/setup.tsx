@@ -83,7 +83,7 @@ export default function ProviderSetup({
             </section>
 
             <section
-                className="flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between"
+                className="flex flex-col gap-4 panel p-4 sm:flex-row sm:items-start sm:justify-between"
                 aria-labelledby="setup-connection"
             >
                 <div className="min-w-0 space-y-1">

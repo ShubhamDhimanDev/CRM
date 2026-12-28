@@ -79,11 +79,11 @@ export function TemplatePreview({
             </div>
 
             {preview === null ? (
-                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                <p className="panel-empty p-6 text-center text-sm text-muted-foreground">
                     The preview shows here once the text is complete.
                 </p>
             ) : (
-                <div className="overflow-hidden rounded-lg border">
+                <div className="overflow-hidden panel">
                     {preview.subject !== null && (
                         <p className="border-b p-3 text-sm break-words">
                             <span className="text-muted-foreground">

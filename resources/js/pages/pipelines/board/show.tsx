@@ -29,10 +29,9 @@ export default function Board({
     return (
         <>
             <Head title={`${pipeline.name} board`} />
-            <div className="flex w-full min-w-0 flex-col gap-4 px-4 py-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex w-full min-w-0 flex-col gap-4 px-4 py-5 md:px-6">
+                <div className="page-header">
                     <Heading
-                        variant="small"
                         title={pipeline.name}
                         description={`Your ${dealsLabel} by stage, the latest to arrive first.`}
                     />

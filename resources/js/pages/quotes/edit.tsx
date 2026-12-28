@@ -55,15 +55,14 @@ function QuoteBuilder({ quote, tax, can }: QuoteEditPageProps) {
                 ref={builder.formElement}
                 onSubmit={builder.save}
                 autoComplete="off"
-                className="mx-auto w-full max-w-4xl space-y-8 px-4 pt-6"
+                className="w-full max-w-5xl space-y-6 px-4 pt-5 md:px-6"
             >
                 <Heading
-                    variant="small"
                     title={`Quote ${quote.number}`}
                     description={`Draft for ${quote.contact.displayName}`}
                 />
 
-                <div className="space-y-4">
+                <div className="space-y-4 panel p-5 md:p-6">
                     <FormField
                         id="quote-title"
                         label="Title"
@@ -107,14 +106,16 @@ function QuoteBuilder({ quote, tax, can }: QuoteEditPageProps) {
                     taxLabel={tax.label}
                 />
 
-                <DocumentTextField
-                    id="quote-terms"
-                    label="Terms"
-                    description="Prints below the totals."
-                    error={fieldError(errors, 'terms')}
-                    value={texts.terms}
-                    onChange={(terms) => changeTexts({ terms })}
-                />
+                <div className="panel p-5 md:p-6">
+                    <DocumentTextField
+                        id="quote-terms"
+                        label="Terms"
+                        description="Prints below the totals."
+                        error={fieldError(errors, 'terms')}
+                        value={texts.terms}
+                        onChange={(terms) => changeTexts({ terms })}
+                    />
+                </div>
 
                 <DocumentSaveBar
                     builder={builder}

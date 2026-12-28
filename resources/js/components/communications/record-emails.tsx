@@ -53,7 +53,7 @@ export function RecordEmails({ record }: { record: TimelineRecord }) {
     return (
         <section aria-labelledby="record-emails" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="record-emails" className="text-base font-medium">
+                <h2 id="record-emails" className="text-xl font-medium">
                     Emails
                 </h2>
                 {composer?.from && (
@@ -101,7 +101,7 @@ export function RecordEmails({ record }: { record: TimelineRecord }) {
             )}
 
             {data && data.threads.length > 0 && (
-                <ul className="divide-y rounded-lg border">
+                <ul className="divide-y panel">
                     {data.threads.map((thread) => (
                         <ThreadRow
                             key={thread.id}

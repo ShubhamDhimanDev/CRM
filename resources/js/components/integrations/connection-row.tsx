@@ -51,7 +51,7 @@ export function ConnectionRow({ connection, provider, canManage }: Props) {
     const needsSignIn = ['error', 'revoked'].includes(connection.status);
 
     return (
-        <li className="flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between">
+        <li className="flex flex-col gap-4 panel p-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-medium break-words">

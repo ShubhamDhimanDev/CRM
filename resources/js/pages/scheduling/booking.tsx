@@ -51,11 +51,10 @@ export default function BookingShow({
     return (
         <>
             <Head title={`Job: ${booking.title}`} />
-            <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="w-full max-w-5xl space-y-8 px-4 py-5 md:px-6">
+                <div className="page-header">
                     <div className="min-w-0 space-y-2">
                         <Heading
-                            variant="small"
                             title={booking.title}
                             description={`${booking.day}, ${booking.window}`}
                         />
@@ -113,7 +112,7 @@ export default function BookingShow({
                 )}
 
                 <Section id="job-details" title="Details">
-                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                    <dl className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
                         <Detail label="Customer">
                             {contact.canView ? (
                                 <Link

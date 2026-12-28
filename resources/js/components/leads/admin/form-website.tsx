@@ -14,10 +14,7 @@ export function FormWebsite({ source, website }: Props) {
     const rotateButton = useRef<HTMLButtonElement>(null);
 
     return (
-        <section
-            className="space-y-6 rounded-lg border p-4"
-            aria-labelledby="form-website"
-        >
+        <section className="space-y-6 panel p-4" aria-labelledby="form-website">
             <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
                     <h3 id="form-website" className="font-medium">

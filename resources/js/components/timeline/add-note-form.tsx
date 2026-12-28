@@ -42,7 +42,7 @@ export function AddNoteForm({
             <form
                 onSubmit={submit}
                 autoComplete="off"
-                className="space-y-3 rounded-lg border p-3"
+                className="space-y-3 panel p-3"
             >
                 <FormField
                     id="new-note"

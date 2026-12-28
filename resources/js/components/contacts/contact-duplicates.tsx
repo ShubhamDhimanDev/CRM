@@ -22,15 +22,12 @@ export function ContactDuplicates({
 }) {
     return (
         <section aria-labelledby="contact-duplicates" className="space-y-3">
-            <h2 id="contact-duplicates" className="text-base font-medium">
+            <h2 id="contact-duplicates" className="text-xl font-medium">
                 {duplicates.length === 1
                     ? 'Possible duplicate'
                     : 'Possible duplicates'}
             </h2>
-            <ul
-                className="divide-y rounded-md border"
-                aria-labelledby="contact-duplicates"
-            >
+            <ul className="divide-y panel" aria-labelledby="contact-duplicates">
                 {duplicates.map((duplicate) => (
                     <li
                         key={duplicate.id}

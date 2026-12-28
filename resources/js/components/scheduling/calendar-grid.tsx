@@ -42,7 +42,7 @@ export function CalendarGrid({ calendar, onBook }: Props) {
                             {day.label}
                             {day.isToday && ' (today)'}
                         </h2>
-                        <ul className="divide-y rounded-lg border">
+                        <ul className="divide-y panel">
                             {technicians.map((technician) => (
                                 <li
                                     key={technician.id}
@@ -62,7 +62,7 @@ export function CalendarGrid({ calendar, onBook }: Props) {
     }
 
     return (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto panel">
             <table
                 className={cn(
                     'w-full table-fixed text-sm',

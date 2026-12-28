@@ -65,13 +65,14 @@ export function QuickAddTask({ record, types, onAdded }: Props) {
             <form
                 onSubmit={submit}
                 autoComplete="off"
-                className="space-y-3 rounded-lg border p-3"
+                className="@container space-y-3 panel p-4"
             >
-                <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_10rem]">
+                <div className="grid items-start gap-3 @md:grid-cols-2 @2xl:grid-cols-[minmax(0,1fr)_9rem_10rem]">
                     <FormField
                         id="quick-task-title"
                         label="New task"
                         error={form.errors.title}
+                        className="@md:col-span-2 @2xl:col-span-1"
                     >
                         <Input
                             {...controlProps(

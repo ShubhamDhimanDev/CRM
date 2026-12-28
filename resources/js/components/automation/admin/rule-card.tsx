@@ -39,7 +39,7 @@ export function RuleCard({ rule, timezone, canViewLog }: Props) {
     return (
         <li>
             <article
-                className="space-y-4 rounded-lg border p-4"
+                className="space-y-4 panel p-4"
                 aria-labelledby={headingId}
             >
                 <div className="flex items-start justify-between gap-4">
@@ -90,7 +90,7 @@ export function RuleCard({ rule, timezone, canViewLog }: Props) {
                 </dl>
 
                 <ol
-                    className="divide-y rounded-md border text-sm"
+                    className="divide-y panel text-sm"
                     aria-label={`Steps of ${rule.name}`}
                 >
                     {rule.steps.map((step) => (

@@ -86,7 +86,7 @@ export default function DocumentSettings({
 
             <section
                 aria-labelledby="sample-heading"
-                className="space-y-3 rounded-lg border p-4"
+                className="space-y-3 panel p-4"
             >
                 <h2 id="sample-heading" className="text-sm font-medium">
                     Sample PDF

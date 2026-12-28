@@ -93,7 +93,7 @@ export function SendQuoteDialog({ quote, onClose, onReturnFocus }: Props) {
                     />
                 </FormField>
             ) : (
-                <p className="rounded-md border border-dashed p-3 text-sm">
+                <p className="panel-empty p-3 text-sm">
                     <span className="font-medium">
                         This contact has no email address, so no email goes out.
                     </span>{' '}

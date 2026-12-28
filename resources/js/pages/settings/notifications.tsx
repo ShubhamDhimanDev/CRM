@@ -106,7 +106,7 @@ export default function NotificationPreferences({
                 )}
 
                 {groups.length === 0 && (
-                    <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                    <p className="panel-empty p-6 text-center text-sm text-muted-foreground">
                         There is nothing to choose yet.
                     </p>
                 )}
@@ -123,12 +123,9 @@ export default function NotificationPreferences({
                         >
                             {group.label}
                         </h3>
-                        <ul className="divide-y rounded-lg border">
+                        <ul className="divide-y panel">
                             {group.types.map((type) => (
-                                <li
-                                    key={type.key}
-                                    className="flex flex-wrap items-start justify-between gap-4 p-4"
-                                >
+                                <li key={type.key} className="page-header p-4">
                                     <div className="min-w-0 flex-1 basis-60 space-y-1 text-sm">
                                         <p className="font-medium">
                                             {type.label}

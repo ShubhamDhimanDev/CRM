@@ -53,7 +53,7 @@ export function CustomFieldRow({
         fieldTypes.find(({ key }) => key === field.type)?.label ?? field.type;
 
     return (
-        <li className="flex items-start gap-2 rounded-lg border p-3">
+        <li className="flex items-start gap-2 panel p-3">
             <MoveButtons
                 label={field.label}
                 position={position}

@@ -30,7 +30,7 @@ function Summary({ children }: { children: string }) {
 /** Text a person wrote, set apart from what the system says. */
 function Written({ children }: { children: string }) {
     return (
-        <p className="rounded-md bg-muted px-3 py-2 break-words whitespace-pre-line">
+        <p className="rounded-xl bg-muted px-3.5 py-2 break-words whitespace-pre-line">
             {children}
         </p>
     );

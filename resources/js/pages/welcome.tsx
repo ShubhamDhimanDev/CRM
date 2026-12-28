@@ -16,7 +16,7 @@ export default function Welcome() {
     return (
         <>
             <Head title="Welcome" />
-            <div className="flex min-h-svh flex-col bg-background text-foreground">
+            <div className="flex min-h-svh flex-col text-foreground">
                 <header className="flex w-full justify-end gap-2 p-6">
                     {auth.user ? (
                         <Button asChild variant="outline">
@@ -35,7 +35,7 @@ export default function Welcome() {
                         fallback={<AppLogoIcon className="size-16" />}
                     />
                     <div className="space-y-2">
-                        <h1 className="text-3xl font-semibold tracking-tight">
+                        <h1 className="text-display text-5xl break-words">
                             {name}
                         </h1>
                         <p className="text-muted-foreground">

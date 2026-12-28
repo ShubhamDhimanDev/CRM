@@ -183,7 +183,7 @@ export default function PaymentTermsSettings({ section, values }: Props) {
                         return (
                             <div
                                 key={index}
-                                className="grid gap-3 rounded-lg border p-4 sm:grid-cols-[1fr_2fr_auto] sm:items-start"
+                                className="grid gap-3 panel p-4 sm:grid-cols-[1fr_2fr_auto] sm:items-start"
                             >
                                 <FormField
                                     id={`bank-label-${index}`}

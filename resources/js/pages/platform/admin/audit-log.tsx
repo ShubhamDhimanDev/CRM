@@ -55,7 +55,7 @@ export default function AuditLog({
                     ))}
                 </ul>
             ) : (
-                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                <p className="panel-empty p-6 text-center text-sm text-muted-foreground">
                     {hasFilters
                         ? 'Nothing matches these filters.'
                         : 'Nothing has been recorded yet.'}

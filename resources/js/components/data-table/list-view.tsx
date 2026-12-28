@@ -77,7 +77,7 @@ export function ListView<TRow extends ListRow>({
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1">
                     <SavedViewPicker
                         views={views}
                         active={view}

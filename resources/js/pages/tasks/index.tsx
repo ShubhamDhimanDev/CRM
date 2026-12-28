@@ -24,7 +24,7 @@ export default function MyTasks({ groups, can }: MyTasksPageProps) {
     return (
         <>
             <Head title="My tasks" />
-            <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6">
+            <div className="w-full max-w-5xl space-y-6 px-4 py-5 md:px-6">
                 <TasksHeader
                     current="mine"
                     description="The open tasks you have to do."
@@ -52,7 +52,7 @@ export default function MyTasks({ groups, can }: MyTasksPageProps) {
                             <h2
                                 id={`tasks-${key}`}
                                 className={cn(
-                                    'text-base font-medium',
+                                    'text-xl font-medium',
                                     key === 'overdue' &&
                                         'text-red-700 dark:text-red-400',
                                 )}
@@ -61,9 +61,9 @@ export default function MyTasks({ groups, can }: MyTasksPageProps) {
                             </h2>
                             <ul
                                 className={cn(
-                                    'divide-y rounded-lg border',
+                                    'divide-y panel',
                                     key === 'overdue' &&
-                                        'border-red-700/40 dark:border-red-400/40',
+                                        'ring-1 ring-red-700/30 dark:ring-red-400/40',
                                 )}
                             >
                                 {tasks.map((task) => (

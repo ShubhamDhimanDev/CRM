@@ -109,7 +109,7 @@ export default function ContactMerge({ contacts }: ContactMergePageProps) {
             <form
                 ref={formElement}
                 onSubmit={submit}
-                className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6"
+                className="w-full max-w-5xl space-y-8 px-4 py-5 md:px-6"
             >
                 <Heading
                     title="Merge contacts"
@@ -125,7 +125,7 @@ export default function ContactMerge({ contacts }: ContactMergePageProps) {
                             <label
                                 key={side}
                                 className={cn(
-                                    'flex min-w-0 cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm has-focus-visible:ring-2 has-focus-visible:ring-ring',
+                                    'flex min-w-0 cursor-pointer items-start gap-2 rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm has-focus-visible:ring-2 has-focus-visible:ring-ring',
                                     keptSide === side &&
                                         'border-primary bg-muted',
                                 )}
@@ -151,7 +151,7 @@ export default function ContactMerge({ contacts }: ContactMergePageProps) {
                                     <span className="block font-medium break-words">
                                         {contacts[side].displayName}
                                     </span>
-                                    <span className="block text-muted-foreground">
+                                    <span className="block text-muted-foreground [&_time]:whitespace-normal">
                                         Added{' '}
                                         <ListCell
                                             type="date"
@@ -173,7 +173,7 @@ export default function ContactMerge({ contacts }: ContactMergePageProps) {
                     className="min-w-0 space-y-4"
                 >
                     <div>
-                        <h2 id="merge-values" className="text-base font-medium">
+                        <h2 id="merge-values" className="text-xl font-medium">
                             Values to keep
                         </h2>
                         <p className="text-sm text-muted-foreground">
@@ -206,9 +206,9 @@ export default function ContactMerge({ contacts }: ContactMergePageProps) {
 
                 <section
                     aria-labelledby="merge-result"
-                    className="space-y-3 rounded-lg border p-4 text-sm"
+                    className="space-y-3 panel p-4 text-sm"
                 >
-                    <h2 id="merge-result" className="text-base font-medium">
+                    <h2 id="merge-result" className="text-xl font-medium">
                         What happens
                     </h2>
                     <div aria-live="polite" className="space-y-3">

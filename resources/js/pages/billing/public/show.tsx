@@ -170,7 +170,7 @@ export default function PublicInvoiceShow({
                 {!invoice.isPaid && (
                     <section
                         aria-labelledby="amount-due"
-                        className="space-y-4 rounded-lg border p-4 sm:p-6"
+                        className="space-y-4 panel p-4 sm:p-6"
                     >
                         <div className="space-y-1">
                             <h2
@@ -258,7 +258,7 @@ export default function PublicInvoiceShow({
                         <h2 id="invoice-payments" className="font-medium">
                             Payments
                         </h2>
-                        <ul className="divide-y rounded-md border text-sm">
+                        <ul className="divide-y panel text-sm">
                             {payments.received.map((payment, index) => (
                                 <PaymentRow
                                     key={`payment-${index}`}

@@ -50,7 +50,7 @@ export function MergeFieldChoice({
         return (
             <div className="space-y-2 text-sm">
                 <p className="font-medium">{field.label}</p>
-                <div className="rounded-md border border-dashed px-3 py-2 break-words">
+                <div className="panel-empty px-3 py-2 break-words">
                     <Value value={field.sides[keptSide]} />
                     <p className="text-muted-foreground">
                         The same on both contacts
@@ -68,7 +68,7 @@ export function MergeFieldChoice({
                     <label
                         key={side}
                         className={cn(
-                            'flex min-w-0 cursor-pointer items-start gap-2 rounded-md border px-3 py-2 has-focus-visible:ring-2 has-focus-visible:ring-ring',
+                            'flex min-w-0 cursor-pointer items-start gap-2 rounded-xl border border-input bg-card px-3.5 py-2.5 has-focus-visible:ring-2 has-focus-visible:ring-ring',
                             chosenSide === side && 'border-primary bg-muted',
                         )}
                     >

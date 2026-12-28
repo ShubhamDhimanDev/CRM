@@ -103,7 +103,7 @@ export function SearchCombobox<TOption extends SearchOption>({
                 role="listbox"
                 aria-label={`Each ${noun} found`}
                 hidden={options.length === 0}
-                className="rounded-md border p-1 text-sm"
+                className="panel p-1 text-sm"
             >
                 {options.map((option, index) => (
                     <li

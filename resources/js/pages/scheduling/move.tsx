@@ -45,10 +45,9 @@ export default function MoveJob({ booking, choices }: MoveJobPageProps) {
             <form
                 ref={formElement}
                 onSubmit={submit}
-                className="mx-auto w-full max-w-3xl space-y-8 px-4 py-6"
+                className="w-full max-w-4xl space-y-8 px-4 py-5 md:px-6"
             >
                 <Heading
-                    variant="small"
                     title={`Move ${booking.title}`}
                     description={`Now ${booking.time} with ${booking.technician.name}. The customer gets an email about a new time if that is switched on.`}
                 />

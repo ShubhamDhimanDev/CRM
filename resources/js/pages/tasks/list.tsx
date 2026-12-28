@@ -23,7 +23,7 @@ export default function TaskList({ can, ...list }: TaskListPageProps) {
     return (
         <>
             <Head title="All tasks" />
-            <div className="w-full space-y-6 px-4 py-6">
+            <div className="w-full space-y-6 px-4 py-5 md:px-6">
                 <TasksHeader
                     current="all"
                     description="Every task you can see. Closed ones are left out until you change the filters."

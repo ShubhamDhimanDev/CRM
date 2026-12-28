@@ -38,7 +38,7 @@ export function TimelineItem({ entry, onDeleted }: Props) {
 
     return (
         <li className="flex gap-3 text-sm">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border text-muted-foreground">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-muted-foreground shadow-panel in-[.panel]:bg-well in-[.panel]:shadow-none">
                 <Icon className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1 space-y-1">

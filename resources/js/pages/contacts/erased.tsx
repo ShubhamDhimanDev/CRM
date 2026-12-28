@@ -24,7 +24,7 @@ export default function ContactErased({
     return (
         <>
             <Head title={contact.displayName} />
-            <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6">
+            <div className="w-full max-w-5xl space-y-8 px-4 py-5 md:px-6">
                 <Heading
                     title={contact.displayName}
                     description="The personal data of this contact was erased for good."
@@ -37,7 +37,7 @@ export default function ContactErased({
                     aria-labelledby="erased-kept"
                     className="space-y-3 text-sm"
                 >
-                    <h2 id="erased-kept" className="text-base font-medium">
+                    <h2 id="erased-kept" className="text-xl font-medium">
                         Documents that stay
                     </h2>
                     {kept.length > 0 ? (

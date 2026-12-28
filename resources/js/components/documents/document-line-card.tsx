@@ -87,7 +87,7 @@ export function DocumentLineCard({
                 transition,
             }}
             className={cn(
-                'space-y-4 rounded-lg border bg-background p-3 sm:p-4',
+                'space-y-4 panel p-3 sm:p-4',
                 isDragging && 'relative z-10 shadow-md',
             )}
         >
