@@ -768,7 +768,9 @@ provider lead is never lost silently and can be seen in the inbound log.
 email match first, then phone; if email and phone match two different
 contacts, the email match wins and a `contacts.possible_duplicate` timeline
 entry is recorded. Existing contact fields are filled only where empty
-(captures never overwrite edited data). Manual entry (`pipelines.deal.create`)
+(captures never overwrite edited data); since 2026-12-28 only by staff and
+imports: a form or ad platform shows the details on the timeline instead
+([REV-0022](../reviews/REV-0022-task-0083-security-m1.md)). Manual entry (`pipelines.deal.create`)
 uses the same Action with the `manual` source; per #14 the creator becomes
 owner unless "apply assignment rules" is chosen. The deal's title,
 custom fields (`cf.<key>` from the field map) and tags come from the

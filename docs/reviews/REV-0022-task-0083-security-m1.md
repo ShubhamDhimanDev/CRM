@@ -23,13 +23,14 @@ on the test server.
 
 ## Checks run
 
-| Check                | Command                                | Result                                                              |
-| -------------------- | -------------------------------------- | ------------------------------------------------------------------- |
-| Tests before         | `php artisan test --parallel`          | 1696 passed                                                         |
-| Tests with the fixes | `php artisan test --parallel`          | 1718 passed                                                         |
-| Types and style      | Larastan, Pint, `npm run check`, `tsc` | clean                                                               |
-| PHP packages         | `composer audit`                       | 1 medium in `spomky-labs/pki-framework`, updated to 1.6.5; now none |
-| Browser packages     | `npm audit`                            | none                                                                |
+| Check                | Command                                | Result                                                                                                                                                      |
+| -------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests before         | `php artisan test --parallel`          | 1696 passed                                                                                                                                                 |
+| Tests with the fixes | `php artisan test --parallel`          | 1718 passed                                                                                                                                                 |
+| Types and style      | Larastan, Pint, `npm run check`, `tsc` | clean                                                                                                                                                       |
+| PHP packages         | `composer audit`                       | 1 medium in `spomky-labs/pki-framework`, updated to 1.6.5; now none                                                                                         |
+| 2                    | Medium                                 | A form or ad lead that matched a contact filled in the details that contact lacked, without anybody checking them; they are now shown with the enquiry only | `CaptureLead`, `FindOrCreateContact` | backend-developer | TASK-0083 | fixed |
+| Browser packages     | `npm audit`                            | none                                                                                                                                                        |
 
 ## Looked at and found sound
 
@@ -47,12 +48,12 @@ on the test server.
 
 ## Accepted risks and recommendations
 
-- Two design choices about how form details join an existing contact, and what the timeline of a shared contact shows (DES-0007), were given to the user to confirm.
+- What the timeline of a shared contact shows (DES-0007) was given to the user to confirm.
 - Without a connected captcha provider, forms are protected by the honeypot and rate limits only. This is logged.
 
 ## Verdict
 
-PASS WITH FINDINGS. The finding is fixed; two design choices wait for the user.
+PASS WITH FINDINGS. The findings are fixed; one design choice waits for the user.
 
 ## Resolution log
 

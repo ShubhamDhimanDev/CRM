@@ -36,7 +36,7 @@ automatic deploy. What was found is fixed with tests.
 
 ## Blockers / risks
 
-- Design choices and deploy recommendations wait for the user (REV-0022, REV-0025).
+- A design choice and deploy recommendations wait for the user (REV-0022, REV-0025).
 
 ## Next steps
 

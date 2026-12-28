@@ -65,6 +65,8 @@ to come.
 
 - A changed or reset password signs out every other browser, and a new email
   address needs the current password.
+- Web forms and ad leads no longer change a contact that exists already; what is new
+  stands with the enquiry.
 - Security headers on every page, and the same answer to "forgot password" for
   known and unknown addresses.
 - Reviews REV-0021 to REV-0025 cover sign-in, leads, payments, email, bookings, the

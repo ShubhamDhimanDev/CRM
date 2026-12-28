@@ -38,7 +38,9 @@ use LogicException;
  * `leads.capture.dedupe_window_hours`, or creates a deal with its
  * attribution, and records it on the timeline. The assignment rules give a
  * new deal its owner. A deal the lead is added to only gains what it lacks,
- * so staff edits are never overwritten. A submission that already has a
+ * so staff edits are never overwritten. A form or ad platform does not change
+ * a contact that was there already: anybody can type somebody's phone number,
+ * so the details the contact lacks are only shown with the enquiry. A submission that already has a
  * deal, by its row or by (source, external id), returns that deal unchanged.
  *
  * Captures run one at a time: two posts of the same form a moment apart
@@ -98,7 +100,7 @@ class CaptureLead
         $source = $submission->source;
         $duplicate = $lead->contactId === null ? $this->possibleDuplicate($lead) : null;
         $owner = $lead->ownerId === null ? null : $this->owner($lead->ownerId);
-        $contact = $this->contact($lead, $actor, $owner);
+        $contact = $this->contact($lead, $actor, $owner, fillsGaps: $source->isBuiltIn());
         $pipelineId = $this->pipelineId($lead, $source);
 
         $deal = $this->recentOpenDeal($contact, $pipelineId, $submission);
@@ -134,7 +136,7 @@ class CaptureLead
             context: $deal,
             contactId: $contact->id,
             actor: $actor,
-            body: $lead->message,
+            body: $source->isBuiltIn() ? $lead->message : $this->messageWithNewDetails($lead, $contact),
             properties: array_filter([
                 'submission_id' => $submission->id,
                 'source_id' => $source->id,
@@ -204,14 +206,53 @@ class CaptureLead
     /**
      * @throws ValidationException keyed `contact_id`, or by contact column
      */
-    private function contact(LeadData $lead, ?User $actor, ?User $owner): Contact
+    private function contact(LeadData $lead, ?User $actor, ?User $owner, bool $fillsGaps): Contact
     {
         if ($lead->contactId === null) {
-            return $this->findOrCreateContact->handle($actor, $lead->contact, $owner);
+            return $this->findOrCreateContact->handle($actor, $lead->contact, $owner, fillsGaps: $fillsGaps);
         }
 
         return Contact::query()->find($lead->contactId)
             ?? throw ValidationException::withMessages(['contact_id' => __('Choose a contact.')]);
+    }
+
+    /**
+     * The message, after the details the contact that was there already lacks,
+     * so that staff can check them and add them by hand.
+     */
+    private function messageWithNewDetails(LeadData $lead, Contact $contact): ?string
+    {
+        if ($contact->wasRecentlyCreated) {
+            return $lead->message;
+        }
+
+        $labels = [
+            'first_name' => __('First name'),
+            'last_name' => __('Last name'),
+            'email' => __('Email'),
+            'phone' => __('Phone'),
+            'address_line1' => __('Address line 1'),
+            'address_line2' => __('Address line 2'),
+            'locality' => __('Suburb or city'),
+            'region' => __('State or region'),
+            'postcode' => __('Postcode'),
+        ];
+        $details = [];
+
+        foreach (array_intersect_key($lead->contact->attributes(), $labels) as $column => $value) {
+            if ($value !== null && $value !== '' && in_array($contact->getAttribute($column), [null, ''], true)) {
+                $details[] = "{$labels[$column]}: {$value}";
+            }
+        }
+
+        if ($details === []) {
+            return $lead->message;
+        }
+
+        return implode("\n\n", array_filter([
+            __('Not on the contact yet, please check:')."\n".implode("\n", $details),
+            $lead->message,
+        ]));
     }
 
     /**
