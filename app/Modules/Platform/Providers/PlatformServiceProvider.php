@@ -483,7 +483,7 @@ class PlatformServiceProvider extends ServiceProvider
      */
     private function brandContrastToast(BrandSettings $saved): ?array
     {
-        $names = ['primary_colour' => 'primary colour', 'accent_colour' => 'accent colour', 'primary_colour_dark' => 'dark-mode primary colour'];
+        $names = ['primary_colour' => 'primary colour', 'primary_colour_dark' => 'dark-mode primary colour'];
         $warnings = array_map(
             fn (array $warning): string => ($names[$warning['key']] ?? $warning['key']).' ('.$warning['ratio'].':1 on the '.$warning['theme'].' background)',
             (new BrandTheme($saved))->contrastWarnings(),

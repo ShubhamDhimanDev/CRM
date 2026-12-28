@@ -28,7 +28,7 @@ it('reads every Platform group with its generic defaults when nothing is stored'
         ->and($brand->logo_path)->toBeNull()
         ->and($brand->pwa_icon_paths)->toBe([])
         ->and($brand->primary_colour)->toBe('#171717')
-        ->and($brand->accent_colour)->toBe('#2563EB');
+        ->and($brand->accent_colour)->toBe('#C5F56B');
     expect($business->legal_name)->toBeNull()
         ->and($business->identifiers)->toBe([])
         ->and($business->address['lines'])->toBe([]);
