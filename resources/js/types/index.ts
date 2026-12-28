@@ -4,6 +4,7 @@ export type * from './automation';
 export type * from './catalogue';
 export type * from './contacts';
 export type * from './custom-fields';
+export type * from './dashboard';
 export type * from './documents';
 export type * from './emails';
 export type * from './imports';

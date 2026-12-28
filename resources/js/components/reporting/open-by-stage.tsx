@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Money } from '@/components/money';
 import type { PipelineSum } from '@/types';
 
@@ -40,10 +41,10 @@ export function OpenByStage({
                         </tr>
                     </thead>
                     <tbody>
-                        {pipeline.stages.map((stage) => (
+                        {pipeline.stages.map((stage, position) => (
                             <tr
                                 key={stage.id}
-                                className="grid grid-cols-[1fr_auto_auto] items-baseline gap-x-3 py-1.5"
+                                className="grid grid-cols-[1fr_auto_auto] items-baseline gap-x-3 py-2"
                             >
                                 <th
                                     scope="row"
@@ -59,13 +60,16 @@ export function OpenByStage({
                                 </td>
                                 <td
                                     aria-hidden="true"
-                                    className="col-span-3 pt-1"
+                                    className="col-span-3 pt-1.5"
                                 >
                                     <div
-                                        className="h-2 min-w-px rounded-r-sm bg-primary"
-                                        style={{
-                                            width: `${highest > 0 ? (Number(stage.value) / highest) * 100 : 0}%`,
-                                        }}
+                                        className="h-2.5 animate-grow-right rounded-r-[4px] bg-primary"
+                                        style={
+                                            {
+                                                '--stagger': position,
+                                                width: `${highest > 0 ? (Number(stage.value) / highest) * 100 : 0}%`,
+                                            } as CSSProperties
+                                        }
                                     />
                                 </td>
                             </tr>

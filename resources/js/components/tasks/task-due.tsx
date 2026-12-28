@@ -1,14 +1,7 @@
 import { CircleAlert } from 'lucide-react';
+import { formatTime } from '@/lib/format-time';
 import { formatDay } from '@/lib/list-filters';
 import type { Task } from '@/types';
-
-/** A `HH:MM` time in the user's own notation. */
-function formatTime(time: string): string {
-    return new Intl.DateTimeFormat(undefined, {
-        timeStyle: 'short',
-        timeZone: 'UTC',
-    }).format(new Date(`2000-01-01T${time}:00Z`));
-}
 
 /** When a task is due, in the time zone of the install. */
 export function TaskDue({ task }: { task: Task }) {

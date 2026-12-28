@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
     Tooltip,
     TooltipContent,
@@ -5,6 +6,7 @@ import {
 } from '@/components/ui/tooltip';
 import { useCurrency } from '@/hooks/use-currency';
 import { formatCompactMoney, formatMoney } from '@/lib/money';
+import { cn } from '@/lib/utils';
 import type { MonthWon } from '@/types';
 
 /**
@@ -23,8 +25,8 @@ export function WonByMonth({
     const highest = Math.max(...months.map(({ value }) => Number(value)), 0);
 
     return (
-        <ul className="grid h-56 auto-cols-fr grid-flow-col gap-1">
-            {months.map(({ name, label, value, count }) => {
+        <ul className="grid h-64 auto-cols-fr grid-flow-col gap-1 md:h-80">
+            {months.map(({ name, label, value, count }, position) => {
                 const amount = formatMoney(value, currency);
                 const won = `${plural} won: ${count}`;
 
@@ -34,20 +36,29 @@ export function WonByMonth({
                             <TooltipTrigger
                                 type="button"
                                 aria-label={`${name}: ${amount}. ${won}`}
-                                className="group flex h-full w-full flex-col items-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                className="group flex h-full w-full flex-col items-center rounded-sm focus-visible:ring-2 focus-visible:ring-topbar-foreground focus-visible:outline-none"
                             >
-                                <span className="flex w-full flex-1 flex-col items-center justify-end border-b">
+                                <span className="flex w-full flex-1 flex-col items-center justify-end border-b border-topbar-muted/40">
                                     <span className="mb-1 text-xs whitespace-nowrap">
                                         {formatCompactMoney(value, currency)}
                                     </span>
                                     <span
-                                        className="block w-6 rounded-t-sm bg-primary group-hover:opacity-80"
-                                        style={{
-                                            height: `${highest > 0 ? (Number(value) / highest) * 85 : 0}%`,
-                                        }}
+                                        className={cn(
+                                            'block w-6 animate-grow-up rounded-t-[4px] transition-opacity group-hover:opacity-80',
+                                            // This month, still running.
+                                            position === months.length - 1
+                                                ? 'bg-brand-accent ring-1 ring-topbar-foreground/40'
+                                                : 'bg-topbar-foreground/85',
+                                        )}
+                                        style={
+                                            {
+                                                '--stagger': position,
+                                                height: `${highest > 0 ? (Number(value) / highest) * 85 : 0}%`,
+                                            } as CSSProperties
+                                        }
                                     />
                                 </span>
-                                <span className="pt-2 text-xs text-muted-foreground">
+                                <span className="pt-2 text-xs text-topbar-muted">
                                     {label}
                                 </span>
                             </TooltipTrigger>
