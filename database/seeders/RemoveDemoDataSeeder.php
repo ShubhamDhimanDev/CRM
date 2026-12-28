@@ -20,6 +20,7 @@ use App\Modules\Platform\Actions\StoreDocument;
 use App\Modules\Platform\Models\Team;
 use App\Modules\Quotes\Models\Quote;
 use App\Modules\Scheduling\Models\Booking;
+use App\Modules\Scheduling\Models\BookingPhoto;
 use App\Modules\Scheduling\Models\Technician;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Seeder;
@@ -122,6 +123,9 @@ class RemoveDemoDataSeeder extends Seeder
                 ...DB::table('quotes')->whereIn('id', $quotes)->whereNotNull('pdf_path')->pluck('pdf_path')->all(),
                 ...DB::table('invoices')->whereIn('id', $invoices)->whereNotNull('pdf_path')->pluck('pdf_path')->all(),
                 ...DB::table('credit_notes')->whereIn('id', $creditNotes)->whereNotNull('pdf_path')->pluck('pdf_path')->all(),
+                ...DB::table('bookings')->whereIn('id', $bookings)->whereNotNull('signature_path')->pluck('signature_path')->all(),
+                ...DB::table('booking_photos')->whereIn('booking_id', $bookings)->pluck('path')->all(),
+                ...DB::table('booking_photos')->whereIn('booking_id', $bookings)->pluck('thumbnail_path')->all(),
             ];
             $numbered = [
                 Quote::NUMBER_SEQUENCE => count($quotes),
@@ -141,6 +145,7 @@ class RemoveDemoDataSeeder extends Seeder
             $this->delete('invoices', Invoice::ALIAS, $invoices);
             DB::table('quotes')->whereIn('id', $quotes)->update(['revised_from_id' => null]);
             $this->delete('quotes', Quote::ALIAS, $quotes);
+            $this->delete('booking_photos', BookingPhoto::ALIAS, $this->ids(DB::table('booking_photos')->whereIn('booking_id', $bookings)));
             $this->delete('bookings', Booking::ALIAS, $bookings);
             $this->delete('tasks', Task::ALIAS, $tasks);
             $this->delete('customer_messages', CustomerMessage::ALIAS, $messages);
@@ -148,6 +153,7 @@ class RemoveDemoDataSeeder extends Seeder
             $this->delete('lead_submissions', LeadSubmission::ALIAS, $this->ids(DB::table('lead_submissions')->whereIn('deal_id', $deals)));
             $this->demoLeads()->delete();
             DB::table('email_threads')->where('context_type', Deal::ALIAS)->whereIn('context_id', $deals)->update(['context_type' => null, 'context_id' => null]);
+            DB::table('lead_scores')->whereIn('deal_id', $deals)->delete();
             DB::table('lead_attributions')->whereIn('deal_id', $deals)->delete();
             DB::table('deal_stage_changes')->whereIn('deal_id', $deals)->delete();
             $this->delete('deals', Deal::ALIAS, $deals);

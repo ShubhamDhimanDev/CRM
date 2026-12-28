@@ -79,6 +79,9 @@ tags:
 
 # DES-0007: CRM core domain and schema
 
+> **Extended 2026-12-28 by [DES-0021](DES-0021-lead-scoring-incomplete-leads.md):**
+> lead scoring, alerts about the best leads, and forms that visitors did not finish.
+>
 > **Amended 2026-12-11 by [DES-0009](DES-0009-money-tax-catalogue-quotes-numbering.md):**
 > `deals.value` is `decimal(19, 4)` with the `AsMoney` cast, rounded to the
 > currency's minor units on write, in the DES-0009 M9 basis; this replaces

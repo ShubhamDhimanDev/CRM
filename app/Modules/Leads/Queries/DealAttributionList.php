@@ -64,6 +64,7 @@ class DealAttributionList
                 ...$textColumns,
                 $this->column('leads.service_area', __('Service area'), ListFieldType::Select, fn (LeadAttribution $attribution): ?array => $attribution->serviceArea === null ? null : [['label' => $attribution->serviceArea->name]], 'serviceArea'),
                 $this->column('leads.out_of_area', __('Out of area'), ListFieldType::Boolean, fn (LeadAttribution $attribution): bool => $attribution->out_of_area),
+                $this->column('leads.incomplete', __('Form not finished'), ListFieldType::Boolean, fn (LeadAttribution $attribution): bool => $attribution->is_incomplete),
                 $this->column('leads.escalated', __('Not contacted in time'), ListFieldType::Boolean, fn (LeadAttribution $attribution): bool => $attribution->escalated_at !== null),
             ],
             filters: [
@@ -72,6 +73,7 @@ class DealAttributionList
                 ...$textFilters,
                 $this->onAttribution(ListFilters::ids('leads.service_area', __('Service area'), ListFieldType::Select, 'service_area_id', $this->areaOptions(...))),
                 $this->flagFilter('leads.out_of_area', __('Out of area'), fn (Builder $query): Builder => $query->where($query->qualifyColumn('out_of_area'), true)),
+                $this->flagFilter('leads.incomplete', __('Form not finished'), fn (Builder $query): Builder => $query->where($query->qualifyColumn('is_incomplete'), true)),
                 $this->flagFilter('leads.escalated', __('Not contacted in time'), fn (Builder $query): Builder => $query->whereNotNull($query->qualifyColumn('escalated_at'))),
             ],
         );

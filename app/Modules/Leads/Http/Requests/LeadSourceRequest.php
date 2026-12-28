@@ -43,6 +43,8 @@ class LeadSourceRequest extends FormRequest
             'allowed_origins' => ['nullable', 'string', 'max:20000'],
             'success_url' => ['nullable', 'string'],
             'submit_label' => ['nullable', 'string'],
+            'keep_unfinished' => ['required', 'boolean'],
+            'consent_text' => ['nullable', 'string'],
         ];
     }
 
@@ -71,6 +73,8 @@ class LeadSourceRequest extends FormRequest
             allowedOrigins: $this->textList('allowed_origins'),
             successUrl: $this->text('success_url'),
             submitLabel: $this->text('submit_label'),
+            keepsUnfinished: $this->boolean('keep_unfinished'),
+            consentText: $this->text('consent_text'),
         );
     }
 

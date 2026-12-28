@@ -28,11 +28,14 @@ class RespondWithPdf
         return Storage::disk(StoreDocument::DISK)->response($path, $fileName, self::HEADERS);
     }
 
-    public function made(RenderedDocument $pdf): Response
+    /**
+     * @param  string|null  $fileName  Null for the name of the document itself
+     */
+    public function made(RenderedDocument $pdf, ?string $fileName = null): Response
     {
         return response($pdf->contents, headers: [
             ...self::HEADERS,
-            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $pdf->fileName()),
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $fileName ?? $pdf->fileName()),
         ]);
     }
 }

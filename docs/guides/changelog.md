@@ -39,6 +39,10 @@ to come.
   lead forms, entry by hand and CSV import; channels, rules that assign leads,
   alerts, an automatic answer, a warning when nobody reacts, duplicates and
   merging.
+- **Lead scoring:** points and bands such as Hot, set in the admin panel, and an alert to
+  the managers.
+- **Incomplete leads:** a website form that a visitor left can become a lead, when they
+  agreed. Off until switched on for a form.
 - **Sales:** contacts, pipelines as board and list, saved views, search, notes,
   calls, tasks, a daily agenda, CSV export. The pack for mobile service businesses
   brings a view of today's paid-social leads that nobody contacted.
@@ -51,7 +55,9 @@ to come.
   payments by hand and with Stripe, receipts, reminders, refunds
   made in Stripe.
 - **Jobs:** technicians, business hours, booking windows, a calendar, "My jobs",
-  confirmations and reminders to customers.
+  confirmations and reminders to customers. On a phone, technicians navigate to a
+  job, tick a checklist, add photos and let the customer sign. A dispatch board gives
+  jobs to technicians and vehicles and opens the route of a day in Google Maps.
 - **Privacy:** erasing the personal data of a contact for good, by hand or 30 days
   after deleting or merging it.
 - **Automation:** rules with switches and waiting times, templates for customer
@@ -60,6 +66,8 @@ to come.
   records and admin settings they may change themselves.
 - **Dashboard:** new leads, response time, open pipeline, won revenue and
   conversion.
+- **Reports:** sales by owner, and leads, wins and won value by source, channel and
+  campaign, as CSV and PDF, and by email every week or month once switched on.
 
 ### Credit notes and refunds
 

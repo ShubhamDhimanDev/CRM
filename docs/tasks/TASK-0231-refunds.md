@@ -48,6 +48,7 @@ refund a payment by hand or through Stripe. The design is
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-28 - backend-developer - built; status `in-review`. Tests on PHP 8.3 with main merged: 2,737 tests; SQLite 2,724 passed and 13 skipped, MariaDB 10.11 all passed.
+- 2026-12-28 - backend-developer - combined with the technician, reports and lead scoring work: 2,853 tests pass on MariaDB 10.11; on SQLite one navigation test failed on the merge itself and passes since it was fixed, 13 skipped.
 
 ## Outcome
 

@@ -68,4 +68,23 @@ final readonly class ReportPeriod
 
         return $periods;
     }
+
+    /**
+     * The period to compare with: as many calendar months when this one is
+     * whole months, otherwise as many days, right before it.
+     */
+    public function before(Clock $clock): self
+    {
+        $first = CarbonImmutable::parse($this->firstDay, 'UTC');
+        $last = CarbonImmutable::parse($this->lastDay, 'UTC');
+
+        if ($first->day === 1 && $last->isLastOfMonth()) {
+            $months = ($last->year - $first->year) * 12 + $last->month - $first->month + 1;
+            $start = $first->subMonths($months);
+        } else {
+            $start = $first->subDays((int) $first->diffInDays($last) + 1);
+        }
+
+        return self::days($clock, $start->toDateString(), $first->subDay()->toDateString());
+    }
 }

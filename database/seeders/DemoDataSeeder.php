@@ -24,6 +24,7 @@ use App\Modules\Catalogue\Models\CatalogueItem;
 use App\Modules\Contacts\Data\ContactData;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Leads\Actions\CaptureLead;
+use App\Modules\Leads\Actions\ScoreLeads;
 use App\Modules\Leads\Data\AttributionData;
 use App\Modules\Leads\Data\LeadData;
 use App\Modules\Leads\Enums\SubmissionStatus;
@@ -38,6 +39,7 @@ use App\Modules\Pipelines\Actions\MarkDealLost;
 use App\Modules\Pipelines\Actions\MarkDealWon;
 use App\Modules\Pipelines\Actions\MoveDealToStage;
 use App\Modules\Pipelines\Enums\DealPriority;
+use App\Modules\Pipelines\Enums\DealStatus;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Pipelines\Models\LostReason;
 use App\Modules\Pipelines\Models\Pipeline;
@@ -213,6 +215,9 @@ class DemoDataSeeder extends Seeder
                 $step();
             }
         });
+
+        // The events that score a lead were kept quiet above.
+        app(ScoreLeads::class)->handle(Deal::query()->where('status', DealStatus::Open)->get());
 
         $this->command->info(sprintf(
             'Added %d contacts, %d deals, %d quotes, %d jobs and %d invoices.',

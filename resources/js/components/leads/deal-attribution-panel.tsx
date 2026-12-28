@@ -22,6 +22,7 @@ export type DealAttributionPanelProps = {
     locality: string | null;
     serviceArea: string | null;
     isOutOfArea: boolean;
+    isIncomplete: boolean;
     capturedAt: string;
 };
 
@@ -34,11 +35,17 @@ export function DealAttributionPanel(props: DealAttributionPanelProps) {
     const details: [label: string, value: ReactNode][] = [
         ['Source', props.source],
         ['Channel', props.channel],
+        [
+            'Form',
+            props.isIncomplete && (
+                <Badge variant="outline">Not finished by the customer</Badge>
+            ),
+        ],
         ['Captured', <ListCell type="date" value={props.capturedAt} />],
         ['Ad campaign', props.campaign],
         ['Ad set', props.adset],
         ['Ad', props.ad],
-        ['Form', props.form],
+        ['Ad form', props.form],
         ['UTM source', props.utmSource],
         ['UTM medium', props.utmMedium],
         ['UTM campaign', props.utmCampaign],

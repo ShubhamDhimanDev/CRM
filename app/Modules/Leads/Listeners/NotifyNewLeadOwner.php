@@ -69,7 +69,9 @@ class NotifyNewLeadOwner implements ShouldQueueAfterCommit
             [$deal->owner],
             new NotificationData(
                 title: __('New lead: :contact', ['contact' => $deal->contact->display_name]),
-                body: __('Source: :source', ['source' => $submission->source->name]),
+                body: $submission->is_incomplete
+                    ? __('Source: :source. The customer did not finish the form.', ['source' => $submission->source->name])
+                    : __('Source: :source', ['source' => $submission->source->name]),
                 url: route('deals.show', $deal, absolute: false),
                 subject: $deal,
             ),

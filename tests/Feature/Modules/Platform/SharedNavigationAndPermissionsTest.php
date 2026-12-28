@@ -36,7 +36,11 @@ const CATALOGUE_LINK = ['key' => 'catalogue.items', 'label' => 'Catalogue', 'hre
 
 const TASKS_LINK = ['key' => 'activities.tasks', 'label' => 'Tasks', 'href' => '/tasks', 'icon' => 'list-checks'];
 
+const REPORTS_LINK = ['key' => 'reporting.reports', 'label' => 'Reports', 'href' => '/reports', 'icon' => 'chart-column'];
+
 const CALENDAR_LINK = ['key' => 'scheduling.calendar', 'label' => 'Calendar', 'href' => '/scheduling/calendar', 'icon' => 'calendar-days'];
+
+const DISPATCH_LINK = ['key' => 'scheduling.dispatch', 'label' => 'Dispatch', 'href' => '/scheduling/dispatch', 'icon' => 'route'];
 
 const MY_JOBS_LINK = ['key' => 'scheduling.my-jobs', 'label' => 'My jobs', 'href' => '/scheduling/my-jobs', 'icon' => 'calendar-check'];
 
@@ -128,7 +132,7 @@ it('leaves out items of disabled modules, even for the Owner', function () {
     $this->actingAs(userWithRole(DefaultRole::Owner))->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('navigation.main', [
-                ['label' => null, 'items' => [...DASHBOARD_GROUP['items'], BOARD_LINK, DEALS_LINK, QUOTES_LINK, CALENDAR_LINK, BILLING_LINK, CREDIT_NOTES_LINK, MY_JOBS_LINK, CONTACTS_LINK, CATALOGUE_LINK, TASKS_LINK]],
+                ['label' => null, 'items' => [...DASHBOARD_GROUP['items'], BOARD_LINK, DEALS_LINK, QUOTES_LINK, CALENDAR_LINK, DISPATCH_LINK, BILLING_LINK, CREDIT_NOTES_LINK, MY_JOBS_LINK, CONTACTS_LINK, CATALOGUE_LINK, TASKS_LINK, REPORTS_LINK]],
                 ['label' => 'Finance', 'items' => [ENTRIES_LINK]],
             ])
             ->where('navigation.hasAdmin', true)

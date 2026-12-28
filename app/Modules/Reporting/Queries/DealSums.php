@@ -40,9 +40,19 @@ class DealSums
      */
     public function sumOf(?stdClass $row): array
     {
-        // SQLite sums decimals as floats; MySQL returns the exact decimal string.
-        $sum = is_float($row?->value_sum) ? sprintf('%.4F', $row->value_sum) : ($row->value_sum ?? 0);
+        return ['count' => (int) ($row->deal_count ?? 0), 'value' => $this->money($row?->value_sum)->storageValue()];
+    }
 
-        return ['count' => (int) ($row->deal_count ?? 0), 'value' => Money::of($sum)->storageValue()];
+    /**
+     * An amount the database added up; null when there was nothing to add.
+     */
+    public function money(mixed $sum): Money
+    {
+        return Money::of(match (true) {
+            // SQLite sums decimals as floats; MySQL returns the exact decimal string.
+            is_float($sum) => sprintf('%.4F', $sum),
+            is_int($sum), is_string($sum) && is_numeric($sum) => $sum,
+            default => 0,
+        });
     }
 }
