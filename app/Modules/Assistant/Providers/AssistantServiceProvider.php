@@ -6,6 +6,7 @@ use App\Modules\Assistant\Actions\CreateSigningKeys;
 use App\Modules\Assistant\AssistantModule;
 use App\Modules\Assistant\Contracts\AdminActionRegistry;
 use App\Modules\Assistant\Mcp\CoreActions;
+use App\Modules\Assistant\Mcp\RecordActions;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
@@ -61,7 +62,7 @@ class AssistantServiceProvider extends ServiceProvider
         Passport::authorizationView('assistant.authorize');
 
         $this->callAfterResolving(AdminActionRegistry::class, function (AdminActionRegistry $actions): void {
-            $actions->add(...CoreActions::all());
+            $actions->add(...CoreActions::all(), ...RecordActions::all());
         });
 
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
@@ -72,7 +73,7 @@ class AssistantServiceProvider extends ServiceProvider
             $permissions->register(new PermissionDefinition(
                 name: self::PERMISSION,
                 label: 'Connect Claude',
-                description: 'Connect their own Claude, which can then do in the admin panel what they may do themselves.',
+                description: 'Connect their own Claude, which can then read and change in the CRM what they may themselves.',
                 group: 'Claude',
                 defaultRoles: [DefaultRole::Admin->value],
             ));

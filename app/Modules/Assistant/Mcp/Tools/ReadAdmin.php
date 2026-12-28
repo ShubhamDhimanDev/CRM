@@ -10,7 +10,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Read a page of the admin panel: a settings section, or a list such as users, pipelines or lead sources. Changes nothing.')]
+#[Description('Read from the CRM: a list such as contacts, deals, tasks or invoices, one record, the calendar, the dashboard, or a page of the admin panel. Changes nothing.')]
 #[IsReadOnly]
 class ReadAdmin extends AdminTool
 {
@@ -19,14 +19,14 @@ class ReadAdmin extends AdminTool
         return [
             ...parent::schema($schema),
             'fields' => $schema->object()->description('Filters and the page of a list, as describe-admin-action shows them.'),
-            'only' => $schema->array()->items($schema->string())->description('Return only these parts of the answer, for example ["values"] of a settings section, to leave out long lists of options.'),
+            'only' => $schema->array()->items($schema->string())->description('Return only these parts of the answer, for example ["rows"] of a list or ["values"] of a settings section, to leave out long lists of options.'),
         ];
     }
 
     public function handle(Request $request): Response
     {
-        $result = $this->runAs(ActionKind::Read, $request, $this->map($request, 'fields'));
-        $only = array_filter($this->map($request, 'only'), is_string(...));
+        $only = array_values(array_filter($this->map($request, 'only'), is_string(...)));
+        $result = $this->runAs(ActionKind::Read, $request, $this->map($request, 'fields'), only: $only);
 
         if (! $result->isSuccessful || $only === []) {
             return $this->respond($result);

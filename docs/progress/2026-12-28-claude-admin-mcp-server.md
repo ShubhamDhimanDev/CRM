@@ -6,7 +6,7 @@ status: final
 owner: main-session
 created: 2026-12-28
 updated: 2026-12-28
-related: [TASK-0154, DES-0014]
+related: [TASK-0154, TASK-0156, DES-0014]
 tags: [mcp, claude]
 ---
 
@@ -20,12 +20,14 @@ connections and a guide.
 ## Done
 
 - TASK-0154: Let Claude handle the admin settings → in review
+- TASK-0156: Let Claude work with the CRM records over MCP → in review
 
 ## Status changes
 
 | ID        | From | To        |
 | --------- | ---- | --------- |
 | TASK-0154 | new  | in-review |
+| TASK-0156 | new  | in-review |
 
 ## Decisions made
 
