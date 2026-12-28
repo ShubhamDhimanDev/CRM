@@ -17,6 +17,7 @@ final readonly class GatewayEvent
      * @param  string|null  $checkoutExternalId  For everything about a checkout
      * @param  string|null  $paymentExternalId  For a payment that succeeded and for refunds
      * @param  string|null  $refundExternalId  For refunds
+     * @param  string|null  $refundReference  The CRM's own id of a refund it asked for (`RefundRequest::$reference`)
      * @param  Money|null  $amount  What was paid or refunded
      * @param  string|null  $currency  Of the amount, an upper-case ISO 4217 code
      */
@@ -29,5 +30,6 @@ final readonly class GatewayEvent
         public ?string $refundExternalId = null,
         public ?Money $amount = null,
         public ?string $currency = null,
+        public ?string $refundReference = null,
     ) {}
 }

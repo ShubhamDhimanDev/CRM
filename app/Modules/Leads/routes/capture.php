@@ -20,6 +20,12 @@ Route::post('capture/{publicKey}', [FormCaptureController::class, 'store'])
     ->middleware('throttle:leads-capture')
     ->name('leads.capture.store');
 
+// What a visitor typed in a form they have not sent, with their consent.
+Route::post('capture/{publicKey}/unfinished', [FormCaptureController::class, 'unfinished'])
+    ->where('publicKey', '[A-Za-z0-9]{1,64}')
+    ->middleware('throttle:leads-capture')
+    ->name('leads.capture.unfinished');
+
 Route::options('capture/{publicKey}', [FormCaptureController::class, 'preflight'])
     ->where('publicKey', '[A-Za-z0-9]{1,64}')
     ->middleware('throttle:60,1,leads-preflight')

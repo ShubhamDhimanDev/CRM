@@ -34,6 +34,8 @@ class LeadSourceRules
 
     public const int URL_MAX = 2000;
 
+    public const int CONSENT_MAX = 500;
+
     /**
      * One of these must be mapped, or every post would be refused.
      */
@@ -185,10 +187,41 @@ class LeadSourceRules
                 'allowed_origins' => $this->origins($data->allowedOrigins),
                 'success_url' => $this->successUrl($data->successUrl),
                 'submit_label' => $this->submitLabel($data->submitLabel),
+                'keep_unfinished' => $this->keepsUnfinished($data),
+                'consent_text' => $this->consentText($data->consentText),
             ];
         }
 
         return array_filter($options, fn (mixed $value): bool => ! in_array($value, [null, false, []], true));
+    }
+
+    /**
+     * Unfinished forms come in without a captcha, so a form that needs one
+     * cannot keep them: bots would come in that way.
+     *
+     * @throws ValidationException keyed `keep_unfinished`
+     */
+    private function keepsUnfinished(LeadSourceData $data): bool
+    {
+        if ($data->keepsUnfinished && $data->requiresCaptcha) {
+            throw ValidationException::withMessages(['keep_unfinished' => __('Unfinished forms cannot be kept while the form asks for a captcha. Choose one of the two.')]);
+        }
+
+        return $data->keepsUnfinished;
+    }
+
+    /**
+     * @throws ValidationException keyed `consent_text`
+     */
+    private function consentText(?string $text): ?string
+    {
+        $text = trim((string) $text);
+
+        if (mb_strlen($text) > self::CONSENT_MAX) {
+            throw ValidationException::withMessages(['consent_text' => __('Enter a text of at most :max characters.', ['max' => self::CONSENT_MAX])]);
+        }
+
+        return $text === '' || $text === FormOptions::DEFAULT_CONSENT_TEXT ? null : $text;
     }
 
     /**

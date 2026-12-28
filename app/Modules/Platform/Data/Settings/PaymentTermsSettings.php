@@ -33,7 +33,8 @@ final class PaymentTermsSettings implements SettingsGroup
     public const int BANK_VALUE_MAX = 100;
 
     /**
-     * Fits `invoices.title`, string(100) (DES-0011).
+     * Fits `invoices.title` and `credit_notes.title`, string(100) (DES-0011,
+     * DES-0023).
      */
     public const int DOCUMENT_TITLE_MAX = 100;
 
@@ -48,6 +49,7 @@ final class PaymentTermsSettings implements SettingsGroup
         public readonly ?string $terms_text,
         public readonly array $bank_details,
         public readonly string $document_title,
+        public readonly string $credit_note_title,
         public readonly ?string $invoice_footer,
     ) {}
 
@@ -63,6 +65,7 @@ final class PaymentTermsSettings implements SettingsGroup
             'terms_text' => null,
             'bank_details' => [],
             'document_title' => 'Invoice',
+            'credit_note_title' => 'Credit note',
             'invoice_footer' => null,
         ];
     }
@@ -77,6 +80,7 @@ final class PaymentTermsSettings implements SettingsGroup
             'bank_details.*.label' => ['required', 'string', 'max:'.self::BANK_LABEL_MAX, 'distinct:ignore_case'],
             'bank_details.*.value' => ['required', 'string', 'max:'.self::BANK_VALUE_MAX],
             'document_title' => ['required', 'string', 'max:'.self::DOCUMENT_TITLE_MAX],
+            'credit_note_title' => ['required', 'string', 'max:'.self::DOCUMENT_TITLE_MAX],
             'invoice_footer' => ['nullable', 'string', 'max:'.self::INVOICE_FOOTER_MAX],
         ];
     }
@@ -99,6 +103,7 @@ final class PaymentTermsSettings implements SettingsGroup
             terms_text: self::nullableString($values['terms_text']),
             bank_details: $bankDetails,
             document_title: self::stringValue($values['document_title'], 'Invoice'),
+            credit_note_title: self::stringValue($values['credit_note_title'], 'Credit note'),
             invoice_footer: self::nullableString($values['invoice_footer']),
         );
     }
@@ -110,6 +115,7 @@ final class PaymentTermsSettings implements SettingsGroup
             'terms_text' => $this->terms_text,
             'bank_details' => $this->bank_details,
             'document_title' => $this->document_title,
+            'credit_note_title' => $this->credit_note_title,
             'invoice_footer' => $this->invoice_footer,
         ];
     }

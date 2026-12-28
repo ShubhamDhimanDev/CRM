@@ -12,6 +12,7 @@ enum InvoiceState: string
 {
     case Discarded = 'discarded';
     case Void = 'void';
+    case Credited = 'credited';
     case Paid = 'paid';
     case Overdue = 'overdue';
     case PartiallyPaid = 'partially_paid';

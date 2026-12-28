@@ -8,6 +8,10 @@
  * the definition can become markup and a strict page needs no exception for
  * inline styles. The look comes from the website; the `crm-form` classes are
  * there to style.
+ *
+ * When the CRM keeps unfinished forms, the visitor is asked first with a box
+ * that starts empty (DES-0021, #4). Nothing leaves the page before they tick
+ * it; what they typed is then sent when they leave without sending the form.
  */
 // eslint-disable-next-line no-unused-vars
 function crmLeadForm(form, script) {
@@ -183,6 +187,92 @@ function crmLeadForm(form, script) {
         };
     };
 
+    /**
+     * The box that asks whether an unfinished form may be kept, and what sends
+     * it. `isOpen` says whether the visitor may still send the form.
+     */
+    const addUnfinished = (isOpen) => {
+        const box = element('input', { type: 'checkbox' });
+        const row = element(
+            'label',
+            { className: 'crm-form-choice crm-form-consent' },
+            [box, ' ' + form.unfinished.consent],
+        );
+        row.style.display = 'block';
+        row.style.marginBottom = '1em';
+
+        const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+            n.toString(16).padStart(2, '0'),
+        ).join('');
+        let sent = '';
+
+        const send = (data, consent) => {
+            data.append(form.unfinished.draftField, id);
+            data.append(form.unfinished.consentField, consent);
+
+            void fetch(form.unfinished.url, {
+                method: 'POST',
+                body: data,
+                credentials: 'omit',
+                // The page may be gone before the answer comes.
+                keepalive: true,
+            }).catch(() => {});
+        };
+
+        const leave = () => {
+            const node = box.form;
+
+            if (!node || !box.checked || !isOpen()) {
+                return;
+            }
+
+            const canBeReached = [
+                ...node.querySelectorAll('[type="email"], [type="tel"]'),
+            ].some((input) => input.value.trim() && input.checkValidity());
+            const data = formData(node);
+            const typed = data.toString();
+
+            if (canBeReached && typed !== sent) {
+                sent = typed;
+                send(data, '1');
+            }
+        };
+
+        // Phones often end a page without `pagehide`, after hiding it.
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                leave();
+            }
+        });
+        window.addEventListener('pagehide', leave);
+
+        box.addEventListener('change', () => {
+            if (!box.checked && sent) {
+                sent = '';
+                send(new URLSearchParams(), '0');
+            }
+        });
+
+        return {
+            row,
+            /** Names the draft in the form that is sent, which replaces it. */
+            addTo: (data) => {
+                if (sent) {
+                    data.append(form.unfinished.draftField, id);
+                }
+            },
+        };
+    };
+
+    /** What the visitor filled in and how they arrived. */
+    const formData = (node) => {
+        const data = new URLSearchParams(new FormData(node));
+        data.append('landing_page', window.location.href);
+        data.append('referrer', document.referrer);
+
+        return data;
+    };
+
     const draw = () => {
         const place = findPlace();
 
@@ -200,9 +290,14 @@ function crmLeadForm(form, script) {
             className: 'crm-form-submit',
             textContent: form.texts.submit,
         });
+        let isSent = false;
+        const unfinished = form.unfinished
+            ? addUnfinished(() => !isSent && !button.disabled)
+            : null;
         const node = element('form', { className: 'crm-form' }, [
             ...form.fields.map(addField),
             addTrap(),
+            ...(unfinished ? [unfinished.row] : []),
             captcha,
             problem,
             button,
@@ -215,9 +310,12 @@ function crmLeadForm(form, script) {
                 return;
             }
 
-            const data = new URLSearchParams(new FormData(node));
-            data.append('landing_page', window.location.href);
-            data.append('referrer', document.referrer);
+            const data = formData(node);
+
+            if (unfinished) {
+                unfinished.addTo(data);
+            }
+
             problem.textContent = '';
             button.disabled = true;
             button.textContent = form.texts.sending;
@@ -236,6 +334,8 @@ function crmLeadForm(form, script) {
                 )
                 .catch(() => ({ ok: false, answer: {} }))
                 .then(({ ok, answer }) => {
+                    isSent = ok;
+
                     if (ok && form.successUrl) {
                         window.location.assign(form.successUrl);
 

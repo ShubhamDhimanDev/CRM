@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Modules\Activities\Models\Activity;
 use App\Modules\Activities\Models\Task;
+use App\Modules\Billing\Models\CreditNote;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Catalogue\Models\CatalogueItem;
 use App\Modules\Communications\Models\CustomerMessage;
@@ -19,6 +20,7 @@ use App\Modules\Platform\Actions\StoreDocument;
 use App\Modules\Platform\Models\Team;
 use App\Modules\Quotes\Models\Quote;
 use App\Modules\Scheduling\Models\Booking;
+use App\Modules\Scheduling\Models\BookingPhoto;
 use App\Modules\Scheduling\Models\Technician;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Seeder;
@@ -112,6 +114,7 @@ class RemoveDemoDataSeeder extends Seeder
             $quotes = $this->ids(DB::table('quotes')->whereIn('deal_id', $deals));
             $invoices = $this->ids(DB::table('invoices')->whereIn('deal_id', $deals));
             $bookings = $this->ids(DB::table('bookings')->whereIn('deal_id', $deals));
+            $creditNotes = $this->ids(DB::table('credit_notes')->whereIn('invoice_id', $invoices));
             $payments = $this->ids(DB::table('payments')->whereIn('invoice_id', $invoices));
             $tasks = $this->ids(DB::table('tasks')->where('context_type', Deal::ALIAS)->whereIn('context_id', $deals));
             $messages = $this->ids(DB::table('customer_messages')->where('context_type', Deal::ALIAS)->whereIn('context_id', $deals));
@@ -119,10 +122,15 @@ class RemoveDemoDataSeeder extends Seeder
             $files = [
                 ...DB::table('quotes')->whereIn('id', $quotes)->whereNotNull('pdf_path')->pluck('pdf_path')->all(),
                 ...DB::table('invoices')->whereIn('id', $invoices)->whereNotNull('pdf_path')->pluck('pdf_path')->all(),
+                ...DB::table('credit_notes')->whereIn('id', $creditNotes)->whereNotNull('pdf_path')->pluck('pdf_path')->all(),
+                ...DB::table('bookings')->whereIn('id', $bookings)->whereNotNull('signature_path')->pluck('signature_path')->all(),
+                ...DB::table('booking_photos')->whereIn('booking_id', $bookings)->pluck('path')->all(),
+                ...DB::table('booking_photos')->whereIn('booking_id', $bookings)->pluck('thumbnail_path')->all(),
             ];
             $numbered = [
                 Quote::NUMBER_SEQUENCE => count($quotes),
                 Invoice::NUMBER_SEQUENCE => DB::table('invoices')->whereIn('id', $invoices)->whereNotNull('number')->count(),
+                CreditNote::NUMBER_SEQUENCE => count($creditNotes),
             ];
 
             $this->forget(Payment::ALIAS, $payments);
@@ -132,9 +140,12 @@ class RemoveDemoDataSeeder extends Seeder
             DB::table('payments')->whereIn('id', $payments)->delete();
             DB::table('payment_checkouts')->whereIn('invoice_id', $invoices)->delete();
 
+            // With their lines.
+            $this->delete('credit_notes', CreditNote::ALIAS, $creditNotes);
             $this->delete('invoices', Invoice::ALIAS, $invoices);
             DB::table('quotes')->whereIn('id', $quotes)->update(['revised_from_id' => null]);
             $this->delete('quotes', Quote::ALIAS, $quotes);
+            $this->delete('booking_photos', BookingPhoto::ALIAS, $this->ids(DB::table('booking_photos')->whereIn('booking_id', $bookings)));
             $this->delete('bookings', Booking::ALIAS, $bookings);
             $this->delete('tasks', Task::ALIAS, $tasks);
             $this->delete('customer_messages', CustomerMessage::ALIAS, $messages);
@@ -142,6 +153,7 @@ class RemoveDemoDataSeeder extends Seeder
             $this->delete('lead_submissions', LeadSubmission::ALIAS, $this->ids(DB::table('lead_submissions')->whereIn('deal_id', $deals)));
             $this->demoLeads()->delete();
             DB::table('email_threads')->where('context_type', Deal::ALIAS)->whereIn('context_id', $deals)->update(['context_type' => null, 'context_id' => null]);
+            DB::table('lead_scores')->whereIn('deal_id', $deals)->delete();
             DB::table('lead_attributions')->whereIn('deal_id', $deals)->delete();
             DB::table('deal_stage_changes')->whereIn('deal_id', $deals)->delete();
             $this->delete('deals', Deal::ALIAS, $deals);
@@ -306,7 +318,11 @@ class RemoveDemoDataSeeder extends Seeder
     private function giveNumbersBack(array $numbered): void
     {
         foreach ($numbered as $sequence => $count) {
-            $table = $sequence === Quote::NUMBER_SEQUENCE ? 'quotes' : 'invoices';
+            $table = match ($sequence) {
+                Quote::NUMBER_SEQUENCE => 'quotes',
+                CreditNote::NUMBER_SEQUENCE => 'credit_notes',
+                default => 'invoices',
+            };
             $row = DB::table('number_sequences')->where('key', $sequence)->first(['id', 'next_number', 'reset_period']);
 
             if ($row !== null && $row->reset_period === 'never' && $row->next_number > $count && ! DB::table($table)->whereNotNull('number')->exists()) {

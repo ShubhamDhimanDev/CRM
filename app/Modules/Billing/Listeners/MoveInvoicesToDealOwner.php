@@ -3,14 +3,15 @@
 namespace App\Modules\Billing\Listeners;
 
 use App\Modules\Billing\Enums\InvoiceStatus;
+use App\Modules\Billing\Models\CreditNote;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Pipelines\Events\DealOwnerChanged;
 use App\Modules\Pipelines\Models\Deal;
 
 /**
  * Gives a deal's invoices to its new owner and team while they are neither
- * paid nor void (DES-0011 "Listeners"). The deal's own audit entry tells of
- * the change. Runs also while Billing is switched off, so nothing is out of
+ * paid, credited in full nor void (DES-0011 "Listeners"), with their credit
+ * notes. The deal's own audit entry tells of the change. Runs also while Billing is switched off, so nothing is out of
  * step later.
  */
 class MoveInvoicesToDealOwner
@@ -23,10 +24,12 @@ class MoveInvoicesToDealOwner
             return;
         }
 
-        Invoice::query()
+        $access = ['owner_id' => $deal->owner_id, 'team_id' => $deal->team_id];
+        $invoices = Invoice::query()
             ->where('deal_id', $deal->id)
-            ->whereNotIn('status', [InvoiceStatus::Paid, InvoiceStatus::Void])
-            ->toBase()
-            ->update(['owner_id' => $deal->owner_id, 'team_id' => $deal->team_id]);
+            ->whereNotIn('status', [InvoiceStatus::Paid, InvoiceStatus::Credited, InvoiceStatus::Void]);
+
+        CreditNote::query()->whereIn('invoice_id', $invoices->clone()->select('id'))->toBase()->update($access);
+        $invoices->toBase()->update($access);
     }
 }

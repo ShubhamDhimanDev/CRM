@@ -3,10 +3,9 @@
 namespace App\Modules\Scheduling\Queries;
 
 use App\Models\User;
-use App\Modules\Automation\Contracts\Clock;
-use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Scheduling\Enums\BookingStatus;
 use App\Modules\Scheduling\Models\Booking;
+use App\Modules\Scheduling\Models\Technician;
 
 /**
  * One booked job as its page and the technician's list show it (DES-0010 B5):
@@ -16,7 +15,7 @@ use App\Modules\Scheduling\Models\Booking;
 class BookingView
 {
     public function __construct(
-        private readonly Settings $settings,
+        private readonly JobSheet $jobSheet,
         private readonly BookingTimes $times,
     ) {}
 
@@ -25,11 +24,12 @@ class BookingView
      */
     public function page(Booking $booking, User $user): array
     {
-        $booking->loadMissing(['deal', 'contact', 'technician:id,name', 'owner:id,name', 'creator:id,name', 'completer:id,name', 'canceller:id,name']);
+        $booking->loadMissing(['deal', 'contact', 'technician:id,name', 'vehicle', 'owner:id,name', 'creator:id,name', 'completer:id,name', 'canceller:id,name']);
 
         return [
             ...$this->row($booking, $user),
             'technician' => ['id' => $booking->technician->id, 'name' => $booking->technician->name],
+            'vehicle' => ($booking->vehicle ?? ($booking->status === BookingStatus::Scheduled ? Technician::query()->with('vehicle')->firstWhere('user_id', $booking->technician_id)?->vehicle : null))?->name,
             'owner' => $booking->owner?->name,
             'deal' => [
                 'id' => $booking->deal->id,
@@ -58,12 +58,13 @@ class BookingView
             'cancelledAt' => $booking->cancelled_at?->toIso8601String(),
             'cancelledBy' => $booking->canceller?->name,
             'cancelReason' => $booking->cancelReasonText(),
+            'sheet' => $this->jobSheet->page($booking),
             'customFields' => $booking->deal->customFields(),
         ];
     }
 
     /**
-     * @return array{id: int, title: string, status: string, day: string, date: string, window: string, address: string|null, customer: string, phone: string|null, notes: string|null, canComplete: bool}
+     * @return array{id: int, title: string, status: string, day: string, date: string, window: string, address: string|null, directionsUrl: string|null, customer: string, phone: string|null, notes: string|null, canComplete: bool}
      */
     public function row(Booking $booking, User $user): array
     {
@@ -75,20 +76,11 @@ class BookingView
             'date' => $booking->local_date,
             'window' => $this->times->window($booking->starts_at, $booking->ends_at),
             'address' => $booking->address(),
+            'directionsUrl' => $booking->directionsUrl(),
             'customer' => $booking->contact->display_name,
             'phone' => $booking->contact->phone,
             'notes' => $booking->notes,
-            'canComplete' => $this->hasBegun($booking) && $user->can('complete', $booking),
+            'canComplete' => $this->jobSheet->hasBegun($booking) && $user->can('complete', $booking),
         ];
-    }
-
-    /**
-     * Whether the job is still to be done and its day has come.
-     */
-    private function hasBegun(Booking $booking): bool
-    {
-        $clock = Clock::fromSettings($this->settings);
-
-        return $booking->status === BookingStatus::Scheduled && $clock->localDate($clock->now()) >= $booking->local_date;
     }
 }

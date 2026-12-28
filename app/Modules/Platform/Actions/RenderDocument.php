@@ -63,6 +63,18 @@ class RenderDocument
     }
 
     /**
+     * A document that is of no record, such as a report.
+     *
+     * @param  string  $key  Names its view, for example `reporting.report`
+     *
+     * @throws InvalidArgumentException when it has no view
+     */
+    public function withData(string $key, DocumentData $data): RenderedDocument
+    {
+        return $this->render($key, $data, 0);
+    }
+
+    /**
      * An example of the layout, for the settings page of documents. It is of
      * no record, so no module registers it.
      */

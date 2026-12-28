@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
 class SaveLeadSource
 {
     /** The options this Action sets; others, such as a client's own, stay. */
-    private const array OPTIONS = ['fields', 'default_tags', 'default_channel', 'captcha', 'honeypot', 'allowed_origins', 'success_url', 'submit_label'];
+    private const array OPTIONS = ['fields', 'default_tags', 'default_channel', 'captcha', 'honeypot', 'allowed_origins', 'success_url', 'submit_label', 'keep_unfinished', 'consent_text'];
 
     public function __construct(
         private readonly LeadSourceRules $rules,

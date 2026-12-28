@@ -19,7 +19,7 @@ class AttributionForDeal
      * Null for a deal without attribution. Of the click ids only the names,
      * because the values mean nothing to people.
      *
-     * @return array{source: string, channel: string, utmSource: string|null, utmMedium: string|null, utmCampaign: string|null, utmTerm: string|null, utmContent: string|null, campaign: string|null, adset: string|null, ad: string|null, form: string|null, clickIds: list<string>, referrer: string|null, landingPage: string|null, postcode: string|null, locality: string|null, serviceArea: string|null, isOutOfArea: bool, capturedAt: string}|null
+     * @return array{source: string, channel: string, utmSource: string|null, utmMedium: string|null, utmCampaign: string|null, utmTerm: string|null, utmContent: string|null, campaign: string|null, adset: string|null, ad: string|null, form: string|null, clickIds: list<string>, referrer: string|null, landingPage: string|null, postcode: string|null, locality: string|null, serviceArea: string|null, isOutOfArea: bool, isIncomplete: bool, capturedAt: string}|null
      */
     public function handle(Deal $deal): ?array
     {
@@ -51,6 +51,7 @@ class AttributionForDeal
             'locality' => $attribution->locality,
             'serviceArea' => $attribution->serviceArea?->name,
             'isOutOfArea' => $attribution->out_of_area,
+            'isIncomplete' => $attribution->is_incomplete,
             'capturedAt' => $attribution->captured_at->toIso8601String(),
         ];
     }

@@ -81,21 +81,67 @@ export type JobRow = {
     date: string;
     window: string;
     address: string | null;
+    /** Opens the maps app of a phone. */
+    directionsUrl: string | null;
     customer: string;
     phone: string | null;
     notes: string | null;
     canComplete: boolean;
 };
 
+/** The open jobs of a day in Google Maps. */
+export type JobRoute = {
+    url: string;
+    stops: number;
+    /** Jobs without an address, or too many for one route. */
+    leftOut: number;
+};
+
 export type MyJobsPageProps = {
     today: string;
     jobs: JobRow[];
+    /** Through the jobs of today; null when there is no address. */
+    route: JobRoute | null;
+    /** Jobs of today that are done. */
+    done: JobRow[];
     /** Jobs of earlier days that are neither done nor cancelled. */
     late: JobRow[];
 };
 
+export type JobChecklistItem = {
+    label: string;
+    doneAt: string | null;
+    doneBy: string | null;
+};
+
+export type JobPhoto = {
+    id: number;
+    width: number;
+    height: number;
+    addedAt: string | null;
+    addedBy: string | null;
+};
+
+/** What the technician records on a job (DES-0022). */
+export type JobSheet = {
+    checklist: JobChecklistItem[];
+    photos: JobPhoto[];
+    photosMax: number;
+    signature: {
+        name: string | null;
+        statement: string | null;
+        signedAt: string | null;
+    } | null;
+    /** What the customer signs. */
+    statement: string;
+    /** What the settings still ask for, in words. */
+    missing: string[];
+};
+
 export type BookingPageData = JobRow & {
+    sheet: JobSheet;
     technician: { id: number; name: string };
+    vehicle: string | null;
     owner: string | null;
     deal: { id: number; title: string; canView: boolean };
     contact: {
@@ -188,6 +234,8 @@ export type TechnicianSummary = {
     colour: string | null;
     isActive: boolean;
     isUserActive: boolean;
+    /** The usual one. */
+    vehicle: { id: number; name: string } | null;
     blocks: TechnicianBlock[];
 };
 
@@ -195,7 +243,57 @@ export type TechniciansPageProps = {
     technicians: TechnicianSummary[];
     /** Active users who are no technicians yet. */
     users: ListOption[];
+    /** Vehicles in use. */
+    vehicles: ListOption[];
 };
+
+export type VehicleSummary = {
+    id: number;
+    name: string;
+    registration: string | null;
+    isActive: boolean;
+    /** Whose usual one it is. */
+    technicians: string[];
+};
+
+export type VehiclesPageProps = { vehicles: VehicleSummary[] };
+
+export type DispatchJob = {
+    id: number;
+    title: string;
+    customer: string;
+    status: BookingStatus;
+    window: string;
+    address: string | null;
+    /** Chosen for this job; null for the usual one of the technician. */
+    vehicleId: number | null;
+    vehicle: string | null;
+    /** Somebody else who has the vehicle at the same time. */
+    vehicleAlsoWith: string | null;
+    canChange: boolean;
+};
+
+export type DispatchTechnician = CalendarTechnician & {
+    canGetJobs: boolean;
+    /** The usual one. */
+    vehicle: string | null;
+    jobs: DispatchJob[];
+    route: JobRoute | null;
+    /** When they are away or have a job the user cannot see, in words. */
+    unavailable: string[];
+};
+
+export type DispatchBoard = {
+    date: string;
+    today: string;
+    previous: string;
+    next: string;
+    label: string;
+    technicians: DispatchTechnician[];
+    vehicles: ListOption[];
+};
+
+export type DispatchPageProps = { board: DispatchBoard };
 
 export type BusinessHoursValues = {
     /** Monday (1) first. */
@@ -208,6 +306,14 @@ export type BookingWindowsValues = {
     max_windows_per_booking: number;
     lead_time_minutes: number;
     closed_dates: string[];
+};
+
+export type JobSheetValues = {
+    checklist: string[];
+    signature_statement: string;
+    asks_checklist: boolean;
+    asks_photo: boolean;
+    asks_signature: boolean;
 };
 
 export type TechnicianDigestValues = { enabled: boolean; send_at: string };

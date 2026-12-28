@@ -43,7 +43,7 @@ class InvoiceCopies
             'issue_date' => $today->toDateString(),
             'due_date' => $today->addDays($payment->due_days)->toDateString(),
             'seller' => [
-                ...DocumentSeller::fromSettings($this->settings->get(BusinessSettings::class), $this->settings->get(BrandSettings::class))->toArray(),
+                ...$this->seller(),
                 'terms_text' => $payment->terms_text,
                 'bank_details' => $payment->bank_details,
                 'invoice_footer' => $payment->invoice_footer,
@@ -56,5 +56,29 @@ class InvoiceCopies
                 ),
             ],
         ];
+    }
+
+    /**
+     * What a credit note copies (DES-0023): the seller as it is now, and the
+     * customer the invoice was issued to.
+     *
+     * @return array{title: string, issue_date: string, seller: array<string, mixed>, customer: array<string, mixed>}
+     */
+    public function forCreditNote(Invoice $invoice): array
+    {
+        return [
+            'title' => $this->settings->get(PaymentTermsSettings::class)->credit_note_title,
+            'issue_date' => CarbonImmutable::now($this->settings->get(RegionalSettings::class)->timezone)->toDateString(),
+            'seller' => $this->seller(),
+            'customer' => $invoice->customer ?? $invoice->contact->only(self::CUSTOMER_KEYS),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function seller(): array
+    {
+        return DocumentSeller::fromSettings($this->settings->get(BusinessSettings::class), $this->settings->get(BrandSettings::class))->toArray();
     }
 }

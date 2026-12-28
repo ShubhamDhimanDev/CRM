@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * How a deal first arrived (DES-0007 "Leads", #5, #6, #9): source, channel
  * key (K10), UTM values, click ids, ad campaign details and the service area
- * check. One row per deal, written by `CaptureLead`.
+ * check. One row per deal, written by `CaptureLead`. `is_incomplete` marks a
+ * lead from a form the visitor did not finish, until they send one.
  *
  * @property int $id
  * @property int $deal_id
@@ -40,13 +41,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $locality
  * @property int|null $service_area_id
  * @property bool $out_of_area
+ * @property bool $is_incomplete
  * @property CarbonImmutable|null $escalated_at
  * @property CarbonImmutable $captured_at
  * @property-read Deal $deal
  * @property-read LeadSource $source
  * @property-read ServiceArea|null $serviceArea
  */
-#[Fillable(['deal_id', 'source_id', 'channel', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'referrer', 'landing_page', 'click_ids', 'campaign_id', 'adset_id', 'ad_id', 'form_external_id', 'campaign_name', 'adset_name', 'ad_name', 'form_name', 'postcode', 'locality', 'service_area_id', 'out_of_area', 'escalated_at', 'captured_at'])]
+#[Fillable(['deal_id', 'source_id', 'channel', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'referrer', 'landing_page', 'click_ids', 'campaign_id', 'adset_id', 'ad_id', 'form_external_id', 'campaign_name', 'adset_name', 'ad_name', 'form_name', 'postcode', 'locality', 'service_area_id', 'out_of_area', 'is_incomplete', 'escalated_at', 'captured_at'])]
 #[UseFactory(LeadAttributionFactory::class)]
 class LeadAttribution extends Model
 {
@@ -54,6 +56,11 @@ class LeadAttribution extends Model
     use HasFactory;
 
     public $timestamps = false;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['is_incomplete' => false];
 
     /**
      * @return BelongsTo<Deal, $this>
@@ -90,6 +97,7 @@ class LeadAttribution extends Model
             'click_ids' => 'array',
             'service_area_id' => 'integer',
             'out_of_area' => 'boolean',
+            'is_incomplete' => 'boolean',
             'escalated_at' => 'immutable_datetime',
             'captured_at' => 'immutable_datetime',
         ];

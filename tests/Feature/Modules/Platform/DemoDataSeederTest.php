@@ -70,7 +70,8 @@ test('demo data is refused in a database with contacts', function () {
 });
 
 /**
- * The number of rows in every table that holds records.
+ * The number of rows in every table that holds records. Only the tables of this
+ * database: in a parallel run the server also has those of the other processes.
  *
  * @return array<string, int>
  */
@@ -78,9 +79,12 @@ function rowCounts(): array
 {
     $counts = [];
 
-    foreach (array_diff(Schema::getTableListing(schemaQualified: false), ['cache', 'cache_locks', 'jobs', 'sessions', 'sqlite_sequence']) as $table) {
+    foreach (array_diff(Schema::getTableListing(Schema::getCurrentSchemaListing(), schemaQualified: false), ['cache', 'cache_locks', 'jobs', 'sessions', 'sqlite_sequence']) as $table) {
         $counts[$table] = DB::table($table)->count();
     }
+
+    // MariaDB does not always list the tables in the same order.
+    ksort($counts);
 
     return [...$counts, ...DB::table('number_sequences')->pluck('next_number', 'key')->all()];
 }

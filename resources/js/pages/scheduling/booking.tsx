@@ -19,6 +19,10 @@ import { Detail, Section } from '@/components/record-details';
 import { BookingDetailFields } from '@/components/scheduling/booking-detail-fields';
 import { BookingStatusBadge } from '@/components/scheduling/booking-status-badge';
 import { CompleteJobDialog } from '@/components/scheduling/complete-job-dialog';
+import { JobChecklist } from '@/components/scheduling/job-checklist';
+import { JobContactButtons } from '@/components/scheduling/job-contact-buttons';
+import { JobPhotos } from '@/components/scheduling/job-photos';
+import { JobSignature } from '@/components/scheduling/job-signature';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { controlProps, fieldError } from '@/lib/form-errors';
@@ -39,7 +43,7 @@ export default function BookingShow({
     const close = () => setDialog(null);
     // Completing and cancelling take away the buttons that opened the dialog.
     const focusActions = () => actions.current?.focus();
-    const { contact, deal } = booking;
+    const { contact, deal, sheet } = booking;
 
     setLayoutProps({
         breadcrumbs: [
@@ -70,6 +74,7 @@ export default function BookingShow({
                         {booking.canComplete && (
                             <Button
                                 size="sm"
+                                className="max-md:hidden"
                                 onClick={() => setDialog('complete')}
                             >
                                 <Check aria-hidden="true" />
@@ -111,6 +116,74 @@ export default function BookingShow({
                     </p>
                 )}
 
+                {(booking.address || contact.phone) && (
+                    <div className="space-y-3">
+                        {booking.address && (
+                            <p className="break-words">{booking.address}</p>
+                        )}
+                        <div className="flex max-w-sm gap-2">
+                            <JobContactButtons
+                                title={booking.title}
+                                directionsUrl={booking.directionsUrl}
+                                phone={contact.phone}
+                            />
+                        </div>
+                    </div>
+                )}
+
+                {booking.notes && (
+                    <Section id="job-notes" title="Notes for the technician">
+                        <p className="text-sm break-words whitespace-pre-line">
+                            {booking.notes}
+                        </p>
+                    </Section>
+                )}
+
+                {customFieldLayout.length > 0 && (
+                    <CustomFieldValues
+                        fields={customFieldLayout}
+                        values={booking.customFields}
+                    />
+                )}
+
+                {sheet.checklist.length > 0 && (
+                    <JobChecklist
+                        bookingId={booking.id}
+                        items={sheet.checklist}
+                        canChange={can.complete}
+                    />
+                )}
+
+                {(can.complete || sheet.photos.length > 0) && (
+                    <JobPhotos
+                        bookingId={booking.id}
+                        photos={sheet.photos}
+                        max={sheet.photosMax}
+                        canChange={can.complete}
+                    />
+                )}
+
+                {(can.complete || sheet.signature) && (
+                    <JobSignature
+                        bookingId={booking.id}
+                        customer={contact.displayName}
+                        signature={sheet.signature}
+                        statement={sheet.statement}
+                        canSign={booking.canComplete}
+                    />
+                )}
+
+                {booking.canComplete && (
+                    <Button
+                        size="lg"
+                        className="w-full md:hidden"
+                        onClick={() => setDialog('complete')}
+                    >
+                        <Check aria-hidden="true" />
+                        Job done
+                    </Button>
+                )}
+
                 <Section id="job-details" title="Details">
                     <dl className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
                         <Detail label="Customer">
@@ -143,6 +216,9 @@ export default function BookingShow({
                         <Detail label="Technician">
                             {booking.technician.name}
                         </Detail>
+                        {booking.vehicle && (
+                            <Detail label="Vehicle">{booking.vehicle}</Detail>
+                        )}
                         <Detail label="Deal">
                             {deal.canView ? (
                                 <Link
@@ -189,14 +265,6 @@ export default function BookingShow({
                     </dl>
                 </Section>
 
-                {booking.notes && (
-                    <Section id="job-notes" title="Notes for the technician">
-                        <p className="text-sm break-words whitespace-pre-line">
-                            {booking.notes}
-                        </p>
-                    </Section>
-                )}
-
                 {booking.completionNote && (
                     <Section
                         id="job-result"
@@ -207,18 +275,12 @@ export default function BookingShow({
                         </p>
                     </Section>
                 )}
-
-                {customFieldLayout.length > 0 && (
-                    <CustomFieldValues
-                        fields={customFieldLayout}
-                        values={booking.customFields}
-                    />
-                )}
             </div>
 
             {dialog === 'complete' && (
                 <CompleteJobDialog
                     booking={booking}
+                    missing={sheet.missing}
                     onClose={close}
                     onReturnFocus={focusActions}
                 />

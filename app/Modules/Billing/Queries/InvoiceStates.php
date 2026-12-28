@@ -40,7 +40,8 @@ class InvoiceStates
 
     /**
      * The words for it. An overdue invoice also says when a part is paid, a
-     * void one when money arrived after all (V13).
+     * void one when money arrived after all (V13), and a settled one when the
+     * customer has to get money back (DES-0023).
      */
     public function label(Invoice $invoice): string
     {
@@ -48,7 +49,9 @@ class InvoiceStates
 
         return match (true) {
             $state === InvoiceState::Overdue && $invoice->status === InvoiceStatus::PartiallyPaid => __('Overdue - partly paid'),
-            $state === InvoiceState::Void && ! $invoice->amount_paid->isZero() => __('Void - payment received'),
+            $state === InvoiceState::Void && $invoice->balance_due->isNegative() => __('Void - payment received'),
+            $state === InvoiceState::Credited && $invoice->balance_due->isNegative() => __('Credited - refund due'),
+            $state === InvoiceState::Paid && $invoice->balance_due->isNegative() => __('Paid - refund due'),
             default => __($state->label()),
         };
     }

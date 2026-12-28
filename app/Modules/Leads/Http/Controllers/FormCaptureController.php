@@ -3,6 +3,7 @@
 namespace App\Modules\Leads\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Leads\Actions\KeepUnfinishedForm;
 use App\Modules\Leads\Actions\ReceiveFormSubmission;
 use App\Modules\Leads\Data\FormOptions;
 use App\Modules\Leads\Enums\RejectionReason;
@@ -45,13 +46,13 @@ class FormCaptureController extends Controller
             return $this->allowWebsite($request, null, $this->message(__('Form not found.'), 404));
         }
 
-        if ((int) $request->header('Content-Length') > self::MAX_BYTES || strlen($request->getContent()) > self::MAX_BYTES) {
+        if ($this->isTooLarge($request)) {
             return $this->allowWebsite($request, $source, $this->message(__('The form is too large.'), 413));
         }
 
         $submission = $receiveFormSubmission->handle(
             $source,
-            $request->isJson() ? $request->json()->all() : $request->request->all(),
+            $this->input($request),
             $request->header('Origin'),
             $request->ip(),
             $request->userAgent(),
@@ -67,6 +68,22 @@ class FormCaptureController extends Controller
         };
 
         return $this->allowWebsite($request, $source, $response);
+    }
+
+    /**
+     * What a visitor typed in a form they have not sent (DES-0021 "Unfinished
+     * forms", #4). The page is closing, so nobody reads the answer: it is the
+     * same whether anything was kept or not.
+     */
+    public function unfinished(Request $request, string $publicKey, KeepUnfinishedForm $keepUnfinishedForm): Response
+    {
+        $source = $this->source($publicKey);
+
+        if ($source !== null && ! $this->isTooLarge($request)) {
+            $keepUnfinishedForm->handle($source, $this->input($request), $request->header('Origin'), $request->ip(), $request->userAgent());
+        }
+
+        return $this->allowWebsite($request, $source, response()->noContent());
     }
 
     /**
@@ -106,6 +123,19 @@ class FormCaptureController extends Controller
             'Cross-Origin-Resource-Policy' => 'cross-origin',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    private function isTooLarge(Request $request): bool
+    {
+        return (int) $request->header('Content-Length') > self::MAX_BYTES || strlen($request->getContent()) > self::MAX_BYTES;
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private function input(Request $request): array
+    {
+        return $request->isJson() ? $request->json()->all() : $request->request->all();
     }
 
     private function source(string $publicKey): ?LeadSource

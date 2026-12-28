@@ -22,13 +22,15 @@ use Throwable;
 class ReceiveFormSubmission
 {
     /**
-     * Fields that belong to web frameworks, not to the visitor.
+     * Fields that belong to web frameworks and the embedded form, not to the
+     * visitor.
      */
-    private const array IGNORED = ['_token' => true, '_method' => true];
+    private const array IGNORED = ['_token' => true, '_method' => true, FormOptions::DRAFT_FIELD => true, FormOptions::CONSENT_FIELD => true];
 
     public function __construct(
         private readonly MapFormFields $mapFormFields,
         private readonly CheckCaptcha $checkCaptcha,
+        private readonly KeepUnfinishedForm $keepUnfinishedForm,
     ) {}
 
     /**
@@ -54,6 +56,7 @@ class ReceiveFormSubmission
         ]);
 
         if ($rejection === null) {
+            $this->keepUnfinishedForm->forget($source, $fields);
             $this->queue($submission);
         }
 

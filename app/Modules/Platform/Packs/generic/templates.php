@@ -81,4 +81,24 @@ return [
             {{ brand.name }}
             MARKDOWN,
     ],
+    [
+        'key' => 'credit_note_sent',
+        'channel' => 'email',
+        'name' => 'Credit note sent',
+        'subject' => '{{ credit_note.title }} {{ credit_note.number }} for invoice {{ invoice.number }}',
+        'body' => <<<'MARKDOWN'
+            Hi {{ contact.first_name | "there" }},
+
+            We credited **{{ credit_note.total }}** on invoice {{ invoice.number }}. The document is attached.
+
+            Reason: {{ credit_note.reason }}
+
+            [View your invoice]({{ invoice.view_url }})
+
+            If you have any questions, just reply to this email.
+
+            Kind regards,
+            {{ brand.name }}
+            MARKDOWN,
+    ],
 ];

@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { pdf } from '@/actions/App/Modules/Billing/Http/Controllers/PublicInvoiceController';
 import {
     CustomerContact,
@@ -43,6 +44,20 @@ function stateNotice(
         return {
             title: `Your payment of ${payments.processing} is being processed`,
             text: 'Your bank can take a few days. You do not have to do anything. Please do not pay this amount again.',
+        };
+    }
+
+    if (invoice.refundDue) {
+        return {
+            title: `You get ${invoice.refundDue} back`,
+            text: 'We will refund it to you. You do not have to do anything.',
+        };
+    }
+
+    if (invoice.isCredited) {
+        return {
+            title: 'This invoice is credited in full',
+            text: 'You do not have to pay it.',
         };
     }
 
@@ -135,10 +150,9 @@ export default function PublicInvoiceShow({
     const isSlow = usePaymentConfirmation(isConfirming, REFRESHED_PROPS);
     const notice = stateNotice(invoice, payments);
     const options = isConfirming ? [] : (payments?.options ?? []);
+    const isSettled = invoice.isPaid || invoice.isCredited;
     const hasBankDetails =
-        invoice.bankDetails.length > 0 &&
-        !invoice.isPaid &&
-        !payments?.isRefunded;
+        invoice.bankDetails.length > 0 && !isSettled && !payments?.isRefunded;
 
     return (
         <>
@@ -167,7 +181,7 @@ export default function PublicInvoiceShow({
                     pdfUrl={pdf.url(token)}
                 />
 
-                {!invoice.isPaid && (
+                {!isSettled && (
                     <section
                         aria-labelledby="amount-due"
                         className="space-y-4 panel p-4 sm:p-6"
@@ -233,22 +247,64 @@ export default function PublicInvoiceShow({
                 <LabelledTexts items={[...invoice.dates, ...invoice.details]} />
 
                 <CustomerDocumentLines document={invoice}>
-                    {invoice.amountPaid && (
-                        <>
-                            <TotalRow label="Paid">
-                                {invoice.amountPaid}
-                            </TotalRow>
-                            <TotalRow label="Balance due" isStrong>
-                                {invoice.balanceDue}
-                            </TotalRow>
-                        </>
+                    {invoice.credited && (
+                        <TotalRow label="Credited">{invoice.credited}</TotalRow>
                     )}
-                    {invoice.overpaid && (
-                        <TotalRow label="Paid too much">
-                            {invoice.overpaid}
+                    {invoice.amountPaid && (
+                        <TotalRow label="Paid">{invoice.amountPaid}</TotalRow>
+                    )}
+                    {invoice.refunded && (
+                        <TotalRow label="Refunded to you">
+                            {invoice.refunded}
+                        </TotalRow>
+                    )}
+                    {(invoice.credited || invoice.amountPaid) && (
+                        <TotalRow label="Balance due" isStrong>
+                            {invoice.balanceDue}
+                        </TotalRow>
+                    )}
+                    {invoice.refundDue && (
+                        <TotalRow label="To be refunded to you">
+                            {invoice.refundDue}
                         </TotalRow>
                     )}
                 </CustomerDocumentLines>
+
+                {invoice.creditNotes.length > 0 && (
+                    <section
+                        aria-labelledby="invoice-credit-notes"
+                        className="space-y-3"
+                    >
+                        <h2 id="invoice-credit-notes" className="font-medium">
+                            Credits
+                        </h2>
+                        <ul className="divide-y panel text-sm">
+                            {invoice.creditNotes.map((creditNote) => (
+                                <PaymentRow
+                                    key={creditNote.number}
+                                    text={
+                                        <>
+                                            {creditNote.date},{' '}
+                                            <a
+                                                href={creditNote.pdfUrl}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="font-medium underline underline-offset-4"
+                                            >
+                                                {creditNote.title}{' '}
+                                                {creditNote.number} (PDF)
+                                                <span className="sr-only">
+                                                    , opens in a new tab
+                                                </span>
+                                            </a>
+                                        </>
+                                    }
+                                    amount={creditNote.total}
+                                />
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 {payments && payments.received.length > 0 && (
                     <section
@@ -303,7 +359,7 @@ export default function PublicInvoiceShow({
     );
 }
 
-function PaymentRow({ text, amount }: { text: string; amount: string }) {
+function PaymentRow({ text, amount }: { text: ReactNode; amount: string }) {
     return (
         <li className="flex flex-wrap justify-between gap-x-6 gap-y-1 p-3">
             <span className="min-w-0 break-words">{text}</span>

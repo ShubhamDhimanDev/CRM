@@ -19,4 +19,9 @@ class PaymentRefundPolicy
     {
         return $user->can(PaymentRefund::ACKNOWLEDGE_PERMISSION) && $this->view($user, $refund);
     }
+
+    public function undo(User $user, PaymentRefund $refund): bool
+    {
+        return $user->can(PaymentRefund::CREATE_PERMISSION) && $this->view($user, $refund);
+    }
 }

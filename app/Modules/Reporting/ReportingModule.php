@@ -6,8 +6,9 @@ use App\Modules\Platform\Contracts\ModuleDefinition;
 use App\Modules\Platform\Enums\DependencyKind;
 
 /**
- * Reporting (DES-0001): figures over the records of other modules, in
- * Phase 1 the sales dashboard. It only reads, and has no tables.
+ * Reporting (DES-0001): figures over the records of other modules, the
+ * sales dashboard, the reports with their exports and the report email. It
+ * only reads, and has no tables.
  *
  * Optional.
  */
@@ -25,7 +26,7 @@ class ReportingModule implements ModuleDefinition
 
     public static function description(): string
     {
-        return 'The sales figures on the dashboard: new leads, response time, open and won value and the conversion rate.';
+        return 'The sales figures on the dashboard, and reports on sales and lead sources to open, export and get by email.';
     }
 
     public static function icon(): string
@@ -50,6 +51,7 @@ class ReportingModule implements ModuleDefinition
             'automation' => DependencyKind::Hard,
             'pipelines' => DependencyKind::Hard,
             'leads' => DependencyKind::Hard,
+            'notifications' => DependencyKind::Hard,
         ];
     }
 }

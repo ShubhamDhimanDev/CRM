@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { show } from '@/actions/App/Modules/Pipelines/Http/Controllers/DealController';
 import { CardRow } from '@/components/card-row';
 import { SectionHeader } from '@/components/dashboard/section-header';
+import { ScoreBandBadge } from '@/components/leads/score-band-badge';
 import { EmptyState } from '@/components/empty-state';
 import { FilterPills } from '@/components/filter-pills';
 import { Money } from '@/components/money';
 import { PersonAvatar } from '@/components/person-avatar';
 import { priorityLabels } from '@/components/pipelines/deals/deal-fields';
 import { PriorityDots } from '@/components/pipelines/deals/priority-dots';
+import { Badge } from '@/components/ui/badge';
 import { timeSince } from '@/lib/time-since';
 import type {
     DealPriority,
@@ -107,6 +109,14 @@ function LeadCard({ lead }: { lead: NewLead }) {
             <p className="mt-1 truncate text-sm text-muted-foreground">
                 {lead.title}
             </p>
+            {(lead.band || lead.isIncomplete) && (
+                <p className="mt-3 flex flex-wrap gap-1.5">
+                    {lead.band && <ScoreBandBadge band={lead.band} />}
+                    {lead.isIncomplete && (
+                        <Badge variant="outline">Form not finished</Badge>
+                    )}
+                </p>
+            )}
             <dl className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-xs">
                 <dt className="text-muted-foreground">
                     {lead.source ? 'Source' : 'Stage'}

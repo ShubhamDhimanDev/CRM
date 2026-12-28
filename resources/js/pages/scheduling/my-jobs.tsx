@@ -1,16 +1,24 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import { Check, MapPin, Phone } from 'lucide-react';
+import { Check, ClipboardCheck, MapPin } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { show } from '@/actions/App/Modules/Scheduling/Http/Controllers/BookingController';
 import { myJobs } from '@/actions/App/Modules/Scheduling/Http/Controllers/CalendarController';
 import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { CompleteJobDialog } from '@/components/scheduling/complete-job-dialog';
+import { JobContactButtons } from '@/components/scheduling/job-contact-buttons';
+import { RouteLink } from '@/components/scheduling/route-link';
 import { Button } from '@/components/ui/button';
 import type { JobRow, MyJobsPageProps } from '@/types';
 
 /** The jobs of the signed-in technician (DES-0010, TASK-0132). */
-export default function MyJobs({ today, jobs, late }: MyJobsPageProps) {
+export default function MyJobs({
+    today,
+    jobs,
+    route,
+    done,
+    late,
+}: MyJobsPageProps) {
     const [completing, setCompleting] = useState<JobRow | null>(null);
     const heading = useRef<HTMLDivElement>(null);
     const dates = [...new Set(jobs.map(({ date }) => date))];
@@ -21,11 +29,21 @@ export default function MyJobs({ today, jobs, late }: MyJobsPageProps) {
         <>
             <Head title="My jobs" />
             <div className="w-full max-w-[110rem] space-y-8 px-4 py-5 md:px-6">
-                <div ref={heading} tabIndex={-1} className="outline-none">
+                <div
+                    ref={heading}
+                    tabIndex={-1}
+                    className="space-y-3 outline-none"
+                >
                     <Heading
                         title="My jobs"
                         description="Today and the next 7 days."
                     />
+                    {route && (
+                        <RouteLink
+                            route={route}
+                            label="Open the route through the jobs of today in Google Maps"
+                        />
+                    )}
                 </div>
 
                 {late.length > 0 && (
@@ -39,7 +57,7 @@ export default function MyJobs({ today, jobs, late }: MyJobsPageProps) {
                 )}
 
                 {jobs.length === 0 && (
-                    <EmptyState title="No jobs in the next days" />
+                    <EmptyState title="No more jobs today and in the next 7 days" />
                 )}
 
                 {dates.map((date) => {
@@ -59,6 +77,15 @@ export default function MyJobs({ today, jobs, late }: MyJobsPageProps) {
                         />
                     );
                 })}
+
+                {done.length > 0 && (
+                    <JobSection
+                        id="jobs-done"
+                        title="Done today"
+                        jobs={done}
+                        onComplete={setCompleting}
+                    />
+                )}
             </div>
 
             {completing && (
@@ -92,7 +119,10 @@ function JobSection({
             </h2>
             <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {jobs.map((job) => (
-                    <li key={job.id} className="space-y-2 panel p-5 text-sm">
+                    <li
+                        key={job.id}
+                        className="flex flex-col gap-2 panel p-5 text-sm"
+                    >
                         <p className="font-medium">
                             {withDay && `${job.day}, `}
                             {job.window}
@@ -118,37 +148,43 @@ function JobSection({
                                 {job.address}
                             </p>
                         )}
-                        {job.phone && (
-                            <p className="flex gap-2">
-                                <Phone
-                                    aria-hidden="true"
-                                    className="mt-0.5 size-4 shrink-0"
-                                />
-                                <a
-                                    href={`tel:${job.phone.replaceAll(/[^\d+]/g, '')}`}
-                                    className="underline-offset-4 hover:underline"
-                                >
-                                    <span className="sr-only">Call </span>
-                                    {job.phone}
-                                </a>
-                            </p>
-                        )}
                         {job.notes && (
                             <p className="break-words whitespace-pre-line text-muted-foreground">
                                 {job.notes}
                             </p>
                         )}
-                        {job.canComplete && (
+                        <div className="mt-auto flex flex-wrap gap-2 pt-2">
+                            {job.status === 'scheduled' && (
+                                <JobContactButtons
+                                    title={job.title}
+                                    directionsUrl={job.directionsUrl}
+                                    phone={job.phone}
+                                />
+                            )}
                             <Button
-                                size="sm"
                                 variant="outline"
-                                aria-label={`Job done: ${job.title}, ${job.window}`}
-                                onClick={() => onComplete(job)}
+                                className="flex-1"
+                                asChild
                             >
-                                <Check aria-hidden="true" />
-                                Job done
+                                <Link
+                                    href={show(job.id)}
+                                    aria-label={`Open job: ${job.title}`}
+                                >
+                                    <ClipboardCheck aria-hidden="true" />
+                                    Open job
+                                </Link>
                             </Button>
-                        )}
+                            {job.canComplete && (
+                                <Button
+                                    className="flex-1"
+                                    aria-label={`Job done: ${job.title}, ${job.window}`}
+                                    onClick={() => onComplete(job)}
+                                >
+                                    <Check aria-hidden="true" />
+                                    Job done
+                                </Button>
+                            )}
+                        </div>
                     </li>
                 ))}
             </ol>

@@ -7,6 +7,7 @@ namespace App\Modules\Leads\Enums;
  */
 enum SubmissionStatus: string
 {
+    case Draft = 'draft';
     case Pending = 'pending';
     case Created = 'created';
     case Attached = 'attached';
@@ -17,6 +18,7 @@ enum SubmissionStatus: string
     public function label(): string
     {
         return match ($this) {
+            self::Draft => 'Form not finished yet',
             self::Pending => 'Waiting',
             self::Created => 'New lead',
             self::Attached => 'Added to an open lead',

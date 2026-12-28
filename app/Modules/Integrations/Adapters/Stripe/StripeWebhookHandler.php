@@ -18,8 +18,8 @@ use Stripe\Exception\SignatureVerificationException;
 use Stripe\WebhookSignature;
 
 /**
- * Stripe's webhooks (#46): what became of a payment page and refunds made in
- * the client's dashboard. Everything needed is in the event itself.
+ * Stripe's webhooks (#46): what became of a payment page and refunds, made in
+ * the CRM or in the client's dashboard. Everything needed is in the event itself.
  *
  * The client may use their account for other things too; events about those
  * are ignored.
@@ -131,6 +131,7 @@ class StripeWebhookHandler implements WebhookHandler
             refundExternalId: $isRefund ? $id : null,
             amount: $this->amount($object[$isRefund ? 'amount' : 'amount_total'] ?? null, $currency),
             currency: $currency === '' ? null : $currency,
+            refundReference: $isRefund && is_array($object['metadata'] ?? null) ? $this->text($object['metadata'], StripePaymentGateway::REFUND_REFERENCE) : null,
         );
     }
 

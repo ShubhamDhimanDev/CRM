@@ -4,9 +4,11 @@ namespace Tests\Feature\Modules\Payments\Fixtures;
 
 use App\Modules\Payments\Contracts\CheckoutNotStarted;
 use App\Modules\Payments\Contracts\PaymentGateway;
+use App\Modules\Payments\Contracts\RefundsPayments;
 use App\Modules\Payments\Data\CheckoutRequest;
 use App\Modules\Payments\Data\CheckoutSession;
 use App\Modules\Payments\Data\GatewayEvent;
+use App\Modules\Payments\Data\RefundRequest;
 use App\Modules\Payments\Enums\GatewayEventType;
 use App\Modules\Payments\Models\PaymentCheckout;
 use App\Modules\Platform\Data\Currency;
@@ -19,13 +21,19 @@ use RuntimeException;
  * A payment provider named `testing` that keeps what it was asked and answers
  * as the test tells it to.
  */
-final class FakeGateway implements PaymentGateway
+final class FakeGateway implements PaymentGateway, RefundsPayments
 {
     /** @var list<CheckoutRequest> */
     public array $requests = [];
 
     /** @var list<string> */
     public array $expired = [];
+
+    /** @var list<RefundRequest> */
+    public array $refundRequests = [];
+
+    /** Runs when a refund is asked for, and can throw. */
+    public ?Closure $whileRefunding = null;
 
     public bool $isAvailable = true;
 
@@ -61,7 +69,7 @@ final class FakeGateway implements PaymentGateway
         );
     }
 
-    public static function refund(string $paymentId, string $refundId = 'refund_1', string $amount = '40.0000', bool $hasFailed = false, string $currency = 'AUD'): GatewayEvent
+    public static function refundEvent(string $paymentId, string $refundId = 'refund_1', string $amount = '40.0000', bool $hasFailed = false, string $currency = 'AUD', ?string $reference = null): GatewayEvent
     {
         return new GatewayEvent(
             gateway: 'testing',
@@ -71,6 +79,7 @@ final class FakeGateway implements PaymentGateway
             refundExternalId: $refundId,
             amount: Money::of($amount),
             currency: $currency,
+            refundReference: $reference,
         );
     }
 
@@ -114,6 +123,14 @@ final class FakeGateway implements PaymentGateway
         ($this->whileStarting ?? fn (): null => null)();
 
         return new CheckoutSession("checkout_{$request->checkoutId}", 'https://pay.example.test/'.$request->checkoutId, CarbonImmutable::now()->addDay());
+    }
+
+    public function refund(RefundRequest $request): string
+    {
+        $this->refundRequests[] = $request;
+        ($this->whileRefunding ?? fn (): null => null)($request);
+
+        return "refund_{$request->reference}";
     }
 
     public function handleReturn(string $checkoutExternalId): ?GatewayEvent

@@ -7,12 +7,19 @@ import { controlProps, fieldError } from '@/lib/form-errors';
 
 type Props = {
     booking: { id: number; title: string; window: string; day: string };
+    /** What the settings still ask for, when the page knows it. */
+    missing?: string[];
     onClose: () => void;
     onReturnFocus: () => void;
 };
 
 /** Marks a booked job done. */
-export function CompleteJobDialog({ booking, onClose, onReturnFocus }: Props) {
+export function CompleteJobDialog({
+    booking,
+    missing = [],
+    onClose,
+    onReturnFocus,
+}: Props) {
     const form = useForm({ note: '' });
 
     return (
@@ -34,8 +41,12 @@ export function CompleteJobDialog({ booking, onClose, onReturnFocus }: Props) {
         >
             <FormField
                 id="note"
-                label="Note (optional)"
-                description="What was done, or what is left to do. The customer does not see it."
+                label={missing.length > 0 ? 'Note' : 'Note (optional)'}
+                description={
+                    missing.length > 0
+                        ? `Still missing: ${missing.join(', ')}. Go back and add it, or write here why it is missing.`
+                        : 'What was done, or what is left to do. The customer does not see it.'
+                }
                 error={form.errors.note}
             >
                 <Textarea
@@ -46,6 +57,7 @@ export function CompleteJobDialog({ booking, onClose, onReturnFocus }: Props) {
                     }
                     maxLength={5000}
                     rows={4}
+                    required={missing.length > 0}
                 />
             </FormField>
         </FormDialog>

@@ -21,14 +21,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * `payload` holds the received fields without captcha tokens. Pruned in
  * chunks by `model:prune` (scheduled by the Leads provider): rejected attempts after 30 days, the rest after
- * 365.
+ * 365, forms a visitor did not finish after 30 too. `is_incomplete` marks
+ * those; while `status` is `draft` the visitor may still finish it.
  *
  * @property int $id
  * @property int $source_id
  * @property string|null $external_id
  * @property SubmissionStatus $status
+ * @property bool $is_incomplete
  * @property int|null $deal_id
  * @property array<string, mixed> $payload
+ * @property string|null $consent_text
  * @property string|null $rejection
  * @property string|null $ip_address
  * @property string|null $user_agent
@@ -37,7 +40,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read LeadSource $source
  * @property-read Deal|null $deal
  */
-#[Fillable(['source_id', 'external_id', 'status', 'deal_id', 'payload', 'rejection', 'ip_address', 'user_agent', 'received_at', 'processed_at'])]
+#[Fillable(['source_id', 'external_id', 'status', 'is_incomplete', 'deal_id', 'payload', 'consent_text', 'rejection', 'ip_address', 'user_agent', 'received_at', 'processed_at'])]
 #[UseFactory(LeadSubmissionFactory::class)]
 class LeadSubmission extends Model
 {
@@ -47,7 +50,7 @@ class LeadSubmission extends Model
     public const string ALIAS = 'leads.submission';
 
     /**
-     * Rejected attempts are kept this many days.
+     * Rejected attempts and forms that were not finished are kept this many days.
      */
     public const int REJECTED_RETENTION_DAYS = 30;
 
@@ -57,6 +60,11 @@ class LeadSubmission extends Model
     public const int RETENTION_DAYS = 365;
 
     public $timestamps = false;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['is_incomplete' => false];
 
     /**
      * @return BelongsTo<LeadSource, $this>
@@ -83,7 +91,9 @@ class LeadSubmission extends Model
     {
         return static::query()->where(fn (Builder $query): Builder => $query
             ->where(fn (Builder $rejected): Builder => $rejected
-                ->whereIn('status', [SubmissionStatus::RejectedSpam, SubmissionStatus::RejectedInvalid])
+                ->where(fn (Builder $kind): Builder => $kind
+                    ->whereIn('status', [SubmissionStatus::RejectedSpam, SubmissionStatus::RejectedInvalid])
+                    ->orWhere('is_incomplete', true))
                 ->where('received_at', '<', now()->subDays(self::REJECTED_RETENTION_DAYS)))
             ->orWhere('received_at', '<', now()->subDays(self::RETENTION_DAYS)));
     }
@@ -96,6 +106,7 @@ class LeadSubmission extends Model
         return [
             'source_id' => 'integer',
             'status' => SubmissionStatus::class,
+            'is_incomplete' => 'boolean',
             'deal_id' => 'integer',
             'payload' => 'array',
             'received_at' => 'immutable_datetime',

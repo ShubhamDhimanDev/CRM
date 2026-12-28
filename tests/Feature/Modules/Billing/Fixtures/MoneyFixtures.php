@@ -3,12 +3,16 @@
 namespace Tests\Feature\Modules\Billing\Fixtures;
 
 use App\Models\User;
+use App\Modules\Billing\Actions\IssueCreditNote;
+use App\Modules\Billing\Data\CreditNoteContent;
 use App\Modules\Billing\Enums\InvoiceStatus;
+use App\Modules\Billing\Models\CreditNote;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\InvoiceLine;
 use App\Modules\Billing\Queries\InvoiceCopies;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Platform\Contracts\PermissionRegistry;
+use App\Modules\Platform\Data\Money;
 use App\Modules\Platform\Data\Settings\RegionalSettings;
 use App\Modules\Platform\Data\Settings\TaxSettings;
 use App\Modules\Platform\Enums\DefaultRole;
@@ -123,6 +127,48 @@ final class MoneyFixtures
         ]);
 
         return $invoice;
+    }
+
+    /**
+     * An issued invoice with a line for each total and the tax in it.
+     *
+     * @param  non-empty-list<array{0: numeric-string, 1: numeric-string}>  $lines
+     */
+    public static function taxedInvoice(array $lines, ?Deal $deal = null): Invoice
+    {
+        $invoice = self::issuedInvoice($deal);
+        $invoice->lines()->delete();
+        $total = Money::zero();
+        $tax = Money::zero();
+
+        foreach ($lines as $position => [$lineTotal, $lineTax]) {
+            $total = $total->plus(Money::of($lineTotal));
+            $tax = $tax->plus(Money::of($lineTax));
+            InvoiceLine::factory()->create([
+                'invoice_id' => $invoice->id,
+                'position' => $position,
+                'description' => 'Line '.($position + 1),
+                'unit_price' => $lineTotal,
+                'subtotal' => $lineTotal,
+                'net' => Money::of($lineTotal)->minus(Money::of($lineTax)),
+                'tax' => $lineTax,
+                'total' => $lineTotal,
+            ]);
+        }
+
+        $invoice->update(['subtotal' => $total, 'net_total' => $total->minus($tax), 'tax_total' => $tax, 'total' => $total, 'balance_due' => $total]);
+
+        return $invoice->refresh();
+    }
+
+    /**
+     * Credits this much of the first lines of an invoice, with tax.
+     */
+    public static function credit(Invoice $invoice, string ...$amounts): CreditNote
+    {
+        $lines = $invoice->lines()->pluck('id')->take(count($amounts))->all();
+
+        return app(IssueCreditNote::class)->handle(null, $invoice, new CreditNoteContent('Returned', array_combine($lines, array_values($amounts))));
     }
 
     /**

@@ -15,6 +15,7 @@ use App\Modules\Leads\Data\LeadData;
 use App\Modules\Leads\Data\Settings\LeadCaptureSettings;
 use App\Modules\Leads\Enums\SubmissionStatus;
 use App\Modules\Leads\Events\LeadCaptured;
+use App\Modules\Leads\Models\LeadAttribution;
 use App\Modules\Leads\Models\LeadSource;
 use App\Modules\Leads\Models\LeadSubmission;
 use App\Modules\Pipelines\Actions\CreateDeal;
@@ -43,6 +44,9 @@ use LogicException;
  * so the details the contact lacks are only shown with the enquiry. A submission that already has a
  * deal, by its row or by (source, external id), returns that deal unchanged.
  *
+ * A form the visitor did not finish makes a deal marked as incomplete
+ * (DES-0021 "Unfinished forms"); the mark goes when they send a form.
+ *
  * Captures run one at a time: two posts of the same form a moment apart
  * would otherwise both find no contact and create two. The submission may
  * be unsaved; it is then stored in the same transaction, so a refused
@@ -53,6 +57,11 @@ class CaptureLead
     public const string CAPTURED = 'leads.captured';
 
     public const string RESUBMITTED = 'leads.resubmitted';
+
+    /**
+     * A form that was not finished, for a customer whose deal was there.
+     */
+    public const string UNFINISHED = 'leads.unfinished';
 
     private const string LOCK = 'leads:capture';
 
@@ -118,7 +127,9 @@ class CaptureLead
             : $this->fillValue($deal, $lead, $actor);
 
         if ($isNewDeal) {
-            $this->recordAttribution->handle($deal, $source, $lead, $submission->received_at);
+            $this->recordAttribution->handle($deal, $source, $lead, $submission->received_at, $submission->is_incomplete);
+        } elseif (! $submission->is_incomplete) {
+            LeadAttribution::query()->where('deal_id', $deal->id)->where('is_incomplete', true)->update(['is_incomplete' => false]);
         }
 
         $skippedFields = $this->saveCustomFields($deal, $lead->customFields, $actor, $isNewDeal, isStrict: $source->isBuiltIn());
@@ -128,11 +139,17 @@ class CaptureLead
         }
 
         $this->recordTimelineEntry->handle(new TimelineEntry(
-            type: $isNewDeal ? self::CAPTURED : self::RESUBMITTED,
+            type: match (true) {
+                $isNewDeal => self::CAPTURED,
+                $submission->is_incomplete => self::UNFINISHED,
+                default => self::RESUBMITTED,
+            },
             subject: $deal,
-            summary: $isNewDeal
-                ? __('Lead captured: :source', ['source' => $source->name])
-                : __('Another enquiry: :source', ['source' => $source->name]),
+            summary: match (true) {
+                $submission->is_incomplete => __('Form not finished: :source', ['source' => $source->name]),
+                $isNewDeal => __('Lead captured: :source', ['source' => $source->name]),
+                default => __('Another enquiry: :source', ['source' => $source->name]),
+            },
             context: $deal,
             contactId: $contact->id,
             actor: $actor,

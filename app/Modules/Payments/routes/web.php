@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'verified', 'module:payments'])->group(function (): void {
     Route::post('invoices/{invoice}/payments', [PaymentController::class, 'store'])->whereNumber('invoice')->name('payments.store');
     Route::post('payments/{payment}/reverse', [PaymentController::class, 'reverse'])->whereNumber('payment')->name('payments.reverse');
+    Route::post('payments/{payment}/refund', [PaymentController::class, 'refund'])->whereNumber('payment')->name('payments.refund');
+    Route::post('payments/refunds/{refund}/undo', [PaymentController::class, 'undoRefund'])->whereNumber('refund')->name('payments.refunds.undo');
     Route::post('payments/refunds/{refund}/acknowledge', [PaymentController::class, 'acknowledgeRefund'])->whereNumber('refund')->name('payments.refunds.acknowledge');
 });
 

@@ -48,6 +48,8 @@ class InvoiceList
                 ListColumn::attribute('tax_total', __('Tax'), ListFieldType::Money),
                 ListColumn::attribute('total', __('Total'), ListFieldType::Money),
                 ListColumn::attribute('amount_paid', __('Paid'), ListFieldType::Money),
+                ListColumn::attribute('credited_total', __('Credited'), ListFieldType::Money),
+                ListColumn::attribute('refunded_total', __('Refunded'), ListFieldType::Money),
                 ListColumn::attribute('balance_due', __('Balance due'), ListFieldType::Money),
                 ListColumn::attribute('issue_date', __('Invoice date'), ListFieldType::Date, nullable: true),
                 ListColumn::attribute('due_date', __('Due date'), ListFieldType::Date, nullable: true),

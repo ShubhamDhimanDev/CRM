@@ -31,8 +31,15 @@ final class RecordActions
         'quotes.pdf' => self::FILE,
         'invoices.export' => self::FILE,
         'invoices.pdf' => self::FILE,
+        'credit-notes.export' => self::FILE,
+        'credit-notes.pdf' => self::FILE,
+        'credit-notes.show' => 'Only leads to the invoice, which has its credit notes.',
         'catalogue.items.export' => self::FILE,
+        'reporting.reports.export' => self::FILE,
         'communications.emails.attachment' => self::FILE,
+        'scheduling.bookings.photos.show' => self::FILE,
+        'scheduling.bookings.signature.show' => self::FILE,
+        'scheduling.bookings.signature.store' => 'The customer signs on the screen of the technician.',
         'platform.exports.download' => self::FILE,
         'platform.imports.report' => self::FILE,
         'communications.emails.content' => 'The email as a web page. Its text is in the conversation.',
@@ -217,10 +224,12 @@ final class RecordActions
         $area = 'Invoices and payments';
         $view = ['billing.invoice.view'];
         $update = ['billing.invoice.update'];
+        $credit = ['billing.credit_note.issue'];
+        $amounts = ['amounts' => 'object with the amount to credit with tax, a text such as "27.50", by the "id" of the invoice line; at most "left" of that line in credit-notes.create'];
 
         return [
             self::read('invoices.index', $area, 'List the invoices. '.self::LIST_HINT, self::LIST, $view),
-            self::read('invoices.show', $area, 'Read one invoice with its lines, totals, payments, history and what can be done with it.', permissions: $view),
+            self::read('invoices.show', $area, 'Read one invoice with its lines, totals, credit notes, payments, refunds, history and what can be done with it.', permissions: $view),
             self::read('invoices.edit', $area, 'Read a draft invoice as its form has it, with the tax rates to choose from.', permissions: $update),
             self::change('invoices.store', $area, 'Make a draft invoice for a deal, from its accepted quote when there is one.', permissions: ['billing.invoice.create']),
             self::change('invoices.update', $area, 'Save a draft invoice. "lines" replaces every line; keep the "id" of a line that stays.', self::lineFields(), $update),
@@ -228,7 +237,16 @@ final class RecordActions
             self::sensitive('invoices.destroy', $area, 'Discard a draft invoice.', permissions: $update),
             self::sensitive('invoices.issue', $area, 'Issue a draft invoice: it gets its number and date and can no longer be changed.', permissions: ['billing.invoice.issue']),
             self::sensitive('invoices.send', $area, 'Send an issued invoice to the customer by email.', ['message' => 'a personal text in the email'], ['billing.invoice.send']),
-            self::sensitive('invoices.void', $area, 'Void an issued invoice that has no payment. Cannot be undone.', permissions: ['billing.invoice.void']),
+            self::sensitive('invoices.void', $area, 'Void an issued invoice that has no payment and no credit note. Cannot be undone.', permissions: ['billing.invoice.void']),
+            self::read('credit-notes.index', $area, 'List the credit notes, with the tax taken back. '.self::LIST_HINT, self::LIST, $view),
+            self::read('credit-notes.create', $area, 'Read what is left to credit on each line of an issued invoice.', permissions: $credit),
+            self::read('credit-notes.calculate', $area, 'Work out the tax and totals of a credit note, and what the customer then has to pay, without saving it. A "balanceAfter" below zero is what they get back.', $amounts, $credit),
+            self::sensitive('credit-notes.store', $area, 'Issue a credit note on an issued or paid invoice. It lowers what the customer owes and cannot be changed. It gives no money back; payments.refund does that.', [
+                'reason' => 'text; the customer reads it on the credit note',
+                ...$amounts,
+            ], $credit),
+            self::sensitive('credit-notes.send', $area, 'Send a credit note to the customer by email. Its id is in "creditNotes" of invoices.show.', ['message' => 'a personal text in the email'], ['billing.invoice.send']),
+            self::sensitive('credit-notes.void', $area, 'Void a credit note that was made by mistake, so the customer owes the amount again. Cannot be undone.', permissions: ['billing.credit_note.void']),
             self::sensitive('payments.store', $area, 'Record a payment that was received for an invoice. It takes no money.', [
                 'amount' => 'an amount, at most what is still due',
                 'method' => 'bank_transfer, cash, card_terminal, cheque or other',
@@ -236,6 +254,13 @@ final class RecordActions
                 'send_receipt' => 'true emails a receipt to the customer',
             ], ['payments.payment.record']),
             self::sensitive('payments.reverse', $area, 'Undo a payment that was recorded by mistake.', permissions: ['payments.payment.reverse']),
+            self::sensitive('payments.refund', $area, 'Give a customer money back on a payment, at most what they have to get back after a credit note. With "online" real money goes back at once and it cannot be undone; the other ways only record a refund that was already paid.', [
+                'amount' => 'an amount, at most "refund.maximum" of the payment in invoices.show',
+                'method' => 'one of "refund.methods" of the payment in invoices.show',
+                'date' => 'YYYY-MM-DD, not in the future; not for online',
+                'reference' => 'optional; text that finds the refund at the bank',
+            ], ['payments.refund.create']),
+            self::sensitive('payments.refunds.undo', $area, 'Undo a refund that was recorded by hand by mistake. It moves no money.', permissions: ['payments.refund.create']),
             self::sensitive('payments.refunds.acknowledge', $area, 'Confirm that a refund made at the payment provider was seen.', permissions: ['payments.refund.acknowledge']),
         ];
     }
@@ -263,7 +288,9 @@ final class RecordActions
                 'technicians' => 'optional; list of technician ids, as in the calendar',
                 'cancelled' => 'optional; true to show cancelled jobs too',
             ], $view),
-            self::read('scheduling.my-jobs', $area, 'Read your own jobs as a technician, for today and the week after.', permissions: $view),
+            self::read('scheduling.dispatch', $area, 'Read one day by technician: jobs in order, vehicles, a link to the route in Google Maps, and when they are away.', ['date' => 'optional; YYYY-MM-DD, today by default'], $update),
+            self::change('scheduling.bookings.dispatch', $area, 'Give a job to another technician or vehicle at the time it has. The technicians are told, the customer is not.', ['technician_id' => 'required; the id of the technician on the dispatch board', 'vehicle_id' => 'optional; a value from board.vehicles. Without it the usual vehicle of the technician'], $update),
+            self::read('scheduling.my-jobs', $area, 'Read your own jobs as a technician, for today and the week after, with those done today and those that are late.', permissions: $view),
             self::read('scheduling.bookings.create', $area, 'Read the free windows and technicians for booking a job from a deal, and the address it starts with.', $from, ['scheduling.booking.create']),
             self::sensitive('scheduling.bookings.store', $area, 'Book a job for a deal. The customer may get a confirmation and reminders.', $slot, ['scheduling.booking.create']),
             self::read('scheduling.bookings.show', $area, 'Read one booked job.', permissions: $view),
@@ -271,7 +298,10 @@ final class RecordActions
             self::read('scheduling.bookings.time.edit', $area, 'Read the free windows for moving a booked job.', $from, $update),
             self::sensitive('scheduling.bookings.time.update', $area, 'Move a booked job to another time or technician. The customer may get a message.', $slot, $update),
             self::sensitive('scheduling.bookings.cancel', $area, 'Cancel a booked job. The customer may get a message.', ['reason' => 'optional; text'], $update),
-            self::sensitive('scheduling.bookings.complete', $area, 'Mark a booked job done. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer.', ['note' => 'optional; text'], ['scheduling.booking.complete']),
+            self::sensitive('scheduling.bookings.complete', $area, 'Mark a booked job done. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer.', ['note' => 'optional; text. Required when sheet.missing of the job names something: it says why that is missing'], ['scheduling.booking.complete']),
+            self::change('scheduling.bookings.checklist.update', $area, 'Tick an item of the checklist of a job, or take the tick away.', ['label' => 'required; the text of the item, from sheet.checklist of the job', 'is_done' => 'required; true or false'], ['scheduling.booking.complete']),
+            new AdminAction('scheduling.bookings.photos.store', ActionKind::Upload, $area, 'Add a photo to a job that is not done yet. PNG, WebP or JPEG up to 2 MB.', permissions: ['scheduling.booking.complete']),
+            self::sensitive('scheduling.bookings.photos.destroy', $area, 'Delete a photo of a job that is not done yet.', permissions: ['scheduling.booking.complete']),
         ];
     }
 
@@ -340,6 +370,12 @@ final class RecordActions
 
         return [
             self::read('dashboard', $area, 'Read the dashboard: the figures of sales and work you may see.'),
+            self::read('reporting.reports.show', $area, 'Read a report on a period, next to the period before: "sales" by owner, or "sources" by source, channel and campaign. Won value is what the won deals are worth, not the money received.', [
+                'report' => '"sales" or "sources"',
+                'period' => 'optional; last_week, last_30_days (the default), this_month, last_month, this_year, last_year or custom',
+                'from' => 'the first day, YYYY-MM-DD; only with custom',
+                'to' => 'the last day, YYYY-MM-DD; only with custom',
+            ], ['reporting.report.view']),
             self::read('platform.search', $area, 'Search contacts, deals and other records at once.', [
                 'term' => 'required; at least 2 characters',
                 'only' => 'optional; one group, by the "key" it has in the answer',

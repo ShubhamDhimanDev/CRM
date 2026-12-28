@@ -22,7 +22,7 @@ class RecordAttribution
         private readonly MatchServiceArea $matchServiceArea,
     ) {}
 
-    public function handle(Deal $deal, LeadSource $source, LeadData $lead, CarbonImmutable $capturedAt): LeadAttribution
+    public function handle(Deal $deal, LeadSource $source, LeadData $lead, CarbonImmutable $capturedAt, bool $isIncomplete = false): LeadAttribution
     {
         [$postcode, $locality] = $this->place($deal, $lead);
         $area = $this->matchServiceArea->handle($postcode, $locality);
@@ -36,6 +36,7 @@ class RecordAttribution
             'locality' => $locality,
             'service_area_id' => $area->serviceAreaId,
             'out_of_area' => $area->isOutOfArea,
+            'is_incomplete' => $isIncomplete,
             'captured_at' => $capturedAt,
         ]);
     }

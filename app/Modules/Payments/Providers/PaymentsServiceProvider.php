@@ -14,8 +14,8 @@ use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
 use App\Modules\Payments\Access\CheckoutsOfErasedContact;
+use App\Modules\Payments\Actions\AlertAccountsOfRefund;
 use App\Modules\Payments\Actions\PaymentTimeline;
-use App\Modules\Payments\Actions\RecordRefund;
 use App\Modules\Payments\Data\Settings\OnlinePaymentSettings;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Models\PaymentCheckout;
@@ -96,13 +96,13 @@ class PaymentsServiceProvider extends ServiceProvider
         $this->callAfterResolving(TimelineEntryTypeRegistry::class, function (TimelineEntryTypeRegistry $types): void {
             $types->register(
                 new TimelineEntryType(PaymentTimeline::FAILED, __('Online payment failed'), 'circle-x'),
-                new TimelineEntryType(PaymentTimeline::REFUNDED, __('Refund at the payment provider'), 'rotate-ccw'),
+                new TimelineEntryType(PaymentTimeline::REFUNDED, __('Refund'), 'rotate-ccw'),
             );
         });
 
         $this->callAfterResolving(NotificationTypeRegistry::class, function (NotificationTypeRegistry $types): void {
             $types->register(new NotificationType(
-                key: RecordRefund::TYPE,
+                key: AlertAccountsOfRefund::TYPE,
                 label: 'Refund made',
                 description: 'When a payment was refunded at the payment provider, or such a refund failed.',
                 channels: [NotificationChannel::Database, NotificationChannel::Mail],
@@ -150,6 +150,13 @@ class PaymentsServiceProvider extends ServiceProvider
                 name: Payment::REVERSE_PERMISSION,
                 label: 'Reverse payments',
                 description: 'Undo payments that were entered by mistake.',
+                group: 'Payments',
+                defaultRoles: [DefaultRole::Admin->value, DefaultRole::Accounts->value],
+            ),
+            new PermissionDefinition(
+                name: PaymentRefund::CREATE_PERMISSION,
+                label: 'Refund payments',
+                description: 'Give customers money back, online or noted by hand.',
                 group: 'Payments',
                 defaultRoles: [DefaultRole::Admin->value, DefaultRole::Accounts->value],
             ),

@@ -25,7 +25,7 @@ export function IssueInvoiceDialog({ invoice, ...dialog }: Props) {
         <FormDialog
             {...dialog}
             title="Issue this invoice?"
-            description="It gets its number and today’s date. After that nobody can change it: a mistake can only be put right by voiding it and writing a new invoice."
+            description="It gets its number and today’s date. After that nobody can change it: a mistake can only be put right with a credit note, or by voiding it and writing a new invoice."
             submitLabel="Issue invoice"
             isProcessing={form.processing}
             error={

@@ -39,4 +39,14 @@ return [
             ['key' => 'send', 'action' => 'activities.send_daily_agendas'],
         ],
     ],
+    [
+        'key' => 'reporting.summary',
+        'name' => 'Report email',
+        'description' => 'Emails the figures of the last week or month. Off until it is switched on under Report email.',
+        'trigger' => 'reporting.summary_due',
+        'conditions' => [],
+        'steps' => [
+            ['key' => 'send', 'action' => 'reporting.send_summaries'],
+        ],
+    ],
 ];

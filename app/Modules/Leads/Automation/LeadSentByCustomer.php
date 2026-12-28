@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The rule condition "the customer sent the enquiry", through a form or an
- * ad platform: a lead that staff typed in needs no acknowledgement.
+ * ad platform: a lead that staff typed in needs no acknowledgement, nor does
+ * a form the visitor did not send.
  */
 class LeadSentByCustomer implements Condition
 {
@@ -43,6 +44,6 @@ class LeadSentByCustomer implements Condition
 
         $attribution = LeadAttribution::query()->with('source')->where('deal_id', $subject->id)->first();
 
-        return $attribution !== null && in_array($attribution->source->type, [SourceType::Form, SourceType::AdPlatform], true);
+        return $attribution !== null && ! $attribution->is_incomplete && in_array($attribution->source->type, [SourceType::Form, SourceType::AdPlatform], true);
     }
 }

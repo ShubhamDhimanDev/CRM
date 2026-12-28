@@ -1,6 +1,15 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import { Ban, FileText, Pencil, Send, Stamp, Trash2 } from 'lucide-react';
+import {
+    Ban,
+    FileText,
+    Pencil,
+    ReceiptText,
+    Send,
+    Stamp,
+    Trash2,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
+import { create as createCreditNote } from '@/actions/App/Modules/Billing/Http/Controllers/CreditNoteController';
 import {
     edit,
     index,
@@ -10,6 +19,7 @@ import { pdf } from '@/actions/App/Modules/Billing/Http/Controllers/InvoiceDocum
 import { show as showContact } from '@/actions/App/Modules/Contacts/Http/Controllers/ContactController';
 import { show as showDeal } from '@/actions/App/Modules/Pipelines/Http/Controllers/DealController';
 import { show as showQuote } from '@/actions/App/Modules/Quotes/Http/Controllers/QuoteController';
+import { InvoiceCreditNotes } from '@/components/billing/invoice-credit-notes';
 import {
     DiscardInvoiceDialog,
     IssueInvoiceDialog,
@@ -68,11 +78,15 @@ function InvoicePage({
         invoice.number === null ? 'Invoice draft' : `Invoice ${invoice.number}`;
     const Dialog = dialog && dialogs[dialog];
 
-    useQueuedEmail(invoice.email?.status === 'queued', [
-        'invoice',
-        'history',
-        'can',
-    ]);
+    const emails = [
+        invoice.email,
+        ...invoice.creditNotes.map(({ email }) => email),
+    ];
+
+    useQueuedEmail(
+        emails.some((email) => email?.status === 'queued'),
+        ['invoice', 'history', 'can'],
+    );
 
     setLayoutProps({
         breadcrumbs: [
@@ -167,6 +181,14 @@ function InvoicePage({
                                     Discard
                                 </Button>
                             )}
+                            {can.credit && (
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href={createCreditNote(invoice.id)}>
+                                        <ReceiptText aria-hidden="true" />
+                                        Credit
+                                    </Link>
+                                </Button>
+                            )}
                             {can.void && (
                                 <Button {...opens('void')} variant="outline">
                                     <Ban aria-hidden="true" />
@@ -175,7 +197,7 @@ function InvoicePage({
                             )}
                         </div>
                     </div>
-                    <InvoiceNotice invoice={invoice} />
+                    <InvoiceNotice invoice={invoice} taxLabel={taxLabel} />
                 </div>
 
                 <RecordColumns isLeadingNarrow>
@@ -202,12 +224,36 @@ function InvoicePage({
                                 >
                                     {invoice.number !== null && (
                                         <>
+                                            {Number(invoice.creditedTotal) !==
+                                                0 && (
+                                                <TotalRow label="Credited">
+                                                    <Money
+                                                        amount={`-${invoice.creditedTotal}`}
+                                                        currency={
+                                                            invoice.currency
+                                                        }
+                                                    />
+                                                </TotalRow>
+                                            )}
                                             <TotalRow label="Paid">
                                                 <Money
                                                     amount={invoice.amountPaid}
                                                     currency={invoice.currency}
                                                 />
                                             </TotalRow>
+                                            {Number(invoice.refundedTotal) !==
+                                                0 && (
+                                                <TotalRow label="Refunded">
+                                                    <Money
+                                                        amount={
+                                                            invoice.refundedTotal
+                                                        }
+                                                        currency={
+                                                            invoice.currency
+                                                        }
+                                                    />
+                                                </TotalRow>
+                                            )}
                                             <TotalRow
                                                 label="Balance due"
                                                 isStrong
@@ -229,6 +275,13 @@ function InvoicePage({
                                     {invoice.notes}
                                 </p>
                             </Section>
+                        )}
+
+                        {invoice.creditNotes.length > 0 && (
+                            <InvoiceCreditNotes
+                                invoice={invoice}
+                                taxLabel={taxLabel}
+                            />
                         )}
 
                         <RecordPanels panels={panels} />
@@ -264,7 +317,13 @@ function InvoicePage({
 }
 
 /** What someone has to do about the invoice, if anything. */
-function InvoiceNotice({ invoice }: { invoice: InvoiceDetails }) {
+function InvoiceNotice({
+    invoice,
+    taxLabel,
+}: {
+    invoice: InvoiceDetails;
+    taxLabel: string;
+}) {
     if (invoice.needsReview) {
         return (
             <p className="panel p-3 text-sm">
@@ -281,14 +340,30 @@ function InvoiceNotice({ invoice }: { invoice: InvoiceDetails }) {
         return (
             <p className="panel border border-destructive/50 p-3 text-sm">
                 <span className="font-medium">
-                    More was paid than is due:{' '}
+                    The customer has to get{' '}
                     <Money
                         amount={invoice.balanceDue.replace('-', '')}
                         currency={invoice.currency}
                     />{' '}
-                    too much.
+                    back.
                 </span>{' '}
-                Give it back to the customer.
+                Refund it under Payments.
+            </p>
+        );
+    }
+
+    if (Number(invoice.uncreditedRefunds) !== 0) {
+        return (
+            <p className="panel border border-destructive/50 p-3 text-sm">
+                <span className="font-medium">
+                    <Money
+                        amount={invoice.uncreditedRefunds}
+                        currency={invoice.currency}
+                    />{' '}
+                    was refunded without a credit note.
+                </span>{' '}
+                Credit the invoice, so that it and the {taxLabel} you report are
+                right.
             </p>
         );
     }
