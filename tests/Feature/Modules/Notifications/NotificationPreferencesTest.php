@@ -59,6 +59,15 @@ it('shows the types of enabled modules with the user\'s effective choices', func
                         ],
                     ],
                     [
+                        'key' => 'platform.backup_failed',
+                        'label' => 'Backup failed',
+                        'description' => 'When a backup could not be made or copied off the server.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                    [
                         'key' => 'platform.import_finished',
                         'label' => 'My import is finished',
                         'description' => 'When a CSV file you imported is finished or had to stop.',
@@ -386,8 +395,8 @@ it('refuses more entries than there are choosable type and channel pairs', funct
     $choice = ['type' => NotificationTypes::ENTRY_POSTED, 'channel' => 'mail', 'enabled' => false];
 
     $this->actingAs($user)
-        ->patch(route('notifications.preferences.update'), ['preferences' => array_fill(0, 33, $choice)])
-        ->assertSessionHasErrors(['preferences' => 'The preferences field must not have more than 32 items.']);
+        ->patch(route('notifications.preferences.update'), ['preferences' => array_fill(0, 34, $choice)])
+        ->assertSessionHasErrors(['preferences' => 'The preferences field must not have more than 33 items.']);
 
     expect(storedChoices($user))->toBe([]);
 });

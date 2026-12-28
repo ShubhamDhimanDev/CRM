@@ -113,6 +113,9 @@ if ! check="$(new_artisan crm:upgrade --dry-run --resume 2>&1)"; then
 fi
 echo "$check"
 
+# Without a backup there is no way back, so a failed one stops the deploy.
+new_artisan crm:backup --reason=deploy
+
 new_artisan down --retry=15
 closed=true
 put_in_place

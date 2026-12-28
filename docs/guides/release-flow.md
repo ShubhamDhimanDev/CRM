@@ -114,8 +114,8 @@ The user, on GitHub:
 
 ## Deploy steps for staging and clients
 
-1. **Back up** the database, `storage/app` and `.env`, and copy the backup off the
-   server. Without the `APP_KEY` of `.env`, the stored connections and other
+1. **Back up:** `php artisan crm:backup --reason=deploy` ([Backups](backups.md)), and
+   copy the file off the server if that does not happen by itself. Without the `APP_KEY` of `.env`, the stored connections and other
    encrypted values cannot be read any more. Without the `VAPID_*` keys, every
    device has to switch push notifications on again.
 2. Note the running tag, to be able to go back: `git describe --tags`.
@@ -190,7 +190,7 @@ and 8 to 11 above. In place of the backup and the upgrade:
 4. `php artisan notifications:vapid`, once per install. It writes to `.env`, so do it
    before `php artisan optimize`. The server needs outgoing HTTPS to the hosts in
    `services.web_push.hosts`.
-5. Set up the workers and the scheduler, and the daily backup.
+5. Set up the workers and the scheduler, and the [daily backup](backups.md).
 6. The web server's access log must not keep the token of public links: mask the
    path of `/p/...`.
 

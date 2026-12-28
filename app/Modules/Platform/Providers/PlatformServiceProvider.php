@@ -5,10 +5,12 @@ namespace App\Modules\Platform\Providers;
 use App\Models\User;
 use App\Modules\Platform\Access\IndexedPermissionRegistrar;
 use App\Modules\Platform\Actions\UpdateNumberSequence;
+use App\Modules\Platform\Console\Commands\BackupCommand;
 use App\Modules\Platform\Console\Commands\InstallCommand;
 use App\Modules\Platform\Console\Commands\PruneExportsCommand;
 use App\Modules\Platform\Console\Commands\PruneImportsCommand;
 use App\Modules\Platform\Console\Commands\ResetTwoFactorCommand;
+use App\Modules\Platform\Console\Commands\RestoreCommand;
 use App\Modules\Platform\Console\Commands\SyncPermissionsCommand;
 use App\Modules\Platform\Console\Commands\UpgradeCommand;
 use App\Modules\Platform\Contracts\CustomFields;
@@ -89,6 +91,7 @@ use App\Modules\Platform\Models\Tag;
 use App\Modules\Platform\Models\Team;
 use App\Modules\Platform\PlatformModule;
 use App\Modules\Platform\Policies\PermissionGate;
+use App\Modules\Platform\Queries\Backups;
 use App\Modules\Platform\Queries\CustomFieldDefinitions;
 use App\Modules\Platform\Queries\IntlMoneyFormatter;
 use App\Modules\Platform\Queries\RecordVisibilityResolver;
@@ -179,7 +182,25 @@ class PlatformServiceProvider extends ServiceProvider
             $schedule->command('queue:prune-failed --hours=720')->daily()->onOneServer();
             $schedule->command('platform:prune-exports')->dailyAt('03:00')->onOneServer();
             $schedule->command('platform:prune-imports')->dailyAt('03:00')->onOneServer();
+            $this->scheduleBackups($schedule);
         });
+    }
+
+    /**
+     * The daily backup and the ones asked for on the backups page (TASK-0200),
+     * in the background: they may take longer than the minute the other
+     * scheduled tasks wait for.
+     */
+    private function scheduleBackups(Schedule $schedule): void
+    {
+        $backups = $this->app->make(Backups::class);
+        $dailyTime = $backups->dailyTime();
+
+        if ($dailyTime !== null) {
+            $schedule->command('crm:backup --reason=daily')->dailyAt($dailyTime)->when($backups->isSupported(...))->onOneServer()->runInBackground();
+        }
+
+        $schedule->command('crm:backup --reason=manual')->everyMinute()->when($backups->isRequested(...))->runInBackground();
     }
 
     /**
@@ -236,7 +257,7 @@ class PlatformServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([InstallCommand::class, UpgradeCommand::class]);
+            $this->commands([InstallCommand::class, UpgradeCommand::class, BackupCommand::class, RestoreCommand::class]);
         }
     }
 
@@ -382,6 +403,7 @@ class PlatformServiceProvider extends ServiceProvider
                 new NavigationItem(key: 'platform.roles', label: 'Roles', route: 'platform.roles.index', icon: 'shield', module: PlatformModule::key(), permission: 'platform.role.view', area: NavigationArea::Admin, group: AdminGroup::Access->value, order: 30),
                 new NavigationItem(key: 'platform.custom_fields', label: 'Custom fields', route: 'platform.custom_fields.index', icon: 'text-cursor-input', module: PlatformModule::key(), permission: 'platform.custom_field.update', area: NavigationArea::Admin, group: AdminGroup::General->value, order: 100),
                 new NavigationItem(key: 'platform.audit_log', label: 'Audit log', route: 'platform.audit_logs.index', icon: 'history', module: PlatformModule::key(), permission: 'platform.audit.view', area: NavigationArea::Admin, group: AdminGroup::System->value),
+                new NavigationItem(key: 'platform.backups', label: 'Backups', route: 'platform.backups.index', icon: 'database-backup', module: PlatformModule::key(), permission: 'platform.backup.manage', area: NavigationArea::Admin, group: AdminGroup::System->value, order: 10),
             );
         });
 
@@ -530,6 +552,7 @@ class PlatformServiceProvider extends ServiceProvider
             $permission('platform.team.view', 'View teams', 'See the team tree and team members.', 'Teams'),
             $permission('platform.team.update', 'Manage teams', 'Create, rename, move and archive teams.', 'Teams', managesAccess: true),
             $permission('platform.audit.view', 'View the audit log', 'Read the audit log of every change.', 'Audit log'),
+            $permission('platform.backup.manage', 'Manage backups', 'See the backups and make one. They cannot be opened or downloaded.', 'Backups'),
             $permission('platform.custom_field.update', 'Manage custom fields', 'Create, change and archive custom fields.', 'Custom fields'),
             $permission('platform.tag.update', 'Manage tags', 'Rename, recolour and merge tags.', 'Tags'),
             new PermissionDefinition(

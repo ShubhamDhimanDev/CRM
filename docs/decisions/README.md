@@ -17,3 +17,4 @@ a new ADR. Template: [decision.md](../templates/decision.md).
 | [ADR-0008](ADR-0008-release-versioning-support-policy.md)          | Release versioning and support policy                                                        | accepted | 2026-12-10 |               |
 | [ADR-0009](ADR-0009-authorization-roles-permissions-visibility.md) | Authorization - roles, permissions and team/branch visibility with spatie/laravel-permission | accepted | 2026-12-10 |               |
 | [ADR-0010](ADR-0010-php-83-and-mariadb-support.md)                 | Support PHP 8.3 and MariaDB beside PHP 8.4 and MySQL                                         | accepted | 2026-12-26 |               |
+| [ADR-0011](ADR-0011-backups-built-into-the-crm.md)                 | Backups built into the CRM, with the programs of the database                                | proposed | 2026-12-28 |               |

@@ -344,7 +344,8 @@ class InstallCommand extends Command
             'Add the scheduler to cron: * * * * * php artisan schedule:run.',
             'Set up the mail domain (SPF, DKIM, DMARC) for the sending address.',
             'Create the keys for push notifications: php artisan notifications:vapid.',
-            'Schedule database and storage backups, and run `php artisan crm:upgrade` for every new release.',
+            'Set BACKUP_PASSWORD, so that the daily backups are encrypted, and keep it outside the server too (see docs/guides/backups.md).',
+            'Run `php artisan crm:upgrade` for every new release.',
         ]);
     }
 }

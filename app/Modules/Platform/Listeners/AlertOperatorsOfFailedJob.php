@@ -3,6 +3,7 @@
 namespace App\Modules\Platform\Listeners;
 
 use App\Modules\Platform\Notifications\FailedJobAlert;
+use App\Modules\Platform\Queries\OperatorAddresses;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +20,8 @@ use Throwable;
  */
 class AlertOperatorsOfFailedJob
 {
+    public function __construct(private readonly OperatorAddresses $operatorAddresses) {}
+
     public function handle(JobFailed $event): void
     {
         $jobName = $event->job->resolveName();
@@ -33,7 +36,7 @@ class AlertOperatorsOfFailedJob
 
         Log::error("Queued job [{$jobName}] failed.", $context);
 
-        $recipients = $this->recipients();
+        $recipients = $this->operatorAddresses->all();
 
         if ($recipients === []) {
             return;
@@ -60,21 +63,5 @@ class AlertOperatorsOfFailedJob
 
             Log::error("Could not send the failed-job alert for [{$jobName}].", ['exception' => $exception]);
         }
-    }
-
-    /**
-     * The configured alert addresses.
-     *
-     * @return list<string>
-     */
-    private function recipients(): array
-    {
-        $configured = config('queue.failed_alert.mail_to');
-
-        if (! is_string($configured)) {
-            return [];
-        }
-
-        return array_values(array_filter(array_map(trim(...), explode(',', $configured))));
     }
 }
