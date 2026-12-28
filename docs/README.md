@@ -232,6 +232,8 @@ _Last updated: 2026-12-28_
 - **Claude in the admin panel (2026-12-28):** an MCP server for every admin setting is
   built (TASK-0154, in review) and extended to the everyday records (TASK-0156, in
   review). New routes need a line for it: [guide](guides/add-an-action-for-claude.md).
+- **Phase 2, technicians (2026-12-28):** the job sheet with checklist, photos and
+  signature (#60, TASK-0220, in review). Dispatch and route map (#59) follow.
 - **Security reviews (2026-12-28):** M0 to M3, the Claude connection and the deploy
   (REV-0021 to REV-0025, tasks in review). One design choice and the
   new deploy key on the server wait for the user.

@@ -52,6 +52,7 @@ class CalendarController extends Controller
         return Inertia::render('scheduling/my-jobs', [
             'today' => $today,
             'jobs' => $jobsOfTechnician->between($user, $today, $clock->addDays($today, self::DAYS_AHEAD))->map($row)->values()->all(),
+            'done' => $jobsOfTechnician->doneOn($user, $today)->map($row)->values()->all(),
             'late' => $jobsOfTechnician->lateBefore($user, $today)->map($row)->values()->all(),
         ]);
     }

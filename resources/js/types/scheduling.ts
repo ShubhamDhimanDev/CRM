@@ -81,6 +81,8 @@ export type JobRow = {
     date: string;
     window: string;
     address: string | null;
+    /** Opens the maps app of a phone. */
+    directionsUrl: string | null;
     customer: string;
     phone: string | null;
     notes: string | null;
@@ -90,11 +92,44 @@ export type JobRow = {
 export type MyJobsPageProps = {
     today: string;
     jobs: JobRow[];
+    /** Jobs of today that are done. */
+    done: JobRow[];
     /** Jobs of earlier days that are neither done nor cancelled. */
     late: JobRow[];
 };
 
+export type JobChecklistItem = {
+    label: string;
+    doneAt: string | null;
+    doneBy: string | null;
+};
+
+export type JobPhoto = {
+    id: number;
+    width: number;
+    height: number;
+    addedAt: string | null;
+    addedBy: string | null;
+};
+
+/** What the technician records on a job (DES-0022). */
+export type JobSheet = {
+    checklist: JobChecklistItem[];
+    photos: JobPhoto[];
+    photosMax: number;
+    signature: {
+        name: string | null;
+        statement: string | null;
+        signedAt: string | null;
+    } | null;
+    /** What the customer signs. */
+    statement: string;
+    /** What the settings still ask for, in words. */
+    missing: string[];
+};
+
 export type BookingPageData = JobRow & {
+    sheet: JobSheet;
     technician: { id: number; name: string };
     owner: string | null;
     deal: { id: number; title: string; canView: boolean };
@@ -208,6 +243,14 @@ export type BookingWindowsValues = {
     max_windows_per_booking: number;
     lead_time_minutes: number;
     closed_dates: string[];
+};
+
+export type JobSheetValues = {
+    checklist: string[];
+    signature_statement: string;
+    asks_checklist: boolean;
+    asks_photo: boolean;
+    asks_signature: boolean;
 };
 
 export type TechnicianDigestValues = { enabled: boolean; send_at: string };

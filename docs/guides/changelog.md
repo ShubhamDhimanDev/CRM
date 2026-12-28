@@ -51,7 +51,8 @@ to come.
   payments by hand and with Stripe, receipts, reminders, refunds
   made in Stripe.
 - **Jobs:** technicians, business hours, booking windows, a calendar, "My jobs",
-  confirmations and reminders to customers.
+  confirmations and reminders to customers. On a phone, technicians navigate to a
+  job, tick a checklist, add photos and let the customer sign.
 - **Privacy:** erasing the personal data of a contact for good, by hand or 30 days
   after deleting or merging it.
 - **Automation:** rules with switches and waiting times, templates for customer

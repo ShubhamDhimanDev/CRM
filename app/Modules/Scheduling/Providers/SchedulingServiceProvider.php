@@ -51,11 +51,13 @@ use App\Modules\Scheduling\Automation\NextDayJobsTrigger;
 use App\Modules\Scheduling\Automation\SendNextDayJobsStep;
 use App\Modules\Scheduling\Data\Settings\BookingWindowsSettings;
 use App\Modules\Scheduling\Data\Settings\BusinessHoursSettings;
+use App\Modules\Scheduling\Data\Settings\JobSheetSettings;
 use App\Modules\Scheduling\Data\Settings\TechnicianDigestSettings;
 use App\Modules\Scheduling\Jobs\SendNextDayJobs;
 use App\Modules\Scheduling\Listeners\NotifyTechnician;
 use App\Modules\Scheduling\MergeFields\BookingMergeFields;
 use App\Modules\Scheduling\Models\Booking;
+use App\Modules\Scheduling\Models\BookingPhoto;
 use App\Modules\Scheduling\Models\Technician;
 use App\Modules\Scheduling\Models\TechnicianBlock;
 use App\Modules\Scheduling\Policies\BookingPolicy;
@@ -86,6 +88,7 @@ class SchedulingServiceProvider extends ServiceProvider
 
         Relation::enforceMorphMap([
             Booking::ALIAS => Booking::class,
+            BookingPhoto::ALIAS => BookingPhoto::class,
             Technician::ALIAS => Technician::class,
             TechnicianBlock::ALIAS => TechnicianBlock::class,
         ]);
@@ -99,7 +102,7 @@ class SchedulingServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
-            $sections->registerSettingsGroups(BusinessHoursSettings::class, BookingWindowsSettings::class, TechnicianDigestSettings::class);
+            $sections->registerSettingsGroups(BusinessHoursSettings::class, BookingWindowsSettings::class, TechnicianDigestSettings::class, JobSheetSettings::class);
         });
 
         $this->registerPages();
@@ -251,6 +254,11 @@ class SchedulingServiceProvider extends ServiceProvider
                 key: TechnicianDigestSettings::group(), module: SchedulingModule::key(), label: 'Job list', group: AdminGroup::Sales, order: 63,
                 page: 'scheduling/admin/settings/job-list', permission: self::SETTINGS_PERMISSION, settingsClass: TechnicianDigestSettings::class,
                 description: 'The list of jobs technicians get on the day before.',
+            ));
+            $sections->add(new SettingsSection(
+                key: JobSheetSettings::group(), module: SchedulingModule::key(), label: 'Job sheet', group: AdminGroup::Sales, order: 64,
+                page: 'scheduling/admin/settings/job-sheet', permission: self::SETTINGS_PERMISSION, settingsClass: JobSheetSettings::class,
+                description: 'The checklist of every job, and what technicians are asked for before a job is done.',
             ));
         });
     }
