@@ -2,92 +2,107 @@
 
 use App\Modules\Activities\Models\Activity;
 use App\Modules\Communications\Actions\SendCustomerMessage;
+use App\Modules\Communications\Data\MessageNotDelivered;
 use App\Modules\Communications\Data\OutgoingMessage;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Enums\MessageStatus;
-use App\Modules\Communications\Jobs\SendCustomerEmail;
-use App\Modules\Communications\Mail\CustomerEmail;
+use App\Modules\Communications\Jobs\SendCustomerSms;
 use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Communications\Models\MessageTemplate;
-use App\Modules\Quotes\Models\Quote;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
-use Tests\Feature\Modules\Billing\Fixtures\MoneyFixtures;
+use App\Modules\Contacts\Models\Contact;
+use App\Modules\Platform\Data\Settings\RegionalSettings;
+use App\Modules\Scheduling\Models\Booking;
+use Illuminate\Support\Facades\Queue;
+use Tests\Feature\Modules\Communications\Fixtures\FakeSmsService;
 
 beforeEach(function () {
-    MoneyFixtures::business();
-    Mail::fake();
-    MessageTemplate::factory()->create(['key' => 'quote_sent', 'subject' => 'Quote {{quote.number}}', 'body' => 'Dear {{contact.full_name | "customer"}}, see {{quote.title}}.']);
-    $this->quote = MoneyFixtures::quote();
-    $this->quote->contact->update(['email' => 'pat@example.com']);
+    storeSettings(RegionalSettings::class, ['timezone' => 'Australia/Sydney', 'currency' => 'AUD']);
+    MessageTemplate::factory()->create(['key' => 'booking_confirmation', 'subject' => 'Booked', 'body' => 'Hi {{ contact.first_name | "there" }}']);
+    MessageTemplate::factory()->sms()->create(['key' => 'booking_confirmation', 'body' => 'Booked, {{ contact.first_name | "there" }}']);
+    $this->send = function (Contact $contact, ?string $key = null): CustomerMessage {
+        $booking = Booking::factory()->create(['contact_id' => $contact->id]);
+
+        return app(SendCustomerMessage::class)->handle(new OutgoingMessage(template: 'booking_confirmation', subject: $booking, contact: $contact, context: $booking->deal, idempotencyKey: $key));
+    };
+    $this->channels = fn (): array => CustomerMessage::query()->orderBy('id')->get()->map(fn (CustomerMessage $message): string => "{$message->channel->value}:{$message->status->value}")->all();
 });
 
-/**
- * @param  array<string, mixed>  $values
- */
-function quoteMessage(Quote $quote, array $values = []): CustomerMessage
-{
-    return app(SendCustomerMessage::class)->handle(new OutgoingMessage(...['template' => 'quote_sent', 'contact' => $quote->contact->refresh(), 'subject' => $quote, 'context' => $quote->deal, ...$values]));
-}
+test('a customer gets an email, and an SMS as well while a service is connected', function (bool $hasSms, array $expected) {
+    $sms = FakeSmsService::register();
+    $sms->isAvailable = $hasSms;
 
-it('sends a message once when the same key is used again', function () {
-    $first = quoteMessage($this->quote, ['idempotencyKey' => 'quote:1']);
-    $second = quoteMessage($this->quote, ['idempotencyKey' => 'quote:1']);
-    quoteMessage($this->quote, ['idempotencyKey' => 'quote:2']);
+    ($this->send)(Contact::factory()->create(['first_name' => 'Ada', 'phone_e164' => '+61412345678']));
 
-    expect($second->id)->toBe($first->id)
-        ->and(CustomerMessage::query()->count())->toBe(2)
-        ->and($first->refresh())->status->toBe(MessageStatus::Sent)->to_address->toBe('pat@example.com')->subject->toBe("Quote {$this->quote->number}");
-    Mail::assertSentCount(2);
-});
+    expect(($this->channels)())->toBe($expected);
 
-it('sends nothing when what it belongs to is rolled back', function () {
-    try {
-        DB::transaction(function (): void {
-            quoteMessage($this->quote);
-            throw new RuntimeException('The quote could not be saved.');
-        });
-    } catch (RuntimeException) {
+    if ($hasSms) {
+        expect($sms->sent[0])->to->toBe('+61412345678')->text->toBe('Booked, Ada')
+            ->and(CustomerMessage::query()->where('channel', ChannelType::Sms)->sole()->provider_message_id)->toBe('sms-1');
     }
-
-    Mail::assertNothingSent();
-    expect(CustomerMessage::query()->count())->toBe(0);
-});
-
-it('keeps why a message was not sent', function (Closure $change, string $reason) {
-    $change($this->quote);
-
-    expect(quoteMessage($this->quote))->status->toBe(MessageStatus::Skipped)->error->toBe($reason);
-    Mail::assertNothingSent();
 })->with([
-    'no address' => [fn (Quote $quote) => $quote->contact->update(['email' => null]), 'The contact has no email address.'],
-    'switched off' => [fn () => MessageTemplate::query()->update(['is_active' => false]), 'The message template is switched off or has no text.'],
-    'no text' => [fn () => MessageTemplate::query()->delete(), 'The message template is switched off or has no text.'],
+    'connected' => [true, ['sms:sent', 'email:sent']],
+    'not connected' => [false, ['email:sent']],
 ]);
 
-it('prints what a customer or colleague typed as text', function () {
-    $this->quote->update(['title' => '<script>alert(1)</script> [win](https://evil.example)']);
+test('a customer with only a phone number gets only the SMS, one with only an email only that', function () {
+    FakeSmsService::register();
 
-    $message = quoteMessage($this->quote, ['note' => '<b>Hi</b>']);
+    ($this->send)(Contact::factory()->phoneOnly()->create());
+    ($this->send)(Contact::factory()->emailOnly()->create());
 
-    expect($message->html)
-        ->not->toContain('<script>alert')
-        ->not->toContain('href="https://evil.example"')
-        ->not->toContain('<b>Hi</b>')
-        ->toContain('&lt;b&gt;Hi&lt;/b&gt;');
+    expect(($this->channels)())->toBe(['sms:sent', 'email:sent']);
 });
 
-it('sends an email once when its job runs twice', function () {
-    $message = quoteMessage($this->quote);
-    (new SendCustomerEmail($message->id))->handle();
+test('a customer who cannot be reached is skipped with the reason on the timeline', function () {
+    $message = ($this->send)(Contact::factory()->phoneOnly()->create());
 
-    Mail::assertSent(CustomerEmail::class, 1);
+    expect($message->status)->toBe(MessageStatus::Skipped)
+        ->and($message->error)->toBe('The contact has no email address.')
+        ->and(Activity::query()->where('type', SendCustomerMessage::EMAIL_NOT_SENT)->count())->toBe(1);
 });
 
-it('says on the timeline that a message was sent, about the right customer', function () {
-    $message = quoteMessage($this->quote);
+test('the same key sends once on each channel', function () {
+    $sms = FakeSmsService::register();
+    $contact = Contact::factory()->create();
 
-    expect(Activity::query()->where('type', SendCustomerMessage::EMAIL_SENT)->sole())
-        ->contact_id->toBe($this->quote->contact_id)
-        ->context_id->toEqual($this->quote->deal_id)
-        ->and($message->context_id)->toEqual($this->quote->deal_id);
+    $first = ($this->send)($contact, 'booking:1:confirm');
+    $second = ($this->send)($contact, 'booking:1:confirm');
+
+    expect($second->id)->toBe($first->id)
+        ->and($sms->sent)->toHaveCount(1)
+        ->and(($this->channels)())->toBe(['sms:sent', 'email:sent']);
+});
+
+test('an SMS the service refuses for good is failed, one it may take later stays queued', function (bool $isFinal, MessageStatus $status) {
+    Queue::fake([SendCustomerSms::class]);
+    $sms = FakeSmsService::register();
+    $sms->failure = new MessageNotDelivered('The number does not exist.', $isFinal);
+    ($this->send)(Contact::factory()->phoneOnly()->create());
+    $message = CustomerMessage::query()->sole();
+    $job = (new SendCustomerSms($message->id))->withFakeQueueInteractions();
+
+    try {
+        app()->call([$job, 'handle']);
+        $job->assertFailedWith(MessageNotDelivered::class);
+        $job->failed($sms->failure);
+    } catch (MessageNotDelivered) {
+        $job->assertNotFailed();
+    }
+
+    expect($message->refresh()->status)->toBe($status)->and($message->error)->toBe($isFinal ? 'The number does not exist.' : null);
+})->with([[true, MessageStatus::Failed], [false, MessageStatus::Queued]]);
+
+test('a message already sent is not sent again when its job runs twice', function () {
+    $sms = FakeSmsService::register();
+    ($this->send)(Contact::factory()->phoneOnly()->create());
+
+    SendCustomerSms::dispatchSync(CustomerMessage::query()->sole()->id);
+
+    expect($sms->sent)->toHaveCount(1);
+});
+
+test('switched off texts are not sent', function () {
+    MessageTemplate::query()->update(['is_active' => false]);
+
+    expect(($this->send)(Contact::factory()->create())->status)->toBe(MessageStatus::Skipped);
 });

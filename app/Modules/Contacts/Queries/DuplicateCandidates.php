@@ -39,7 +39,9 @@ class DuplicateCandidates
                 ->whereNull('merged_into_id')
                 ->orderBy('id')
                 ->limit(self::LIMIT)
-                ->get();
+                ->get()
+                // To MySQL and MariaDB letters with and without an accent are the same.
+                ->filter(fn (Contact $candidate): bool => $candidate->getAttribute($column) === $value);
 
             foreach ($candidates as $candidate) {
                 $found[$candidate->id] ??= ['contact' => $candidate, 'matches' => []];

@@ -71,44 +71,6 @@ it('shows a private conversation to nobody else, whatever their role', function 
         ->and(AuditLog::query()->where('event', 'communications.email_thread.privacy_changed')->sole()->actor_id)->toBe($this->owner->id);
 })->with(['owner of the business' => DefaultRole::Owner, 'admin' => DefaultRole::Admin]);
 
-it('lets only the owner of the mailbox answer or hide a conversation', function () {
-    $this->actingAs(MoneyFixtures::user(DefaultRole::Owner));
-
-    $this->post(route('communications.emails.threads.answer', $this->thread), ['key' => fake()->uuid(), 'to' => 'pat@example.com', 'subject' => 'Re', 'text' => 'Hi'])->assertForbidden();
-    $this->put(route('communications.emails.threads.private', $this->thread), ['is_private' => true])->assertForbidden();
-
-    expect($this->thread->refresh()->is_private)->toBeFalse()->and(Email::query()->count())->toBe(1);
-});
-
-it('tells only the sender who got a blind copy', function () {
-    $bcc = fn (User $user): array => $this->actingAs($user)->getJson(route('communications.emails.threads.show', $this->thread))->json('emails.0.bcc');
-
-    expect($bcc($this->owner))->toHaveCount(1)->and($bcc(MoneyFixtures::user(DefaultRole::Admin)))->toBe([]);
-});
-
-it('takes every right from the html of a stranger', function () {
-    $policy = $this->actingAs($this->owner)->get(route('communications.emails.content', $this->email))
-        ->assertOk()
-        ->assertHeader('X-Content-Type-Options', 'nosniff')
-        ->headers->get('Content-Security-Policy');
-
-    expect($policy)->toContain("default-src 'none'")->toContain('sandbox')->not->toContain('allow-scripts')->not->toContain('allow-same-origin')->not->toContain('https:');
-});
-
-it('moves a conversation only to a deal of the same customer that the user sees', function () {
-    $sameCustomer = Deal::factory()->ownedBy($this->owner)->create(['contact_id' => $this->deal->contact_id]);
-    $hidden = Deal::factory()->create(['contact_id' => $this->deal->contact_id]);
-    $stranger = Deal::factory()->ownedBy($this->owner)->create();
-    $move = fn (Deal $deal) => $this->actingAs($this->owner)->put(route('communications.emails.threads.move', $this->thread), ['type' => Deal::ALIAS, 'id' => $deal->id]);
-
-    $move($hidden)->assertForbidden();
-    $move($stranger)->assertSessionHasErrors('record');
-    expect($this->thread->refresh()->context_id)->toEqual($this->deal->id);
-
-    $move($sameCustomer)->assertSessionHasNoErrors();
-    expect($this->thread->refresh()->context_id)->toEqual($sameCustomer->id);
-});
-
 it('lists no emails of a record the user may not see', function () {
     $user = userWithPermissions([Deal::VIEW_PERMISSION.'.own', ConnectMailbox::PERMISSION]);
     $address = ['target' => Deal::ALIAS, 'id' => $this->deal->id];

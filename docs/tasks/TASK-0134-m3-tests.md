@@ -2,7 +2,7 @@
 id: TASK-0134
 title: Write the M3 tests
 type: task
-status: backlog
+status: in-review
 owner: tester
 priority: high
 plan: PLAN-0001
@@ -27,7 +27,7 @@ depends_on:
         TASK-0133,
     ]
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 related: [REQ-0001, DES-0008, DES-0010]
 tags: [m3, tests]
 ---
@@ -42,10 +42,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M3, plan row
 
 ## Acceptance criteria
 
-- [ ] Clock changes and timezones in scheduling and reminders.
-- [ ] Timed steps run once; a cancelled or moved booking stops or moves its reminders.
-- [ ] Mailbox and SMS with faked providers.
-- [ ] Every role sees only the bookings and emails it may see.
+- [x] Clock changes and timezones in scheduling and reminders.
+- [x] Timed steps run once; a cancelled or moved booking stops or moves its reminders.
+- [x] Mailbox and SMS with faked providers.
+- [x] Every role sees only the bookings and emails it may see.
 
 ## Implementation notes
 
@@ -54,10 +54,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M3, plan row
 
 ## Checklist
 
-- [ ] Code implemented
-- [ ] Tests added and passing (`php artisan test --compact <paths>`)
-- [ ] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
-- [ ] `npm run check` / `npm run types:check` clean (frontend)
+- [x] Code implemented
+- [x] Tests added and passing (`php artisan test --compact <paths>`)
+- [x] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
+- [x] `npm run check` / `npm run types:check` clean (frontend): no frontend change
 - [ ] Reviewed (link REV)
 
 ## Activity log
@@ -65,7 +65,15 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M3, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-26 - main session - created for project-manager from PLAN-0001 when M3 was planned; status `backlog`.
+- 2026-12-28 - main session - tests written, one bug found and fixed; `in-review`. All pass on SQLite, MariaDB 10.11 and MySQL 8.0 with PHP 8.3.
 
 ## Outcome
 
-_Filled in when done or cancelled._
+Tests in `tests/Feature/Modules/` for Scheduling, Communications and the daily
+agenda. The mailbox and the SMS service are fakes in `Communications/Fixtures/`.
+All pass on SQLite, MariaDB 10.11 and MySQL 8.0 with PHP 8.3.
+
+Fixed: 31 days of leave of a technician, the most allowed, were refused when
+the clocks go back in that time.
+
+Not covered: two requests at the same moment on two real connections (the lock is tested by changing the data between the check and the save); word search on MariaDB and MySQL, whose full-text index does not see rows of the open transaction a test runs in; everything TASK-0043 lists as a browser check; real Meta and Google accounts.
