@@ -1,5 +1,5 @@
 ---
-id: TASK-0154
+id: TASK-0155
 title: Redesign the whole CRM and add page loaders and transitions
 type: task
 status: in-review
@@ -13,7 +13,7 @@ related: [ADR-0004, ADR-0005, DES-0001, DES-0002]
 tags: [ui, design, motion, dashboard, brand]
 ---
 
-# TASK-0154: Redesign the whole CRM and add page loaders and transitions
+# TASK-0155: Redesign the whole CRM and add page loaders and transitions
 
 ## Description
 
