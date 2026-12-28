@@ -48,12 +48,13 @@ on the test server.
 ## Accepted risks and recommendations
 
 - The confirmation of a sensitive action is asked by Claude itself. It guards against mistakes; the limit is the user's permissions.
-- Recommended: build and deploy in separate jobs so that the server key is not present during the build, wait for the tests before a deploy, and limit the key to the deploy command on the server.
+- The deploy now builds in a job without the server key, waits for the tests, and supports a key that can only hand over a release ([guide](../guides/automatic-deploy-to-test-server.md)). The server still has to be moved to that key.
 
 ## Verdict
 
-PASS WITH FINDINGS. Both findings are fixed; the recommendations wait for the user.
+PASS WITH FINDINGS. Both findings are fixed; one step on the server is left for the user.
 
 ## Resolution log
 
 - 2026-12-28 - the findings marked fixed were fixed with tests in the same change.
+- 2026-12-28 - the recommendations for the deploy were built; the key on the server is to be replaced by the user.
