@@ -97,9 +97,11 @@ class SendInvoice
     private function ensureCanBeSent(Invoice $invoice): void
     {
         if (! in_array($invoice->status, self::SENDABLE, true)) {
-            throw ValidationException::withMessages(['invoice' => $invoice->status === InvoiceStatus::Draft
-                ? __('Issue the invoice before you send it.')
-                : __('A cancelled invoice cannot be sent.')]);
+            throw ValidationException::withMessages(['invoice' => match ($invoice->status) {
+                InvoiceStatus::Draft => __('Issue the invoice before you send it.'),
+                InvoiceStatus::Credited => __('This invoice is credited in full. Send the credit note instead.'),
+                default => __('A cancelled invoice cannot be sent.'),
+            }]);
         }
     }
 

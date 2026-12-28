@@ -4,8 +4,10 @@ namespace App\Modules\Billing\Queries;
 
 use App\Modules\Billing\Contracts\InvoicePaymentOptions;
 use App\Modules\Billing\Documents\InvoiceDocument;
+use App\Modules\Billing\Enums\CreditNoteStatus;
 use App\Modules\Billing\Enums\InvoiceState;
 use App\Modules\Billing\Enums\InvoiceStatus;
+use App\Modules\Billing\Models\CreditNote;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Catalogue\Queries\DocumentFormatter;
 use App\Modules\Platform\Contracts\MoneyFormatter;
@@ -36,12 +38,13 @@ class CustomerInvoice
     ) {}
 
     /**
+     * @param  string  $token  Of the link the customer opened, for the PDFs of credit notes
      * @return array<string, mixed>
      */
-    public function handle(Invoice $invoice): array
+    public function handle(Invoice $invoice, string $token): array
     {
         $invoice->loadMissing('lines');
-        $isOverpaid = $invoice->balance_due->isNegative();
+        $refundDue = $invoice->refundDue();
 
         return [
             'number' => $invoice->number,
@@ -49,13 +52,31 @@ class CustomerInvoice
             'customerName' => $this->formatter->addressee($invoice->customer ?? [])[0] ?? null,
             'currency' => $invoice->currency,
             'isPaid' => $invoice->status === InvoiceStatus::Paid,
+            'isCredited' => $invoice->status === InvoiceStatus::Credited,
             'isOverdue' => $this->states->of($invoice) === InvoiceState::Overdue,
             'dueDate' => $this->formatter->day($invoice->due_date),
             'amountPaid' => $invoice->amount_paid->isZero() ? null : $this->money->format($invoice->amount_paid),
-            'balanceDue' => $this->money->format($isOverpaid ? Money::zero() : $invoice->balance_due),
-            'overpaid' => $isOverpaid ? $this->money->format(Money::zero()->minus($invoice->balance_due)) : null,
+            'credited' => $invoice->credited_total->isZero() ? null : $this->money->format($invoice->credited_total),
+            'refunded' => $invoice->refunded_total->isZero() ? null : $this->money->format($invoice->refunded_total),
+            'creditNotes' => $this->creditNotes($invoice, $token),
+            'balanceDue' => $this->money->format($refundDue->isZero() ? $invoice->balance_due : Money::zero()),
+            'refundDue' => $refundDue->isZero() ? null : $this->money->format($refundDue),
             ...Arr::only($this->document->data($invoice)->view, self::DOCUMENT_KEYS),
         ];
+    }
+
+    /**
+     * @return list<array{number: string, title: string, date: string|null, total: string, pdfUrl: string}>
+     */
+    private function creditNotes(Invoice $invoice, string $token): array
+    {
+        return array_values($invoice->creditNotes()->where('status', CreditNoteStatus::Issued)->get()->map(fn (CreditNote $creditNote): array => [
+            'number' => $creditNote->number,
+            'title' => $creditNote->title,
+            'date' => $this->formatter->day($creditNote->issue_date),
+            'total' => $this->money->format($creditNote->total),
+            'pdfUrl' => route('credit-notes.public.pdf', [$token, $creditNote], absolute: false),
+        ])->all());
     }
 
     /**

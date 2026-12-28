@@ -82,8 +82,8 @@ class AlertAccountsOfPayment implements ShouldQueueAfterCommit
                 $invoice,
                 __('Too much paid on invoice :number', ['number' => $invoice->number]),
                 $invoice->status === InvoiceStatus::Void
-                    ? __('The invoice is void, but :amount was paid. Give it back outside the CRM.', $excess)
-                    : __(':amount more than the total was paid. Give it back outside the CRM.', $excess),
+                    ? __('The invoice is void, but :amount was paid. Refund it on the page of the invoice.', $excess)
+                    : __(':amount more than is owed was paid. Refund it on the page of the invoice.', $excess),
                 $event->paymentId,
             );
         }

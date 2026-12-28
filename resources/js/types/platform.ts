@@ -141,6 +141,7 @@ export type PaymentTermsSettingsValues = {
     terms_text: string | null;
     bank_details: BankDetail[];
     document_title: string;
+    credit_note_title: string;
     invoice_footer: string | null;
 };
 

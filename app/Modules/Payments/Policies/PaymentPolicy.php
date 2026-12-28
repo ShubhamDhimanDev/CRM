@@ -5,6 +5,7 @@ namespace App\Modules\Payments\Policies;
 use App\Models\User;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Payments\Models\Payment;
+use App\Modules\Payments\Models\PaymentRefund;
 use App\Modules\Platform\Contracts\RecordVisibility;
 
 /**
@@ -23,6 +24,11 @@ class PaymentPolicy
     public function create(User $user, Invoice $invoice): bool
     {
         return $this->visibility->allows($user, Payment::RECORD_PERMISSION, $invoice);
+    }
+
+    public function refund(User $user, Payment $payment): bool
+    {
+        return $user->can(PaymentRefund::CREATE_PERMISSION) && $user->can('view', $payment->invoice);
     }
 
     public function reverse(User $user, Payment $payment): bool

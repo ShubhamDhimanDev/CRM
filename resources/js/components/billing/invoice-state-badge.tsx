@@ -9,6 +9,7 @@ const variants = {
     partially_paid: 'secondary',
     overdue: 'destructive',
     paid: 'default',
+    credited: 'outline',
     void: 'outline',
     discarded: 'outline',
 } as const satisfies Record<InvoiceState, string>;

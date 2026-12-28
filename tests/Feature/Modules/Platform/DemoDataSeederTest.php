@@ -82,6 +82,9 @@ function rowCounts(): array
         $counts[$table] = DB::table($table)->count();
     }
 
+    // MariaDB does not always list the tables in the same order.
+    ksort($counts);
+
     return [...$counts, ...DB::table('number_sequences')->pluck('next_number', 'key')->all()];
 }
 

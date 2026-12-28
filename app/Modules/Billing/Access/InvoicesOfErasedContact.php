@@ -3,6 +3,7 @@
 namespace App\Modules\Billing\Access;
 
 use App\Modules\Billing\Enums\InvoiceStatus;
+use App\Modules\Billing\Models\CreditNote;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\InvoiceLine;
 use App\Modules\Contacts\Contracts\ContactErasureParticipant;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Deletes the invoice drafts of an erased contact (DES-0013). Issued
- * invoices, also void ones, are tax records and stay with name, address,
+ * invoices, also void ones, and credit notes are tax records and stay with name, address,
  * lines and PDF; only the customer's link stops working. The empty row of an
  * automatic draft stays, so that the deal does not get a second one.
  */
@@ -100,7 +101,9 @@ class InvoicesOfErasedContact implements ContactErasureParticipant
 
         return new ErasedRecords(
             erased: (new RecordIds)->add(Invoice::ALIAS, $drafts),
-            kept: (new RecordIds)->add(Invoice::ALIAS, $issued),
+            kept: (new RecordIds)
+                ->add(Invoice::ALIAS, $issued)
+                ->add(CreditNote::ALIAS, array_values(CreditNote::query()->where('contact_id', $contact->id)->pluck('id')->all())),
         );
     }
 

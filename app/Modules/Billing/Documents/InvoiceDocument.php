@@ -61,7 +61,9 @@ class InvoiceDocument implements DocumentBuilder
                     total: $record->total,
                 ),
                 'paid' => [
-                    ...($record->amount_paid->isZero() ? [] : [['label' => __('Paid'), 'amount' => $this->money->format(Money::zero()->minus($record->amount_paid))]]),
+                    ...$this->unlessZero(__('Credited'), Money::zero()->minus($record->credited_total)),
+                    ...$this->unlessZero(__('Paid'), Money::zero()->minus($record->amount_paid)),
+                    ...$this->unlessZero(__('Refunded'), $record->refunded_total->minus($record->uncreditedRefunds())),
                     ['label' => __('Balance due'), 'amount' => $this->money->format($record->balance_due)],
                 ],
                 'notes' => $record->notes,
@@ -71,6 +73,14 @@ class InvoiceDocument implements DocumentBuilder
             ],
             seller: DocumentSeller::fromArray($record->seller),
         );
+    }
+
+    /**
+     * @return list<array{label: string, amount: string}>
+     */
+    private function unlessZero(string $label, Money $amount): array
+    {
+        return $amount->isZero() ? [] : [['label' => $label, 'amount' => $this->money->format($amount)]];
     }
 
     /**

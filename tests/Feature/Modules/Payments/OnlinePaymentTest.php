@@ -185,7 +185,7 @@ it('ignores events about something else', function () {
     $foreign = PaymentCheckout::factory()->make(['invoice_id' => $this->invoice->id, 'external_id' => 'checkout_of_a_shop']);
 
     expect(gatewayEvent(GatewayEventType::PaymentSucceeded, $foreign))->toBeFalse()
-        ->and(app(HandleGatewayEvent::class)->handle(FakeGateway::refund('payment_of_a_shop')))->toBeFalse()
+        ->and(app(HandleGatewayEvent::class)->handle(FakeGateway::refundEvent('payment_of_a_shop')))->toBeFalse()
         ->and(Payment::query()->count())->toBe(0);
 });
 
@@ -193,8 +193,8 @@ it('stores a refund once, alerts accounts and leaves the balance', function () {
     gatewayEvent(GatewayEventType::PaymentSucceeded, $this->checkout);
     $handle = app(HandleGatewayEvent::class);
 
-    $handle->handle(FakeGateway::refund('payment_1'));
-    $handle->handle(FakeGateway::refund('payment_1'));
+    $handle->handle(FakeGateway::refundEvent('payment_1'));
+    $handle->handle(FakeGateway::refundEvent('payment_1'));
 
     $refund = PaymentRefund::query()->sole();
     expect($refund)->amount->storageValue()->toBe('40.0000')->failed_at->toBeNull()
@@ -202,7 +202,7 @@ it('stores a refund once, alerts accounts and leaves the balance', function () {
         ->and(alertTypes($this->accounts))->toBe(['billing.invoice_paid', 'payments.refund_detected']);
 
     app(AcknowledgeRefund::class)->handle($this->accounts, $refund);
-    $handle->handle(FakeGateway::refund('payment_1', hasFailed: true));
+    $handle->handle(FakeGateway::refundEvent('payment_1', hasFailed: true));
 
     // Accounts confirmed a refund that did not happen after all.
     expect($refund->refresh())->failed_at->not->toBeNull()->acknowledged_at->toBeNull()
@@ -213,8 +213,8 @@ it('does not turn a failed refund back into one that worked', function () {
     gatewayEvent(GatewayEventType::PaymentSucceeded, $this->checkout);
     $handle = app(HandleGatewayEvent::class);
 
-    $handle->handle(FakeGateway::refund('payment_1', hasFailed: true));
-    $handle->handle(FakeGateway::refund('payment_1'));
+    $handle->handle(FakeGateway::refundEvent('payment_1', hasFailed: true));
+    $handle->handle(FakeGateway::refundEvent('payment_1'));
 
     expect(PaymentRefund::query()->sole()->failed_at)->not->toBeNull();
 });

@@ -9,16 +9,32 @@ import {
     ReversePaymentDialog,
 } from '@/components/payments/payment-dialogs';
 import type { PaymentChoices } from '@/components/payments/payment-dialogs';
+import {
+    RefundPaymentDialog,
+    UndoRefundDialog,
+} from '@/components/payments/refund-dialogs';
+import type { RefundChoices } from '@/components/payments/refund-dialogs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
-/** A refund made at the payment provider. */
+/** Money given back, here or at the payment provider. */
 type InvoiceRefund = {
     id: number;
     amount: string;
-    detectedAt: string;
+    /** Such as "Bank transfer"; null for a refund at the payment provider. */
+    method: string | null;
+    reference: string | null;
+    /** The day at the business, `YYYY-MM-DD`. */
+    refundedOn: string;
+    /** Null when it was made at the payment provider itself. */
+    requestedBy: string | null;
+    /** The payment provider has not answered yet. */
+    isPending: boolean;
+    failureReason: string | null;
+    /** Recorded by hand, so it can be undone. */
+    canUndo: boolean;
     /** The money did not reach the customer. */
     failedAt: string | null;
     acknowledgedAt: string | null;
@@ -41,6 +57,8 @@ type InvoicePayment = {
     reversedBy: string | null;
     reverseReason: string | null;
     canReverse: boolean;
+    /** Null when there is nothing to give back, or the user may not. */
+    refund: RefundChoices | null;
     refunds: InvoiceRefund[];
 };
 
@@ -50,25 +68,32 @@ export type InvoicePaymentsPanelProps = PaymentChoices & {
     canRecord: boolean;
 };
 
+type PanelDialog =
+    | { name: 'record' }
+    | { name: 'reverse'; payment: InvoicePayment }
+    | { name: 'refund'; payment: InvoicePayment; choices: RefundChoices }
+    | { name: 'undo-refund'; refund: InvoiceRefund };
+
+type OpenDialog = (dialog: PanelDialog, button: HTMLButtonElement) => void;
+
 /** The payments of an invoice on its page (Payments). */
 export function InvoicePaymentsPanel({
     payments,
     canRecord,
     ...choices
 }: InvoicePaymentsPanelProps) {
-    const [dialog, setDialog] = useState<'record' | InvoicePayment | null>(
-        null,
-    );
+    const [dialog, setDialog] = useState<PanelDialog | null>(null);
     const panel = useRef<HTMLDivElement>(null);
     const opener = useRef<HTMLButtonElement>(null);
     const { currency } = choices;
 
-    function open(next: 'record' | InvoicePayment, button: HTMLButtonElement) {
+    function open(next: PanelDialog, button: HTMLButtonElement) {
         opener.current = button;
         setDialog(next);
     }
 
     const dialogProps = {
+        currency,
         onClose: () => setDialog(null),
         // The button is gone after the last payment and after undoing one.
         onReturnFocus: () =>
@@ -91,7 +116,7 @@ export function InvoicePaymentsPanel({
                             key={payment.id}
                             payment={payment}
                             currency={currency}
-                            onReverse={(button) => open(payment, button)}
+                            onOpen={open}
                         />
                     ))}
                 </ul>
@@ -100,22 +125,34 @@ export function InvoicePaymentsPanel({
                 <Button
                     variant="outline"
                     size="sm"
-                    onClick={(event) => open('record', event.currentTarget)}
+                    onClick={(event) =>
+                        open({ name: 'record' }, event.currentTarget)
+                    }
                 >
                     <Plus aria-hidden="true" />
                     Record payment
                 </Button>
             )}
 
-            {dialog === 'record' && (
+            {dialog?.name === 'record' && (
                 <RecordPaymentDialog {...dialogProps} choices={choices} />
             )}
-            {dialog !== null && dialog !== 'record' && (
+            {dialog?.name === 'reverse' && (
                 <ReversePaymentDialog
                     {...dialogProps}
-                    payment={dialog}
-                    currency={currency}
+                    payment={dialog.payment}
                 />
+            )}
+            {dialog?.name === 'refund' && (
+                <RefundPaymentDialog
+                    {...dialogProps}
+                    payment={dialog.payment}
+                    choices={dialog.choices}
+                    today={choices.today}
+                />
+            )}
+            {dialog?.name === 'undo-refund' && (
+                <UndoRefundDialog {...dialogProps} refund={dialog.refund} />
             )}
         </div>
     );
@@ -124,13 +161,20 @@ export function InvoicePaymentsPanel({
 function PaymentRow({
     payment,
     currency,
-    onReverse,
+    onOpen,
 }: {
     payment: InvoicePayment;
     currency: string;
-    onReverse: (button: HTMLButtonElement) => void;
+    onOpen: OpenDialog;
 }) {
     const counts = payment.status === 'succeeded';
+    const { refund } = payment;
+    const name = (
+        <span className="sr-only">
+            {' '}
+            payment of <Money amount={payment.amount} currency={currency} />
+        </span>
+    );
 
     return (
         <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-3 py-2 text-sm">
@@ -171,6 +215,7 @@ function PaymentRow({
                         key={refund.id}
                         refund={refund}
                         currency={currency}
+                        onOpen={onOpen}
                     />
                 ))}
             </div>
@@ -186,21 +231,34 @@ function PaymentRow({
                         {payment.statusLabel}
                     </Badge>
                 )}
+                {refund && (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(event) =>
+                            onOpen(
+                                { name: 'refund', payment, choices: refund },
+                                event.currentTarget,
+                            )
+                        }
+                    >
+                        Refund
+                        {name}
+                    </Button>
+                )}
                 {payment.canReverse && (
                     <Button
                         variant="ghost"
                         size="sm"
-                        onClick={(event) => onReverse(event.currentTarget)}
+                        onClick={(event) =>
+                            onOpen(
+                                { name: 'reverse', payment },
+                                event.currentTarget,
+                            )
+                        }
                     >
                         Undo
-                        <span className="sr-only">
-                            {' '}
-                            payment of{' '}
-                            <Money
-                                amount={payment.amount}
-                                currency={currency}
-                            />
-                        </span>
+                        {name}
                     </Button>
                 )}
             </div>
@@ -208,14 +266,31 @@ function PaymentRow({
     );
 }
 
-/** It changes no balance; somebody confirms having seen it. */
+function refundText({ method, failedAt, isPending }: InvoiceRefund): string {
+    if (method !== null) {
+        return `refunded (${method}), `;
+    }
+
+    if (failedAt) {
+        return 'could not be refunded at the payment provider, ';
+    }
+
+    return isPending
+        ? 'refund not confirmed yet by the payment provider, '
+        : 'refunded at the payment provider, ';
+}
+
+/** One made at the payment provider itself has to be confirmed as seen. */
 function RefundLine({
     refund,
     currency,
+    onOpen,
 }: {
     refund: InvoiceRefund;
     currency: string;
+    onOpen: OpenDialog;
 }) {
+    const isUndone = refund.method !== null && refund.failedAt !== null;
     const form = useForm({});
     const line = useRef<HTMLDivElement>(null);
 
@@ -225,16 +300,17 @@ function RefundLine({
             tabIndex={-1}
             className="flex flex-wrap items-center gap-x-3 gap-y-1 outline-none"
         >
-            <p>
-                <Money amount={refund.amount} currency={currency} />{' '}
-                {refund.failedAt
-                    ? 'could not be refunded at the payment provider, '
-                    : 'refunded at the payment provider, '}
-                <ListCell
-                    type="date"
-                    value={refund.failedAt ?? refund.detectedAt}
-                />
-                {refund.acknowledgedAt && (
+            <p className="min-w-0 break-words">
+                <span className={cn(isUndone && 'line-through')}>
+                    <Money amount={refund.amount} currency={currency} />{' '}
+                    {refundText(refund)}
+                    <ListCell type="date" value={refund.refundedOn} />
+                </span>
+                {refund.requestedBy && ` by ${refund.requestedBy}`}
+                {refund.reference && `. Reference: ${refund.reference}`}
+                {isUndone && '. Undone'}
+                {refund.failureReason && `: ${refund.failureReason}`}
+                {!refund.requestedBy && refund.acknowledgedAt && (
                     <>
                         . Confirmed
                         {refund.acknowledgedBy &&
@@ -243,6 +319,25 @@ function RefundLine({
                     </>
                 )}
             </p>
+            {refund.canUndo && (
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(event) =>
+                        onOpen(
+                            { name: 'undo-refund', refund },
+                            event.currentTarget,
+                        )
+                    }
+                >
+                    Undo
+                    <span className="sr-only">
+                        {' '}
+                        the refund of{' '}
+                        <Money amount={refund.amount} currency={currency} />
+                    </span>
+                </Button>
+            )}
             {refund.canAcknowledge && (
                 <Button
                     variant="outline"

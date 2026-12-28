@@ -14,6 +14,7 @@ use App\Modules\Billing\Access\InvoicesOfMergedContact;
 use App\Modules\Billing\Actions\AlertInvoiceOverdue;
 use App\Modules\Billing\Actions\AlertInvoiceToReview;
 use App\Modules\Billing\Actions\InvoiceTimeline;
+use App\Modules\Billing\Actions\SendCreditNote;
 use App\Modules\Billing\Actions\SendInvoice;
 use App\Modules\Billing\Automation\AlertAccountsOverdueStep;
 use App\Modules\Billing\Automation\InvoiceIssuedTrigger;
@@ -22,16 +23,21 @@ use App\Modules\Billing\Automation\MarkOverdueStep;
 use App\Modules\Billing\BillingModule;
 use App\Modules\Billing\Contracts\InvoicePanelRegistry;
 use App\Modules\Billing\Data\Settings\InvoicingSettings;
+use App\Modules\Billing\Documents\CreditNoteDocument;
 use App\Modules\Billing\Documents\InvoiceDocument;
 use App\Modules\Billing\Enums\InvoiceAutoMode;
 use App\Modules\Billing\Enums\InvoiceTrigger;
 use App\Modules\Billing\Http\InvoiceLinkHandler;
 use App\Modules\Billing\Jobs\SendPaymentReceipt;
 use App\Modules\Billing\Listeners\AlertAccountsOfPayment;
+use App\Modules\Billing\MergeFields\CreditNoteMergeFields;
 use App\Modules\Billing\MergeFields\InvoiceMergeFields;
 use App\Modules\Billing\MergeFields\PaymentMergeFields;
+use App\Modules\Billing\Models\CreditNote;
 use App\Modules\Billing\Models\Invoice;
+use App\Modules\Billing\Policies\CreditNotePolicy;
 use App\Modules\Billing\Policies\InvoicePolicy;
+use App\Modules\Billing\Queries\CreditNoteList;
 use App\Modules\Billing\Queries\InvoiceList;
 use App\Modules\Billing\Queries\InvoiceMoneyValues;
 use App\Modules\Billing\Queries\InvoiceSearch;
@@ -98,6 +104,7 @@ class BillingServiceProvider extends ServiceProvider
         });
 
         Gate::policy(Invoice::class, InvoicePolicy::class);
+        Gate::policy(CreditNote::class, CreditNotePolicy::class);
 
         $this->callAfterResolving(SettingsSectionRegistry::class, function (SettingsSectionRegistry $sections): void {
             $sections->add(new SettingsSection(
@@ -121,6 +128,15 @@ class BillingServiceProvider extends ServiceProvider
                 permission: Invoice::VIEW_PERMISSION,
                 order: 18,
             ));
+            $navigation->add(new NavigationItem(
+                key: 'billing.credit_notes',
+                label: 'Credit notes',
+                route: 'credit-notes.index',
+                icon: 'receipt-text',
+                module: BillingModule::key(),
+                permission: Invoice::VIEW_PERMISSION,
+                order: 19,
+            ));
         });
 
         $this->callAfterResolving(RecordSubjects::class, function (RecordSubjects $subjects): void {
@@ -141,6 +157,7 @@ class BillingServiceProvider extends ServiceProvider
 
         Relation::enforceMorphMap([
             Invoice::ALIAS => Invoice::class,
+            CreditNote::ALIAS => CreditNote::class,
         ]);
 
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
@@ -160,6 +177,14 @@ class BillingServiceProvider extends ServiceProvider
                 title: fn (Model $invoice): string => $invoice instanceof Invoice ? ($invoice->number ?? __('Draft')) : '',
                 url: fn (Model $invoice): string => route('invoices.show', $invoice, absolute: false),
             ));
+            $types->register(new RecordType(
+                alias: CreditNote::ALIAS,
+                label: 'Credit note',
+                pluralLabel: 'Credit notes',
+                model: CreditNote::class,
+                title: fn (Model $creditNote): string => $creditNote instanceof CreditNote ? $creditNote->number : '',
+                url: fn (Model $creditNote): string => route('credit-notes.show', $creditNote, absolute: false),
+            ));
         });
 
         $this->callAfterResolving(MoneyValueRegistry::class, function (MoneyValueRegistry $registry): void {
@@ -168,10 +193,12 @@ class BillingServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(NumberSequenceRegistry::class, function (NumberSequenceRegistry $sequences): void {
             $sequences->register(new SequenceDefinition(key: Invoice::NUMBER_SEQUENCE, label: 'Invoices', pattern: 'INV-{SEQ:5}'));
+            $sequences->register(new SequenceDefinition(key: CreditNote::NUMBER_SEQUENCE, label: 'Credit notes', pattern: 'CN-{SEQ:5}'));
         });
 
         $this->callAfterResolving(ListRegistry::class, function (ListRegistry $lists): void {
             $lists->define($this->app->make(InvoiceList::class)->definition());
+            $lists->define($this->app->make(CreditNoteList::class)->definition());
         });
 
         $this->callAfterResolving(SearchProviderRegistry::class, function (SearchProviderRegistry $providers): void {
@@ -180,6 +207,7 @@ class BillingServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(DocumentRegistry::class, function (DocumentRegistry $documents): void {
             $documents->register(InvoiceDocument::class);
+            $documents->register(CreditNoteDocument::class);
         });
 
         $this->callAfterResolving(PublicLinkRegistry::class, function (PublicLinkRegistry $links): void {
@@ -193,7 +221,7 @@ class BillingServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(MergeFieldProviderRegistry::class, function (MergeFieldProviderRegistry $fields): void {
-            $fields->register(InvoiceMergeFields::class, PaymentMergeFields::class);
+            $fields->register(InvoiceMergeFields::class, PaymentMergeFields::class, CreditNoteMergeFields::class);
         });
 
         $this->callAfterResolving(TemplateRegistry::class, function (TemplateRegistry $templates): void {
@@ -202,6 +230,20 @@ class BillingServiceProvider extends ServiceProvider
                 // The receipt also gets the payment, a `ReceivedPayment`.
                 $this->invoiceTemplate(SendPaymentReceipt::TEMPLATE, 'Payment receipt', ['payment']),
                 $this->invoiceTemplate('invoice_overdue', 'Invoice overdue'),
+                new TemplateDefinition(
+                    key: SendCreditNote::TEMPLATE,
+                    label: 'Credit note sent',
+                    module: BillingModule::key(),
+                    channels: [ChannelType::Email],
+                    namespaces: ['brand', 'contact', 'deal', 'invoice', 'credit_note'],
+                    subject: CreditNote::class,
+                    records: fn (CreditNote $creditNote): array => [
+                        'contact' => $creditNote->contact,
+                        'deal' => $creditNote->invoice->deal,
+                        'invoice' => $creditNote->invoice,
+                        'credit_note' => $creditNote,
+                    ],
+                ),
             );
         });
 
@@ -232,6 +274,9 @@ class BillingServiceProvider extends ServiceProvider
                 new TimelineEntryType(InvoiceTimeline::PAID, __('Invoice paid'), 'circle-check'),
                 new TimelineEntryType(InvoiceTimeline::OVERDUE, __('Invoice overdue'), 'clock-alert'),
                 new TimelineEntryType(InvoiceTimeline::VOIDED, __('Invoice voided'), 'circle-x'),
+                new TimelineEntryType(InvoiceTimeline::CREDITED, __('Credit note issued'), 'receipt'),
+                new TimelineEntryType(InvoiceTimeline::CREDIT_NOTE_SENT, __('Credit note sent'), 'send'),
+                new TimelineEntryType(InvoiceTimeline::CREDIT_NOTE_VOIDED, __('Credit note voided'), 'circle-x'),
                 new TimelineEntryType(InvoiceTimeline::DISCARDED, __('Invoice draft discarded'), 'circle-x'),
             );
         });
@@ -335,7 +380,9 @@ class BillingServiceProvider extends ServiceProvider
             $scoped(Invoice::ISSUE_PERMISSION, 'Issue invoices', 'Give invoices their number and date. An issued invoice cannot be changed.', $worked),
             $scoped(Invoice::SEND_PERMISSION, 'Send invoices', 'Send invoices to customers by email.', $worked),
             $scoped(Invoice::VOID_PERMISSION, 'Void invoices', 'Cancel issued invoices that have no payment.', $finance),
-            $scoped(Invoice::EXPORT_PERMISSION, 'Export invoices', 'Download the invoices list as a CSV file.', $finance),
+            $scoped(Invoice::EXPORT_PERMISSION, 'Export invoices', 'Download the lists of invoices and credit notes as a CSV file.', $finance),
+            $scoped(CreditNote::ISSUE_PERMISSION, 'Issue credit notes', 'Credit issued invoices in whole or in part. It lowers what the customer owes.', $finance),
+            $scoped(CreditNote::VOID_PERMISSION, 'Void credit notes', 'Cancel credit notes that were made by mistake.', $finance),
             new PermissionDefinition(
                 name: 'billing.settings.update',
                 label: 'Change invoice settings',

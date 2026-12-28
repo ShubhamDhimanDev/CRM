@@ -2,6 +2,7 @@
 
 namespace App\Modules\Payments\Actions;
 
+use App\Models\User;
 use App\Modules\Activities\Actions\RecordTimelineEntry;
 use App\Modules\Activities\Data\TimelineEntry;
 use App\Modules\Billing\Models\Invoice;
@@ -33,16 +34,29 @@ class PaymentTimeline
         ]));
     }
 
-    public function refunded(Invoice $invoice, PaymentRefund $refund): void
+    /**
+     * A refund that was made, or that did not work out after all.
+     */
+    public function refunded(Invoice $invoice, PaymentRefund $refund, ?User $actor = null): void
     {
-        $values = ['amount' => $this->moneyFormatter->format($refund->amount), 'number' => $invoice->number];
+        $values = [
+            'amount' => $this->moneyFormatter->format($refund->amount),
+            'number' => $invoice->number,
+            'method' => $refund->method?->label(),
+            'reason' => $refund->failure_reason,
+        ];
+        $hasFailed = $refund->failed_at !== null;
 
-        $this->record($invoice, self::REFUNDED, $refund->failed_at === null
-            ? __(':amount for invoice :number refunded at the payment provider', $values)
-            : __('Refund of :amount for invoice :number failed at the payment provider', $values));
+        $this->record($invoice, self::REFUNDED, match (true) {
+            $refund->method !== null => $hasFailed
+                ? __('Refund of :amount for invoice :number undone: :reason', $values)
+                : __(':amount for invoice :number refunded (:method)', $values),
+            $hasFailed => __('Refund of :amount for invoice :number failed at the payment provider', $values),
+            default => __(':amount for invoice :number refunded at the payment provider', $values),
+        }, $actor);
     }
 
-    private function record(Invoice $invoice, string $type, string $summary): void
+    private function record(Invoice $invoice, string $type, string $summary, ?User $actor = null): void
     {
         $this->recordTimelineEntry->handle(new TimelineEntry(
             type: $type,
@@ -50,6 +64,7 @@ class PaymentTimeline
             summary: $summary,
             context: $invoice->deal,
             contactId: $invoice->contact_id,
+            actor: $actor,
             properties: ['invoice_id' => $invoice->id, 'number' => $invoice->number],
         ));
     }

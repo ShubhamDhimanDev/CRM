@@ -21,6 +21,7 @@ export type InvoiceState =
     | 'partially_paid'
     | 'overdue'
     | 'paid'
+    | 'credited'
     | 'void'
     | 'discarded';
 
@@ -68,8 +69,32 @@ export type InvoiceDetails = {
     lines: DocumentLine[];
     totals: DocumentTotals;
     amountPaid: string;
-    /** Below zero when more was paid than is due. */
+    creditedTotal: string;
+    refundedTotal: string;
+    /** Refunded, but not credited: the customer still owes it. */
+    uncreditedRefunds: string;
+    /** Below zero what the customer has to get back. */
     balanceDue: string;
+    /** In the order they were issued, with the void ones. */
+    creditNotes: InvoiceCreditNote[];
+};
+
+/** A credit note on the page of its invoice (DES-0023). */
+export type InvoiceCreditNote = {
+    id: number;
+    number: string;
+    isVoid: boolean;
+    reason: string;
+    issueDate: string;
+    issuedBy: string | null;
+    taxTotal: string;
+    total: string;
+    voidedAt: string | null;
+    voidedBy: string | null;
+    voidReason: string | null;
+    /** Null while no email was made. */
+    email: DocumentEmail | null;
+    can: { send: boolean; void: boolean };
 };
 
 /** What the user may do with the invoice as it is now. */
@@ -79,10 +104,53 @@ export type InvoiceAbilities = {
     issue: boolean;
     send: boolean;
     void: boolean;
+    /** Issue a credit note on it. */
+    credit: boolean;
 };
 
 export type InvoicesIndexPageProps = ListPageProps & {
     can: { export: boolean };
+};
+
+export type CreditNotesIndexPageProps = ListPageProps & {
+    can: { export: boolean };
+};
+
+/** The invoice in the form of a new credit note. */
+export type CreditableInvoice = {
+    id: number;
+    number: string;
+    customerName: string;
+    currency: string;
+    total: string;
+    amountPaid: string;
+    creditedTotal: string;
+    balanceDue: string;
+    lines: {
+        id: number;
+        sku: string | null;
+        description: string;
+        taxName: string;
+        taxPercent: string;
+        /** With tax, like what is left to credit. */
+        total: string;
+        left: string;
+    }[];
+};
+
+/** What the server makes of the amounts in the credit note form. */
+export type CreditNotePreview = {
+    lines: { id: number; net: string; tax: string; total: string }[];
+    netTotal: string;
+    taxTotal: string;
+    total: string;
+    /** Of the invoice; below zero what the customer has to get back. */
+    balanceAfter: string;
+};
+
+export type CreditNoteCreatePageProps = {
+    invoice: CreditableInvoice;
+    taxLabel: string;
 };
 
 export type InvoiceShowPageProps = {
@@ -109,12 +177,24 @@ export type CustomerInvoice = CustomerDocument & {
     customerName: string | null;
     currency: string;
     isPaid: boolean;
+    /** Credit notes took it back in full. */
+    isCredited: boolean;
     isOverdue: boolean;
     dueDate: string | null;
     amountPaid: string | null;
     /** Never below zero. */
     balanceDue: string;
-    overpaid: string | null;
+    credited: string | null;
+    refunded: string | null;
+    /** What the customer has to get back. */
+    refundDue: string | null;
+    creditNotes: {
+        number: string;
+        title: string;
+        date: string | null;
+        total: string;
+        pdfUrl: string;
+    }[];
     dates: LabelledText[];
     details: LabelledText[];
     notes: string | null;

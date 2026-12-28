@@ -3,6 +3,7 @@
 use App\Modules\Billing\Actions\IssueInvoice;
 use App\Modules\Billing\Actions\VoidInvoice;
 use App\Modules\Billing\Enums\InvoiceStatus;
+use App\Modules\Billing\Models\CreditNote;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Catalogue\Actions\ApplyPriceChange;
 use App\Modules\Catalogue\Enums\PriceOperation;
@@ -14,10 +15,13 @@ use App\Modules\Communications\Data\OutgoingMessage;
 use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Payments\Actions\HandleGatewayEvent;
 use App\Modules\Payments\Actions\RecordManualPayment;
+use App\Modules\Payments\Actions\RefundPayment;
 use App\Modules\Payments\Data\PaymentEntry;
+use App\Modules\Payments\Data\RefundEntry;
 use App\Modules\Payments\Enums\GatewayEventType;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Models\PaymentCheckout;
+use App\Modules\Payments\Models\PaymentRefund;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Platform\Actions\NextNumber;
 use App\Modules\Platform\Enums\DefaultRole;
@@ -126,6 +130,43 @@ it('adds up two payments that arrive at once', function () {
 
     expect(SameMoment::run($jobs))->toBe([true, true, true, true])
         ->and($invoice->refresh())->status->toBe(InvoiceStatus::Paid)->balance_due->isZero()->toBeTrue()->amount_paid->storageValue()->toBe('100.0000');
+});
+
+it('credits an invoice once when two people credit all of it', function () {
+    $invoice = MoneyFixtures::issuedInvoice();
+    $credit = fn () => MoneyFixtures::credit($invoice, '100')->id;
+
+    $results = SameMoment::run([$credit, $credit, $credit]);
+
+    expect(array_filter($results, is_int(...)))->toHaveCount(1)
+        ->and(CreditNote::query()->count())->toBe(1)
+        ->and($invoice->refresh())->status->toBe(InvoiceStatus::Credited)->credited_total->storageValue()->toBe('100.0000');
+});
+
+it('refunds a payment once when two people do it', function () {
+    $invoice = MoneyFixtures::issuedInvoice();
+    $payment = app(RecordManualPayment::class)->handle(null, $invoice, new PaymentEntry('100', 'bank_transfer', now()->toDateString()));
+    MoneyFixtures::credit($invoice, '60');
+    $refund = fn () => app(RefundPayment::class)->handle(null, $payment, new RefundEntry('60', 'bank_transfer', now()->toDateString()))->id;
+
+    $results = SameMoment::run([$refund, $refund, $refund]);
+
+    expect(array_filter($results, is_int(...)))->toHaveCount(1)
+        ->and(PaymentRefund::query()->count())->toBe(1)
+        ->and($invoice->refresh())->refunded_total->storageValue()->toBe('60.0000')->balance_due->isZero()->toBeTrue();
+});
+
+it('loses no money when an invoice is credited while it is paid', function () {
+    $invoice = MoneyFixtures::issuedInvoice();
+    $checkout = PaymentCheckout::factory()->create(['invoice_id' => $invoice->id]);
+
+    $results = SameMoment::run([
+        fn () => app(HandleGatewayEvent::class)->handle(FakeGateway::event(GatewayEventType::PaymentSucceeded, $checkout)),
+        fn () => MoneyFixtures::credit($invoice, '100')->id,
+    ]);
+
+    expect($results[0])->toBeTrue()->and($results[1])->toBeInt()
+        ->and($invoice->refresh())->status->toBe(InvoiceStatus::Credited)->balance_due->storageValue()->toBe('-100.0000');
 });
 
 it('loses no money when an invoice is voided while it is paid', function () {

@@ -7,6 +7,7 @@ use App\Modules\Activities\Actions\RecordTimelineEntry;
 use App\Modules\Activities\Data\TimelineEntry;
 use App\Modules\Activities\Models\Activity;
 use App\Modules\Billing\Data\ReceivedPayment;
+use App\Modules\Billing\Models\CreditNote;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Platform\Contracts\MoneyFormatter;
@@ -37,6 +38,12 @@ class InvoiceTimeline
     public const string PAYMENT_REVERSED = 'billing.payment_reversed';
 
     public const string PAID = 'billing.invoice_paid';
+
+    public const string CREDITED = 'billing.credit_note_issued';
+
+    public const string CREDIT_NOTE_SENT = 'billing.credit_note_sent';
+
+    public const string CREDIT_NOTE_VOIDED = 'billing.credit_note_voided';
 
     public function __construct(
         private readonly RecordTimelineEntry $recordTimelineEntry,
@@ -99,6 +106,29 @@ class InvoiceTimeline
     public function paid(Invoice $invoice, ?User $actor): Activity
     {
         return $this->record($invoice, $invoice, self::PAID, __('Invoice :number paid in full', ['number' => $invoice->number]), $actor);
+    }
+
+    /**
+     * The entries of a credit note are about its invoice, whose page shows it.
+     */
+    public function credited(Invoice $invoice, CreditNote $creditNote, ?User $actor): Activity
+    {
+        return $this->record($invoice, $invoice, self::CREDITED, __(':amount credited on invoice :number with :credit_note: :reason', [
+            'amount' => $this->moneyFormatter->format($creditNote->total),
+            'number' => $invoice->number,
+            'credit_note' => $creditNote->number,
+            'reason' => $creditNote->reason,
+        ]), $actor);
+    }
+
+    public function creditNoteSent(Invoice $invoice, CreditNote $creditNote, ?User $actor): Activity
+    {
+        return $this->record($invoice, $invoice, self::CREDIT_NOTE_SENT, __('Credit note :number sent', ['number' => $creditNote->number]), $actor);
+    }
+
+    public function creditNoteVoided(Invoice $invoice, CreditNote $creditNote, ?User $actor): Activity
+    {
+        return $this->record($invoice, $invoice, self::CREDIT_NOTE_VOIDED, __('Credit note :number voided: :reason', ['number' => $creditNote->number, 'reason' => (string) $creditNote->void_reason]), $actor);
     }
 
     /**

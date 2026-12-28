@@ -34,6 +34,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * of seller and customer; after that only its status, times and balance
  * change (V6). `origin` and `origin_ref` mark an automatic invoice (V3).
  * `needs_review` is a draft whose amount nobody has confirmed (V4).
+ * `credited_total` and `refunded_total` add up its credit notes and refunds
+ * (DES-0023).
  *
  * @property int $id
  * @property string|null $number
@@ -57,6 +59,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Money $tax_total
  * @property Money $total
  * @property Money $amount_paid
+ * @property Money $credited_total
+ * @property Money $refunded_total
  * @property Money $balance_due
  * @property string|null $issue_date
  * @property string|null $due_date
@@ -86,8 +90,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read User|null $voider
  * @property-read User|null $creator
  * @property-read Collection<int, InvoiceLine> $lines
+ * @property-read Collection<int, CreditNote> $creditNotes
  */
-#[Fillable(['number', 'deal_id', 'quote_id', 'contact_id', 'owner_id', 'team_id', 'status', 'origin', 'origin_ref', 'needs_review', 'currency', 'prices_include_tax', 'tax_rounding', 'discount_type', 'discount_value', 'subtotal', 'discount_total', 'net_total', 'tax_total', 'total', 'amount_paid', 'balance_due', 'issue_date', 'due_date', 'title', 'seller', 'customer', 'notes', 'pdf_path', 'issued_at', 'sent_at', 'viewed_at', 'overdue_at', 'paid_at', 'voided_at', 'void_reason', 'issued_by', 'voided_by', 'created_by'])]
+#[Fillable(['number', 'deal_id', 'quote_id', 'contact_id', 'owner_id', 'team_id', 'status', 'origin', 'origin_ref', 'needs_review', 'currency', 'prices_include_tax', 'tax_rounding', 'discount_type', 'discount_value', 'subtotal', 'discount_total', 'net_total', 'tax_total', 'total', 'amount_paid', 'credited_total', 'refunded_total', 'balance_due', 'issue_date', 'due_date', 'title', 'seller', 'customer', 'notes', 'pdf_path', 'issued_at', 'sent_at', 'viewed_at', 'overdue_at', 'paid_at', 'voided_at', 'void_reason', 'issued_by', 'voided_by', 'created_by'])]
 #[UseFactory(InvoiceFactory::class)]
 class Invoice extends Model implements HasVisibility
 {
@@ -140,6 +145,8 @@ class Invoice extends Model implements HasVisibility
         'tax_total' => '0.0000',
         'total' => '0.0000',
         'amount_paid' => '0.0000',
+        'credited_total' => '0.0000',
+        'refunded_total' => '0.0000',
         'balance_due' => '0.0000',
     ];
 
@@ -217,6 +224,65 @@ class Invoice extends Model implements HasVisibility
         return $this->hasMany(InvoiceLine::class)->orderBy('position')->orderBy('id');
     }
 
+    /**
+     * With the void ones, in the order they were issued.
+     *
+     * @return HasMany<CreditNote, $this>
+     */
+    public function creditNotes(): HasMany
+    {
+        return $this->hasMany(CreditNote::class)->orderBy('id');
+    }
+
+    /**
+     * What is owed after credit notes, before any payment. Nothing is owed on
+     * a void invoice (V13).
+     */
+    public function amountOwed(): Money
+    {
+        return $this->status === InvoiceStatus::Void ? Money::zero() : $this->total->minus($this->credited_total);
+    }
+
+    /**
+     * How much more was received than is owed, whether or not it was given
+     * back since.
+     */
+    public function overpaid(): Money
+    {
+        return $this->atLeastZero($this->amount_paid->minus($this->amountOwed()));
+    }
+
+    /**
+     * Money given back that the customer still owes, because no credit note
+     * says otherwise (V7). It does not change the balance (DES-0023).
+     */
+    public function uncreditedRefunds(): Money
+    {
+        return $this->atLeastZero($this->refunded_total->minus($this->overpaid()));
+    }
+
+    /**
+     * What payments, credit notes and refunds leave to pay; below zero what
+     * the customer has to get back. `balance_due` holds it.
+     */
+    public function balance(): Money
+    {
+        return $this->amountOwed()->minus($this->amount_paid)->plus($this->refunded_total)->minus($this->uncreditedRefunds());
+    }
+
+    /**
+     * What the customer still has to get back.
+     */
+    public function refundDue(): Money
+    {
+        return $this->atLeastZero(Money::zero()->minus($this->balance_due));
+    }
+
+    private function atLeastZero(Money $amount): Money
+    {
+        return $amount->isNegative() ? Money::zero() : $amount;
+    }
+
     public function auditLabel(): ?string
     {
         return $this->number;
@@ -245,6 +311,8 @@ class Invoice extends Model implements HasVisibility
             'tax_total' => AsMoney::rounded(),
             'total' => AsMoney::rounded(),
             'amount_paid' => AsMoney::rounded(),
+            'credited_total' => AsMoney::rounded(),
+            'refunded_total' => AsMoney::rounded(),
             'balance_due' => AsMoney::rounded(),
             'seller' => 'array',
             'customer' => 'array',

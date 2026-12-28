@@ -2,6 +2,7 @@
 
 namespace App\Modules\Catalogue\Queries;
 
+use App\Modules\Catalogue\Data\DocumentTaxRate;
 use App\Modules\Catalogue\Data\DocumentTaxTotal;
 use App\Modules\Catalogue\Data\PrintableLine;
 use App\Modules\Platform\Contracts\MoneyFormatter;
@@ -44,7 +45,7 @@ class DocumentFormatter
                 'total' => $this->money->format($total),
             ],
             'taxes' => array_map(fn (DocumentTaxTotal $tax): array => [
-                'label' => "{$tax->rate->name} ({$this->number($tax->rate->percent, $regional)}%)",
+                'label' => $this->taxLabel($tax->rate),
                 'amount' => $this->money->format($tax->tax),
             ], DocumentTaxTotal::ofLines($lines)),
             'pricesIncludeTax' => $pricesIncludeTax,
@@ -59,6 +60,14 @@ class DocumentFormatter
         $date = $day === null ? null : CarbonImmutable::createFromFormat('!Y-m-d', substr($day, 0, 10));
 
         return $date?->format($this->settings->get(RegionalSettings::class)->date_format->phpFormat());
+    }
+
+    /**
+     * A tax rate with its percentage, for example `GST (10%)`.
+     */
+    public function taxLabel(DocumentTaxRate $rate): string
+    {
+        return "{$rate->name} ({$this->number($rate->percent, $this->settings->get(RegionalSettings::class))}%)";
     }
 
     /**

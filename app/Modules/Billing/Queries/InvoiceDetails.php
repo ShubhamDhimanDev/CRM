@@ -22,6 +22,7 @@ class InvoiceDetails
     public function __construct(
         private readonly InvoiceStates $states,
         private readonly LastMessageAbout $lastMessageAbout,
+        private readonly CreditNotesOfInvoice $creditNotes,
     ) {}
 
     /**
@@ -85,7 +86,11 @@ class InvoiceDetails
                 'taxes' => array_map(fn (DocumentTaxTotal $tax): array => $tax->toArray(), DocumentTaxTotal::ofLines($invoice->lines->map(fn (InvoiceLine $line): PrintableLine => $line->printable()))),
             ],
             'amountPaid' => $invoice->amount_paid->storageValue(),
+            'creditedTotal' => $invoice->credited_total->storageValue(),
+            'refundedTotal' => $invoice->refunded_total->storageValue(),
+            'uncreditedRefunds' => $invoice->uncreditedRefunds()->storageValue(),
             'balanceDue' => $invoice->balance_due->storageValue(),
+            'creditNotes' => $this->creditNotes->of($invoice, $user),
         ];
     }
 

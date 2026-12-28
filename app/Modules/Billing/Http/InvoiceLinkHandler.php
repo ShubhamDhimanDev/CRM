@@ -62,7 +62,7 @@ class InvoiceLinkHandler implements PublicLinkHandler
 
         return Inertia::render('billing/public/show', [
             'token' => $link->token,
-            'invoice' => $this->customerInvoice->handle($subject->refresh()),
+            'invoice' => $this->customerInvoice->handle($subject->refresh(), $link->token),
             'payments' => $payments,
             'contact' => $this->settings->get(BusinessSettings::class)->contact(),
             'isStaff' => $request->user() !== null,

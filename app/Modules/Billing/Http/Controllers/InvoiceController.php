@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Activities\Queries\Timeline;
 use App\Modules\Billing\Actions\CreateInvoiceForDeal;
 use App\Modules\Billing\Actions\DiscardInvoiceDraft;
+use App\Modules\Billing\Actions\IssueCreditNote;
 use App\Modules\Billing\Actions\PriceInvoice;
 use App\Modules\Billing\Actions\SaveInvoiceDraft;
 use App\Modules\Billing\Actions\SendInvoice;
@@ -14,6 +15,7 @@ use App\Modules\Billing\Actions\VoidInvoice;
 use App\Modules\Billing\Contracts\InvoicePanelRegistry;
 use App\Modules\Billing\Enums\InvoiceStatus;
 use App\Modules\Billing\Http\Requests\InvoiceRequest;
+use App\Modules\Billing\Models\CreditNote;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Queries\InvoiceDetails;
 use App\Modules\Billing\Queries\InvoiceList;
@@ -130,7 +132,7 @@ class InvoiceController extends Controller
     /**
      * What the user may do with the invoice as it is now.
      *
-     * @return array{update: bool, issue: bool, send: bool, void: bool}
+     * @return array{update: bool, issue: bool, send: bool, void: bool, credit: bool}
      */
     private function abilities(User $user, Invoice $invoice): array
     {
@@ -140,7 +142,11 @@ class InvoiceController extends Controller
             'update' => $isDraft && $user->can('update', $invoice),
             'issue' => $isDraft && ! $invoice->deal->trashed() && $user->can('issue', $invoice),
             'send' => in_array($invoice->status, SendInvoice::SENDABLE, true) && $user->can('send', $invoice),
-            'void' => in_array($invoice->status, VoidInvoice::VOIDABLE, true) && $invoice->amount_paid->isZero() && $user->can('void', $invoice),
+            'void' => in_array($invoice->status, VoidInvoice::VOIDABLE, true)
+                && $invoice->amount_paid->isZero()
+                && $invoice->credited_total->isZero()
+                && $user->can('void', $invoice),
+            'credit' => in_array($invoice->status, IssueCreditNote::CREDITABLE, true) && $user->can('create', [CreditNote::class, $invoice]),
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Modules\Payments\Listeners;
 
 use App\Modules\Billing\Enums\InvoiceStatus;
+use App\Modules\Billing\Events\InvoiceCredited;
 use App\Modules\Billing\Events\InvoicePaid;
 use App\Modules\Billing\Events\InvoiceVoided;
 use App\Modules\Billing\Models\Invoice;
@@ -15,8 +16,8 @@ use Illuminate\Queue\InteractsWithQueue;
 use RuntimeException;
 
 /**
- * Stops the open payment pages of an invoice that is void or paid (DES-0011
- * V13), so nobody pays it for nothing. Money that still arrives is recorded
+ * Stops the open payment pages of an invoice that is void, paid (DES-0011
+ * V13) or credited (DES-0023), so nobody pays it for nothing. Money that still arrives is recorded
  * and accounts is told to give it back.
  */
 class EndCheckoutsOfSettledInvoice implements ShouldQueueAfterCommit
@@ -40,9 +41,10 @@ class EndCheckoutsOfSettledInvoice implements ShouldQueueAfterCommit
     /**
      * @throws RuntimeException when a page could not be stopped; the job tries again
      */
-    public function handle(InvoiceVoided|InvoicePaid $event): void
+    public function handle(InvoiceVoided|InvoicePaid|InvoiceCredited $event): void
     {
-        $isSettled = Invoice::query()->whereIn('status', [InvoiceStatus::Void, InvoiceStatus::Paid])->whereKey($event->invoiceId)->exists();
+        // After a credit note an open page asks for too much, also when something is still due.
+        $isSettled = $event instanceof InvoiceCredited || Invoice::query()->whereIn('status', [InvoiceStatus::Void, InvoiceStatus::Paid])->whereKey($event->invoiceId)->exists();
 
         if (! $isSettled) {
             return;

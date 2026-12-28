@@ -35,6 +35,7 @@ export default function PaymentTermsSettings({ section, values }: Props) {
     const form = useForm({
         due_days: String(values.due_days),
         document_title: values.document_title,
+        credit_note_title: values.credit_note_title,
         terms_text: values.terms_text ?? '',
         invoice_footer: values.invoice_footer ?? '',
         bank_details: values.bank_details,
@@ -102,6 +103,29 @@ export default function PaymentTermsSettings({ section, values }: Props) {
                             onChange={(event) =>
                                 form.setData(
                                     'document_title',
+                                    event.target.value,
+                                )
+                            }
+                            maxLength={100}
+                            required
+                        />
+                    </FormField>
+
+                    <FormField
+                        id="credit_note_title"
+                        label="Credit note title"
+                        error={errors.credit_note_title}
+                        description="In Australia use Adjustment note when you charge GST."
+                    >
+                        <Input
+                            {...controlProps(
+                                'credit_note_title',
+                                errors.credit_note_title,
+                            )}
+                            value={form.data.credit_note_title}
+                            onChange={(event) =>
+                                form.setData(
+                                    'credit_note_title',
                                     event.target.value,
                                 )
                             }

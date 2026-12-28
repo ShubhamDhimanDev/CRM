@@ -22,8 +22,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * The payments of an invoice as its customer sees them, and how the rest can
- * be paid online. Refunds are those made at the provider; they do not change
- * what is due (DES-0011 V7).
+ * be paid online, with what was given back.
  */
 class CustomerPayments implements InvoicePaymentOptions
 {

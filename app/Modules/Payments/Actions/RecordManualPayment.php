@@ -98,6 +98,7 @@ class RecordManualPayment
             throw ValidationException::withMessages(['invoice' => match ($invoice->status) {
                 InvoiceStatus::Draft => __('Issue the invoice before you record a payment.'),
                 InvoiceStatus::Paid => __('This invoice is already paid in full.'),
+                InvoiceStatus::Credited => __('This invoice is credited in full, so nothing is due.'),
                 default => __('A cancelled invoice cannot get a payment.'),
             }]);
         }

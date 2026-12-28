@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Cancels an issued invoice nobody paid anything on (DES-0011 V6). It keeps
+ * Cancels an issued invoice nobody paid anything on (DES-0011 V6) and that
+ * has no credit note; those are credited instead (DES-0023). It keeps
  * its number, the customer's link stops working and no reminder goes out any
  * more. The caller authorises `void` on the invoice.
  */
@@ -46,6 +47,7 @@ class VoidInvoice
 
             $refusal = match (true) {
                 ! $invoice->amount_paid->isZero() => __('This invoice has a payment and cannot be voided.'),
+                ! $invoice->credited_total->isZero() => __('This invoice has a credit note and cannot be voided. Credit the rest instead.'),
                 ! in_array($invoice->status, self::VOIDABLE, true) => __('Only an issued invoice without payments can be voided.'),
                 default => null,
             };

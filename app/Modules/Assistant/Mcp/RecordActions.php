@@ -31,6 +31,9 @@ final class RecordActions
         'quotes.pdf' => self::FILE,
         'invoices.export' => self::FILE,
         'invoices.pdf' => self::FILE,
+        'credit-notes.export' => self::FILE,
+        'credit-notes.pdf' => self::FILE,
+        'credit-notes.show' => 'Only leads to the invoice, which has its credit notes.',
         'catalogue.items.export' => self::FILE,
         'communications.emails.attachment' => self::FILE,
         'platform.exports.download' => self::FILE,
@@ -217,10 +220,12 @@ final class RecordActions
         $area = 'Invoices and payments';
         $view = ['billing.invoice.view'];
         $update = ['billing.invoice.update'];
+        $credit = ['billing.credit_note.issue'];
+        $amounts = ['amounts' => 'object with the amount to credit with tax, a text such as "27.50", by the "id" of the invoice line; at most "left" of that line in credit-notes.create'];
 
         return [
             self::read('invoices.index', $area, 'List the invoices. '.self::LIST_HINT, self::LIST, $view),
-            self::read('invoices.show', $area, 'Read one invoice with its lines, totals, payments, history and what can be done with it.', permissions: $view),
+            self::read('invoices.show', $area, 'Read one invoice with its lines, totals, credit notes, payments, refunds, history and what can be done with it.', permissions: $view),
             self::read('invoices.edit', $area, 'Read a draft invoice as its form has it, with the tax rates to choose from.', permissions: $update),
             self::change('invoices.store', $area, 'Make a draft invoice for a deal, from its accepted quote when there is one.', permissions: ['billing.invoice.create']),
             self::change('invoices.update', $area, 'Save a draft invoice. "lines" replaces every line; keep the "id" of a line that stays.', self::lineFields(), $update),
@@ -228,7 +233,16 @@ final class RecordActions
             self::sensitive('invoices.destroy', $area, 'Discard a draft invoice.', permissions: $update),
             self::sensitive('invoices.issue', $area, 'Issue a draft invoice: it gets its number and date and can no longer be changed.', permissions: ['billing.invoice.issue']),
             self::sensitive('invoices.send', $area, 'Send an issued invoice to the customer by email.', ['message' => 'a personal text in the email'], ['billing.invoice.send']),
-            self::sensitive('invoices.void', $area, 'Void an issued invoice that has no payment. Cannot be undone.', permissions: ['billing.invoice.void']),
+            self::sensitive('invoices.void', $area, 'Void an issued invoice that has no payment and no credit note. Cannot be undone.', permissions: ['billing.invoice.void']),
+            self::read('credit-notes.index', $area, 'List the credit notes, with the tax taken back. '.self::LIST_HINT, self::LIST, $view),
+            self::read('credit-notes.create', $area, 'Read what is left to credit on each line of an issued invoice.', permissions: $credit),
+            self::read('credit-notes.calculate', $area, 'Work out the tax and totals of a credit note, and what the customer then has to pay, without saving it. A "balanceAfter" below zero is what they get back.', $amounts, $credit),
+            self::sensitive('credit-notes.store', $area, 'Issue a credit note on an issued or paid invoice. It lowers what the customer owes and cannot be changed. It gives no money back; payments.refund does that.', [
+                'reason' => 'text; the customer reads it on the credit note',
+                ...$amounts,
+            ], $credit),
+            self::sensitive('credit-notes.send', $area, 'Send a credit note to the customer by email. Its id is in "creditNotes" of invoices.show.', ['message' => 'a personal text in the email'], ['billing.invoice.send']),
+            self::sensitive('credit-notes.void', $area, 'Void a credit note that was made by mistake, so the customer owes the amount again. Cannot be undone.', permissions: ['billing.credit_note.void']),
             self::sensitive('payments.store', $area, 'Record a payment that was received for an invoice. It takes no money.', [
                 'amount' => 'an amount, at most what is still due',
                 'method' => 'bank_transfer, cash, card_terminal, cheque or other',
@@ -236,6 +250,13 @@ final class RecordActions
                 'send_receipt' => 'true emails a receipt to the customer',
             ], ['payments.payment.record']),
             self::sensitive('payments.reverse', $area, 'Undo a payment that was recorded by mistake.', permissions: ['payments.payment.reverse']),
+            self::sensitive('payments.refund', $area, 'Give a customer money back on a payment, at most what they have to get back after a credit note. With "online" real money goes back at once and it cannot be undone; the other ways only record a refund that was already paid.', [
+                'amount' => 'an amount, at most "refund.maximum" of the payment in invoices.show',
+                'method' => 'one of "refund.methods" of the payment in invoices.show',
+                'date' => 'YYYY-MM-DD, not in the future; not for online',
+                'reference' => 'optional; text that finds the refund at the bank',
+            ], ['payments.refund.create']),
+            self::sensitive('payments.refunds.undo', $area, 'Undo a refund that was recorded by hand by mistake. It moves no money.', permissions: ['payments.refund.create']),
             self::sensitive('payments.refunds.acknowledge', $area, 'Confirm that a refund made at the payment provider was seen.', permissions: ['payments.refund.acknowledge']),
         ];
     }
