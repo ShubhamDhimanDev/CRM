@@ -1,10 +1,14 @@
 name: deploy
 
-# Deploys every push to main to the test server.
+# Deploys main to the test server, once the tests workflow passed for it.
 # Setup: docs/guides/automatic-deploy-to-test-server.md
 
 on:
-  push:
+  workflow_run:
+    workflows:
+      - tests
+    types:
+      - completed
     branches:
       - main
   workflow_dispatch:
@@ -12,37 +16,27 @@ on:
 permissions:
   contents: read
 
-# One deploy at a time; a running deploy is never cut off halfway.
-concurrency:
-  group: deploy-test-server
-  cancel-in-progress: false
+env:
+  # The commit that was tested; main may be further by now.
+  RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
-  deploy:
+  # Runs the code of many packages, so it has no access to the server.
+  build:
+    # A pull request from a fork may also come from a branch called main.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
 
     steps:
-      - name: Check the server settings
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
-          VPS_SITE_PATH: ${{ secrets.VPS_SITE_PATH }}
-        run: |
-          missing=()
-          for name in VPS_HOST VPS_USER VPS_SSH_KEY VPS_KNOWN_HOSTS VPS_SITE_PATH; do
-            [ -n "${!name}" ] || missing+=("$name")
-          done
-          if [ "${#missing[@]}" -gt 0 ]; then
-            echo "::error::Add these repository secrets first: ${missing[*]}. See docs/guides/automatic-deploy-to-test-server.md"
-            exit 1
-          fi
-
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.RELEASE_SHA }}
           persist-credentials: false
 
       - name: Setup PHP
@@ -61,7 +55,7 @@ jobs:
         run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
       # The build runs artisan to generate the typed routes, so it needs a
-      # throwaway .env. It is not sent to the server.
+      # throwaway .env. It is not part of the release.
       - name: Build the frontend
         run: |
           cp .env.example .env
@@ -69,17 +63,92 @@ jobs:
           npm ci
           npm run build
 
+      - name: Pack the release
+        run: |
+          tar -czf "$RUNNER_TEMP/release.tar.gz" \
+            --exclude=./.git --exclude=./.env --exclude=./node_modules \
+            --exclude=./storage --exclude=./tests .
+
+      - name: Keep the release for the next job
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release
+          path: ${{ runner.temp }}/release.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  # Has the server key, so it runs nothing from the repository or its packages.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # One deploy at a time; a running deploy is never cut off halfway.
+    concurrency:
+      group: deploy-test-server
+      cancel-in-progress: false
+
+    steps:
+      - name: Check the server settings
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_KEY }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_SITE_PATH: ${{ secrets.VPS_SITE_PATH }}
+        run: |
+          required=(VPS_HOST VPS_USER VPS_KNOWN_HOSTS)
+          if [ -z "$VPS_DEPLOY_KEY" ] && [ -n "$VPS_SSH_KEY" ]; then
+            required+=(VPS_SITE_PATH)
+            echo "::warning::This deploy uses VPS_SSH_KEY, which can run anything on the server. Replace it with VPS_DEPLOY_KEY, see docs/guides/automatic-deploy-to-test-server.md"
+          else
+            required+=(VPS_DEPLOY_KEY)
+          fi
+          missing=()
+          for name in "${required[@]}"; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Add these repository secrets first: ${missing[*]}. See docs/guides/automatic-deploy-to-test-server.md"
+            exit 1
+          fi
+
+      # Tests can finish out of order; an older commit must not replace a newer one.
+      - name: Check that main has nothing newer
+        id: newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=true
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            newest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+            if [ "$newest" != "$RELEASE_SHA" ]; then
+              current=false
+              echo "::notice::main has a newer commit, which is deployed when its tests pass. Nothing was deployed."
+            fi
+          fi
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+
+      - name: Get the release
+        if: steps.newest.outputs.current == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: release
+          path: ${{ runner.temp }}
+
       - name: Connect to the server
+        if: steps.newest.outputs.current == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KEY: ${{ secrets.VPS_DEPLOY_KEY || secrets.VPS_SSH_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
           umask 077
           mkdir -p ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/vps_key
+          printf '%s\n' "$VPS_KEY" | tr -d '\r' > ~/.ssh/vps_key
           printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/vps_known_hosts
           cat > ~/.ssh/config <<CONFIG
           Host vps
@@ -94,19 +163,26 @@ jobs:
             ConnectTimeout 20
             ServerAliveInterval 30
           CONFIG
-          ssh vps true
 
       - name: Upload and activate the release
+        if: steps.newest.outputs.current == 'true'
         env:
+          IS_LIMITED_KEY: ${{ secrets.VPS_DEPLOY_KEY != '' }}
           VPS_SITE_PATH: ${{ secrets.VPS_SITE_PATH }}
         run: |
-          release="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+          release="$(date -u +%Y%m%d-%H%M%S)-${RELEASE_SHA::7}"
+          archive="$RUNNER_TEMP/release.tar.gz"
+
+          if [ "$IS_LIMITED_KEY" = true ]; then
+            # The server runs /usr/local/bin/crm-deploy, whatever is asked here.
+            ssh vps check
+            ssh vps "$release" < "$archive"
+            exit 0
+          fi
+
           site="$(printf '%q' "${VPS_SITE_PATH%/}")"
           target="$site/public_html/.deploy/$release"
-          tar -czf - \
-            --exclude=./.git --exclude=./.env --exclude=./node_modules \
-            --exclude=./storage --exclude=./tests . \
-            | ssh vps "mkdir -p $target && tar -xzf - --no-same-owner -C $target"
+          ssh vps "mkdir -p $target && tar -xzf - --no-same-owner -C $target" < "$archive"
           ssh vps "bash $target/.github/scripts/activate-release.sh $site $release"
 
       - name: Remove the server key

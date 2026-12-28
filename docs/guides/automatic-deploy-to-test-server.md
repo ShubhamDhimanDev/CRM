@@ -12,10 +12,15 @@ tags: [deploy, staging, ci, hestiacp]
 
 # How to set up the automatic deploy to the test server (HestiaCP)
 
-Every push to `main` runs `.github/workflows/deploy.yml`. GitHub builds the CRM and
-sends it to the test server over SSH, where `.github/scripts/activate-release.sh`
-upgrades the database and switches to the new release. The server needs no Node,
-Composer or Git.
+When the `tests` workflow passes for a push to `main`,
+`.github/workflows/deploy.yml` builds the CRM in one job and sends it to the test
+server over SSH in a second one. There `.github/scripts/activate-release.sh` upgrades
+the database and switches to the new release. The server needs no Node, Composer or
+Git.
+
+The job that installs packages has no access to the server. The deploy key can only
+hand over a release: the server answers it with one script,
+`/usr/local/bin/crm-deploy`, and never with a shell.
 
 ## When to use this
 
@@ -70,12 +75,18 @@ SSL with Let's Encrypt and the redirect to HTTPS.
 /usr/local/hestia/bin/v-change-user-shell $U bash
 install -d -o $U -g $U $S/public_html/public
 
-ssh-keygen -t ed25519 -N '' -C github-deploy -f /root/crm_deploy_key
+curl -fsSL https://raw.githubusercontent.com/ShubhamDhimanDev/CRM/main/.github/scripts/receive-release.sh -o /root/crm-deploy
+less /root/crm-deploy    # look at it first
+install -o root -g root -m 755 /root/crm-deploy /usr/local/bin/crm-deploy
+
+ssh-keygen -t ed25519 -N '' -C crm-deploy -f /root/crm_deploy_key
 install -d -m 700 -o $U -g $U /home/$U/.ssh
-cat /root/crm_deploy_key.pub >> /home/$U/.ssh/authorized_keys
+echo "restrict,command=\"/usr/local/bin/crm-deploy $S\" $(cat /root/crm_deploy_key.pub)" >> /home/$U/.ssh/authorized_keys
 chown $U:$U /home/$U/.ssh/authorized_keys
 chmod 600 /home/$U/.ssh/authorized_keys
 ```
+
+Use this key for the CRM only. Keys that other sites deploy with stay as they are.
 
 ### 3. GitHub secrets
 
@@ -85,12 +96,22 @@ In the repository: Settings, Secrets and variables, Actions, "New repository sec
 | ----------------- | -------------------------------------------------- |
 | `VPS_HOST`        | The address in `$IP`                               |
 | `VPS_USER`        | The user in `$U`                                   |
-| `VPS_SITE_PATH`   | Output of `echo $S`                                |
-| `VPS_SSH_KEY`     | Output of `cat /root/crm_deploy_key`, all lines    |
+| `VPS_DEPLOY_KEY`  | Output of `cat /root/crm_deploy_key`, all lines    |
 | `VPS_KNOWN_HOSTS` | Output of `ssh-keyscan -p $PORT $IP 2>/dev/null`   |
 | `VPS_PORT`        | Output of `echo $PORT`; not needed when it is `22` |
 
 Then delete the private key from the server: `rm /root/crm_deploy_key`.
+
+#### Moving from `VPS_SSH_KEY`
+
+Deploys set up before 2026-12-28 use the secrets `VPS_SSH_KEY` and `VPS_SITE_PATH`, with
+a key that can run anything. They keep working, with a warning. To move over:
+
+1. Run the commands of step 2, except the first two, and add `VPS_DEPLOY_KEY`. It
+   counts before `VPS_SSH_KEY`.
+2. Run the workflow and check that it is green without the warning.
+3. Delete the secrets `VPS_SSH_KEY` and `VPS_SITE_PATH` of this repository. Remove the
+   old key from `authorized_keys` only if nothing else uses it.
 
 ### 4. Database and first deploy
 
@@ -159,13 +180,15 @@ systemctl enable --now crm-queue
 systemctl status crm-queue --no-pager
 ```
 
-From now on every push to `main` is deployed. To deploy another branch, choose it
-under "Run workflow".
+From now on every push to `main` is deployed once its tests pass. To deploy another
+branch, choose it under "Run workflow"; that does not wait for tests.
 
 ## When a deploy fails
 
 The error is at the end of the "Upload and activate the release" step.
 
+- **Nothing was deployed:** the tests failed, or `main` got a newer commit meanwhile.
+  That one is deployed when its own tests pass.
 - **Before anything changed:** the previous release keeps running. Fix the cause and
   run the workflow again.
 - **After the CRM was closed:** it shows the maintenance page, because the database
@@ -179,8 +202,14 @@ The error is at the end of the "Upload and activate the release" step.
 
 - Do not run `git pull`, Composer or npm in `public_html` any more. The deploy brings
   all of it, and changes made there to the code are lost with the next one.
-- The deploy does not wait for the `tests` workflow and makes no backup. Keep test
-  data only on this server.
+- The deploy makes no backup. Keep test data only on this server.
+- The deploy waits for the workflow with the name `tests`. After renaming it, or
+  adding tests in another workflow, change `deploy.yml` too.
+- `/usr/local/bin/crm-deploy` is not updated by a deploy. After a change of
+  `receive-release.sh`, copy it again as in step 2.
+- Whoever has the deploy key can still replace the code of the CRM, which runs as the
+  user of the domain. Give the CRM a HestiaCP user of its own when that user has other
+  sites.
 - The logs of the workflow are public while the repository is public. Run
   `crm:install` on the server and not in a workflow: it prints the link that sets the
   Owner's password.
