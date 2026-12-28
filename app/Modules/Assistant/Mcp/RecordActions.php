@@ -32,6 +32,7 @@ final class RecordActions
         'invoices.export' => self::FILE,
         'invoices.pdf' => self::FILE,
         'catalogue.items.export' => self::FILE,
+        'reporting.reports.export' => self::FILE,
         'communications.emails.attachment' => self::FILE,
         'platform.exports.download' => self::FILE,
         'platform.imports.report' => self::FILE,
@@ -340,6 +341,12 @@ final class RecordActions
 
         return [
             self::read('dashboard', $area, 'Read the dashboard: the figures of sales and work you may see.'),
+            self::read('reporting.reports.show', $area, 'Read a report on a period, next to the period before: "sales" by owner, or "sources" by source, channel and campaign. Won value is what the won deals are worth, not the money received.', [
+                'report' => '"sales" or "sources"',
+                'period' => 'optional; last_week, last_30_days (the default), this_month, last_month, this_year, last_year or custom',
+                'from' => 'the first day, YYYY-MM-DD; only with custom',
+                'to' => 'the last day, YYYY-MM-DD; only with custom',
+            ], ['reporting.report.view']),
             self::read('platform.search', $area, 'Search contacts, deals and other records at once.', [
                 'term' => 'required; at least 2 characters',
                 'only' => 'optional; one group, by the "key" it has in the answer',

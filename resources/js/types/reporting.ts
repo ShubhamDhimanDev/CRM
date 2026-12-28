@@ -29,3 +29,48 @@ export type SalesFigures = {
     /** `rate` runs from 0 to 1; null while nothing was closed. */
     conversion: { won: number; closed: number; rate: number | null };
 };
+
+/** What a period, or one group of deals in it, comes to. */
+export type ReportFigures = {
+    name: string;
+    leads: number;
+    /** The average time to the first contact; null while there is none. */
+    responseSeconds: number | null;
+    won: number;
+    lost: number;
+    /** From 0 to 1; null while nothing was closed. */
+    winRate: number | null;
+    /** As the server sent it ("1234.5000"). */
+    value: string;
+};
+
+export type ReportTableData = {
+    key: string;
+    label: string;
+    /** The heading of the names. */
+    nameLabel: string;
+    rows: ReportFigures[];
+};
+
+export type ReportLink = { type: string; label: string };
+
+export type ReportPeriodState = {
+    choice: string;
+    /** `YYYY-MM-DD`, both included. */
+    from: string;
+    to: string;
+    /** For people, such as "1 Dec 2026 - 28 Dec 2026". */
+    label: string;
+    before: string;
+};
+
+export type ReportSummarySettingsValues = {
+    enabled: boolean;
+    frequency: 'weekly' | 'monthly';
+    /** ISO: 1 is Monday. */
+    weekday: number;
+    /** `HH:MM` in the install timezone. */
+    send_at: string;
+    /** User ids; none means the owners. */
+    recipients: number[];
+};

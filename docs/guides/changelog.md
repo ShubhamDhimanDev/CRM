@@ -60,6 +60,8 @@ to come.
   records and admin settings they may change themselves.
 - **Dashboard:** new leads, response time, open pipeline, won revenue and
   conversion.
+- **Reports:** sales by owner, and leads, wins and won value by source, channel and
+  campaign, as CSV and PDF, and by email every week or month once switched on.
 
 ### Backups
 

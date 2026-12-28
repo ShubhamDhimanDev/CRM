@@ -33,10 +33,7 @@ class LeadResponse
         $row = $this->sentIn($user, $period)
             ->whereNotNull('first_contacted_at')
             ->toBase()
-            ->selectRaw(match (DB::connection()->getDriverName()) {
-                'sqlite' => "count(*) as answered, avg(max(0, strftime('%s', first_contacted_at) - strftime('%s', created_at))) as seconds",
-                default => 'count(*) as answered, avg(greatest(0, timestampdiff(second, created_at, first_contacted_at))) as seconds',
-            })
+            ->selectRaw('count(*) as answered, avg('.self::secondsSql().') as seconds')
             ->first();
         $answered = (int) ($row->answered ?? 0);
 
@@ -45,6 +42,19 @@ class LeadResponse
             'answered' => $answered,
             'waiting' => $this->sentIn($user, $period)->where('status', DealStatus::Open)->whereNull('first_contacted_at')->count(),
         ];
+    }
+
+    /**
+     * SQL for how long a contacted deal waited, in seconds.
+     *
+     * @return literal-string
+     */
+    public static function secondsSql(): string
+    {
+        return match (DB::connection()->getDriverName()) {
+            'sqlite' => "max(0, strftime('%s', deals.first_contacted_at) - strftime('%s', deals.created_at))",
+            default => 'greatest(0, timestampdiff(second, deals.created_at, deals.first_contacted_at))',
+        };
     }
 
     /**
