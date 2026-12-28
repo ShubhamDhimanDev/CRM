@@ -198,8 +198,9 @@ _Last updated: 2026-12-28_
   and log), TASK-0113 (commerce settings pages), TASK-0095 (catalogue import and
   bulk prices, backend), TASK-0096 (catalogue pages) and TASK-0114 (staff
   alerts). The tests (TASK-0115) and the
-  security review (TASK-0116) are in review. Left of M2: the remaining checks
-  (TASK-0160) and QA (TASK-0117).
+  security review (TASK-0116) are in review. The remaining checks
+  (TASK-0160) are in review too. Left of M2: real Stripe and mail (TASK-0161)
+  and QA (TASK-0117).
 - **M3 planned (2026-12-26):** 19 task files, TASK-0118 to TASK-0136.
 - **M3 built so far (in review):** TASK-0118 (Scheduling module and tables),
   TASK-0119 (SMS contract, no provider yet), TASK-0124 (acknowledging leads),
