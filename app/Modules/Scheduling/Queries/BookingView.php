@@ -3,9 +3,6 @@
 namespace App\Modules\Scheduling\Queries;
 
 use App\Models\User;
-use App\Modules\Automation\Contracts\Clock;
-use App\Modules\Platform\Contracts\Settings;
-use App\Modules\Scheduling\Enums\BookingStatus;
 use App\Modules\Scheduling\Models\Booking;
 
 /**
@@ -16,7 +13,7 @@ use App\Modules\Scheduling\Models\Booking;
 class BookingView
 {
     public function __construct(
-        private readonly Settings $settings,
+        private readonly JobSheet $jobSheet,
         private readonly BookingTimes $times,
     ) {}
 
@@ -58,12 +55,13 @@ class BookingView
             'cancelledAt' => $booking->cancelled_at?->toIso8601String(),
             'cancelledBy' => $booking->canceller?->name,
             'cancelReason' => $booking->cancelReasonText(),
+            'sheet' => $this->jobSheet->page($booking),
             'customFields' => $booking->deal->customFields(),
         ];
     }
 
     /**
-     * @return array{id: int, title: string, status: string, day: string, date: string, window: string, address: string|null, customer: string, phone: string|null, notes: string|null, canComplete: bool}
+     * @return array{id: int, title: string, status: string, day: string, date: string, window: string, address: string|null, directionsUrl: string|null, customer: string, phone: string|null, notes: string|null, canComplete: bool}
      */
     public function row(Booking $booking, User $user): array
     {
@@ -75,20 +73,11 @@ class BookingView
             'date' => $booking->local_date,
             'window' => $this->times->window($booking->starts_at, $booking->ends_at),
             'address' => $booking->address(),
+            'directionsUrl' => $booking->directionsUrl(),
             'customer' => $booking->contact->display_name,
             'phone' => $booking->contact->phone,
             'notes' => $booking->notes,
-            'canComplete' => $this->hasBegun($booking) && $user->can('complete', $booking),
+            'canComplete' => $this->jobSheet->hasBegun($booking) && $user->can('complete', $booking),
         ];
-    }
-
-    /**
-     * Whether the job is still to be done and its day has come.
-     */
-    private function hasBegun(Booking $booking): bool
-    {
-        $clock = Clock::fromSettings($this->settings);
-
-        return $booking->status === BookingStatus::Scheduled && $clock->localDate($clock->now()) >= $booking->local_date;
     }
 }
