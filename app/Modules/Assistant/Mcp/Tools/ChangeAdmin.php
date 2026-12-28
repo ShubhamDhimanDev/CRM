@@ -9,7 +9,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
-#[Description('Add or change something in the admin panel, such as a settings section, a pipeline stage or a custom field.')]
+#[Description('Add or change something in the CRM, such as a contact, a deal, a task, a draft quote, or a setting of the admin panel.')]
 #[IsDestructive(false)]
 class ChangeAdmin extends AdminTool
 {

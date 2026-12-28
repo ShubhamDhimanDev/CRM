@@ -28,21 +28,23 @@ use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Inertia\Inertia;
+use Inertia\Support\Header;
 use Inertia\Support\SessionKey;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
- * Runs an action of the admin panel for a user, the way their browser would
- * (DES-0014): through the panel's own route, middleware, Form Request and
- * controller. Permissions, module switches, two-factor login, validation and
- * the audit log therefore work as they do on the page.
+ * Runs an action for a user, the way their browser would (DES-0014): through
+ * the CRM's own route, middleware, Form Request and controller. Permissions,
+ * record visibility, module switches, two-factor login, validation and the
+ * audit log therefore work as they do on the page.
  *
  * Only what belongs to a browser is left out: cookies, the stored session,
  * the CSRF token and the shared page props.
@@ -69,13 +71,30 @@ class AdminPanel
      * @param  array<string, mixed>  $parameters  The route parameters
      * @param  array<string, mixed>  $fields  The form fields, or the query string of a page
      * @param  array<string, UploadedFile>  $files
+     * @param  list<string>  $only  The parts of a page that are wanted; none for all it shows
      */
-    public function run(User $user, AdminAction $action, array $parameters = [], array $fields = [], array $files = []): PanelResult
+    public function run(User $user, AdminAction $action, array $parameters = [], array $fields = [], array $files = [], array $only = []): PanelResult
     {
-        return $this->send(
-            $user, $action, $parameters, $fields, $files,
-            fn (Request $request, Route $route): Response => $this->router->prepareResponse($request, $route->run()),
-        );
+        $destination = fn (Request $request, Route $route): Response => $this->router->prepareResponse($request, $route->run());
+        $result = $this->send($user, $action, $parameters, $fields, $files, $destination);
+
+        if ($result->component === null) {
+            return $result;
+        }
+
+        // Parts a browser fetches in a second request, once the page is shown or asks for them.
+        $later = array_values(array_diff($only === [] ? $result->deferred : $only, array_keys($result->data)));
+
+        if ($later === []) {
+            return $result;
+        }
+
+        $rest = $this->send($user, $action, $parameters, $fields, $files, $destination, [
+            Header::PARTIAL_COMPONENT => $result->component,
+            Header::PARTIAL_ONLY => implode(',', $later),
+        ]);
+
+        return $rest->isSuccessful ? PanelResult::success($result->message, [...$result->data, ...$rest->data]) : $rest;
     }
 
     /**
@@ -86,13 +105,15 @@ class AdminPanel
      * @param  array<string, mixed>  $fields
      * @param  array<string, UploadedFile>  $files
      * @param  Closure(Request, Route): Response  $destination
+     * @param  array<string, string>  $headers
      */
-    public function send(User $user, AdminAction $action, array $parameters, array $fields, array $files, Closure $destination): PanelResult
+    public function send(User $user, AdminAction $action, array $parameters, array $fields, array $files, Closure $destination, array $headers = []): PanelResult
     {
         $outer = $this->app->make('request');
 
         try {
             $request = $this->request($action, $parameters, $fields, $files, $outer);
+            $request->headers->add($headers);
             $this->enter($request, $user);
 
             $route = $this->router->getRoutes()->match($request);
@@ -109,7 +130,7 @@ class AdminPanel
                 ->through([TrimStrings::class, ConvertEmptyStringsToNull::class, ...$this->middlewareOf($route), $this->markSource(...)])
                 ->then(fn (Request $request): Response => $destination($request, $route));
 
-            return $this->read($response);
+            return $this->read($request, $response);
         } catch (UrlGenerationException) {
             return PanelResult::failure('A parameter is missing. This action needs: '.implode(', ', $this->router->getRoutes()->getByName($action->route)?->parameterNames() ?? []).'.');
         } catch (ValidationException $exception) {
@@ -155,6 +176,11 @@ class AdminPanel
 
         // Relative to the app's own address, so that the path always matches.
         $url = $outer->root().route($action->route, $parameters, absolute: false);
+
+        if ($method === 'GET') {
+            // An address only holds text: 5 becomes "5", as the pages expect.
+            parse_str(http_build_query($fields), $fields);
+        }
 
         if ($method === 'GET' || $files !== []) {
             return Request::create($url, $method, $fields, files: $files, server: $server);
@@ -218,10 +244,14 @@ class AdminPanel
         return $next($request);
     }
 
-    private function read(Response $response): PanelResult
+    private function read(Request $request, Response $response): PanelResult
     {
         if ($response instanceof RedirectResponse) {
-            return $this->readRedirect();
+            return $this->readRedirect($request, $response);
+        }
+
+        if ($response->isEmpty()) {
+            return PanelResult::success('Done.');
         }
 
         if (! $response instanceof JsonResponse) {
@@ -231,24 +261,53 @@ class AdminPanel
         $data = $response->getData(true);
         $data = is_array($data) ? $data : ['value' => $data];
 
-        if ($response->headers->has('X-Inertia')) {
-            $data = array_diff_key((array) ($data['props'] ?? []), ['adminNavigation' => true, 'errors' => true]);
+        if (! $response->headers->has('X-Inertia')) {
+            return PanelResult::success('Read.', $data);
         }
 
-        return PanelResult::success('Read.', $data);
+        return PanelResult::success(
+            'Read.',
+            array_diff_key((array) ($data['props'] ?? []), ['adminNavigation' => true, 'errors' => true]),
+            is_string($data['component'] ?? null) ? $data['component'] : null,
+            array_values(array_filter(Arr::flatten((array) ($data['deferredProps'] ?? [])), is_string(...))),
+        );
     }
 
     /**
-     * The panel answers a save with a redirect; how it went is in the toast.
+     * A save is answered with a redirect: how it went is in the toast, and
+     * the address says where the record is, such as `/contacts/12`.
      */
-    private function readRedirect(): PanelResult
+    private function readRedirect(Request $request, RedirectResponse $response): PanelResult
     {
-        $session = $this->app->make('session')->driver();
-        $flash = $session->get(SessionKey::FLASH_DATA);
-        $toast = is_array($flash) && is_array($flash['toast'] ?? null) ? $flash['toast'] : [];
-        $message = is_string($toast['message'] ?? null) ? $toast['message'] : 'Done.';
+        $flash = $this->app->make('session')->driver()->get(SessionKey::FLASH_DATA);
+        $flash = is_array($flash) ? $flash : [];
+        $toast = is_array($flash['toast'] ?? null) ? $flash['toast'] : [];
+        $message = match (true) {
+            is_string($toast['message'] ?? null) => $toast['message'],
+            $request->isMethod('GET') => 'This page cannot be shown now; the CRM leads to another page instead.',
+            default => 'Done.',
+        };
 
-        return ($toast['type'] ?? null) === 'error' ? PanelResult::failure($message) : PanelResult::success($message);
+        if (($toast['type'] ?? null) === 'error') {
+            return PanelResult::failure($message);
+        }
+
+        $page = $this->pageOf($request, $response);
+        $data = [...($page === null ? [] : ['page' => $page]), ...array_diff_key($flash, ['toast' => true])];
+
+        return PanelResult::success($message, $data === [] ? [] : ['message' => $message, ...$data]);
+    }
+
+    /**
+     * The path a redirect leads to. "Back" leads to the start page here, as
+     * there is no page Claude came from, and says nothing.
+     */
+    private function pageOf(Request $request, RedirectResponse $response): ?string
+    {
+        $url = $response->getTargetUrl();
+        $path = str_starts_with($url, $request->root()) ? substr($url, strlen($request->root())) : '';
+
+        return $path === '' || $path === '/' ? null : $path;
     }
 
     private function describe(HttpExceptionInterface $exception): string

@@ -14,7 +14,6 @@ use App\Modules\Platform\Models\Team;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
 
 const USE_ASSISTANT = 'assistant.connection.use';
@@ -22,32 +21,6 @@ const USE_ASSISTANT = 'assistant.connection.use';
 beforeEach(function () {
     useSigningKeys();
 });
-
-/** Calls a tool over HTTP as Claude does. */
-function callTool(User $user, string $tool, array $arguments = []): TestResponse
-{
-    Passport::actingAs($user);
-
-    return test()->postJson('/mcp', [
-        'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
-        'params' => ['name' => $tool, 'arguments' => (object) $arguments],
-    ])->assertOk();
-}
-
-/** What a successful call returned. */
-function toolData(TestResponse $response): array
-{
-    expect($response->json('result.isError'))->toBeFalse($response->json('result.content.0.text') ?? $response->content());
-
-    return json_decode($response->json('result.content.0.text'), true) ?? ['message' => $response->json('result.content.0.text')];
-}
-
-function toolError(TestResponse $response): string
-{
-    expect($response->json('result.isError'))->toBeTrue($response->content());
-
-    return $response->json('result.content.0.text');
-}
 
 test('an owner reads and saves a settings section, and the audit log names claude', function () {
     $owner = userWithRole(DefaultRole::Owner);
@@ -79,7 +52,8 @@ test('every list and settings section can be read', function () {
 
     expect($reads->count())->toBeGreaterThan(15);
 
-    foreach ($reads as $action) {
+    // The totals of a draft need the draft.
+    foreach ($reads->whereNotIn('action', ['quotes.calculate', 'catalogue.price-changes.preview']) as $action) {
         toolData(callTool($owner, 'read-admin', ['action' => $action['action']]));
     }
 });
@@ -168,7 +142,7 @@ test('parameters cannot lead to another action', function () {
     expect(toolError(callTool($owner, 'change-admin', ['action' => 'pipelines.admin.update', 'parameters' => ['pipeline' => 'order'], 'fields' => ['name' => 'X']])))->toContain('do not fit')
         ->and(toolError(callTool($owner, 'change-admin', ['action' => 'pipelines.admin.update'])))->toContain('pipeline')
         ->and(toolError(callTool($owner, 'change-admin', ['action' => 'platform.teams.update', 'parameters' => ['team' => 999], 'fields' => ['name' => 'X', 'type' => 'team']])))->toContain('no such record')
-        ->and(toolError(callTool($owner, 'read-admin', ['action' => 'contacts.index'])))->toContain('no such action');
+        ->and(toolError(callTool($owner, 'read-admin', ['action' => 'contacts.export'])))->toContain('no such action');
 });
 
 test('a custom field is described by type and added', function () {

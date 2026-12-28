@@ -126,6 +126,7 @@ milestone starts.
 | [TASK-0155](TASK-0155-crm-redesign-motion.md)                | Redesign the whole CRM and add page loaders and transitions              | frontend-developer | high     | none                                                | 2026-12-28 |
 | [TASK-0041](TASK-0041-release-flow-guide.md)                 | Write the release-flow guide from staging to client installs             | devops-engineer    | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0154](TASK-0154-claude-admin-mcp-server.md)            | Let Claude handle the admin settings (MCP server)                        | backend-developer  | high     | none                                                | 2026-12-28 |
+| [TASK-0156](TASK-0156-claude-mcp-crm-records.md)             | Let Claude work with the CRM records over MCP                            | backend-developer  | high     | none                                                | 2026-12-28 |
 
 ## Blocked
 

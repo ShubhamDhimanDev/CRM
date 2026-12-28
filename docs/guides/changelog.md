@@ -57,7 +57,7 @@ to come.
 - **Automation:** rules with switches and waiting times, templates for customer
   messages, a log of what ran and what is planned.
 - **Claude:** users connect their own Claude, which can then read and change the
-  admin settings they may change themselves.
+  records and admin settings they may change themselves.
 - **Dashboard:** new leads, response time, open pipeline, won revenue and
   conversion.
 

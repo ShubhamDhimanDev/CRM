@@ -225,7 +225,8 @@ _Last updated: 2026-12-28_
   [DES-0013](designs/DES-0013-erase-personal-data.md) approved and built (TASK-0150
   to TASK-0152, in review).
 - **Claude in the admin panel (2026-12-28):** an MCP server for every admin setting is
-  built (TASK-0154, in review). Not tried with claude.ai itself yet.
+  built (TASK-0154, in review) and extended to the everyday records (TASK-0156, in
+  review). New routes need a line for it: [guide](guides/add-an-action-for-claude.md).
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none
