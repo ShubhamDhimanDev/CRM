@@ -188,5 +188,8 @@ The error is at the end of the "Upload and activate the release" step.
   `php8.4 artisan queue:restart` in `public_html`, as the user of the domain.
 - The site relies on Apache behind nginx, HestiaCP's default. With nginx alone, the
   web template of the domain must send unknown addresses to `index.php`.
-- `ExampleDataSeeder` needs Composer's development packages, which a deploy leaves
-  out.
+- To fill an empty install with 60 made-up leads and their quotes, jobs, invoices and
+  payments, run `php8.4 artisan db:seed --class=DemoDataSeeder` in `public_html`. It
+  sends no email. It asks for a password for the demo staff; without one, nobody can
+  sign in as them. `ExampleDataSeeder`, with 30,000 deals, needs Composer's
+  development packages, which a deploy leaves out.
