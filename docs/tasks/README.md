@@ -138,17 +138,18 @@ milestone starts.
 | [TASK-0221](TASK-0221-dispatch-vehicles-routes.md)           | Build dispatch by technician and vehicle with routes                     | backend-developer  | high     | none                                                | 2026-12-28 |
 | [TASK-0082](TASK-0082-m1-tests.md)                           | Write the M1 tests: visibility, dedupe and assignment edge cases         | tester             | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 | [TASK-0134](TASK-0134-m3-tests.md)                           | Write the M3 tests                                                       | tester             | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
+| [TASK-0160](TASK-0160-remaining-m2-checks.md)                | Cover the remaining postponed checks of M2                               | tester             | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 
 ## Blocked
 
-| ID  | Title | Owner | Blocked by | Plan | Updated |
-| --- | ----- | ----- | ---------- | ---- | ------- |
+| ID                                             | Title                                               | Owner  | Blocked by                           | Plan                                                | Updated    |
+| ---------------------------------------------- | --------------------------------------------------- | ------ | ------------------------------------ | --------------------------------------------------- | ---------- |
+| [TASK-0161](TASK-0161-real-stripe-and-mail.md) | Try real Stripe in test mode and a real mail server | tester | Stripe and mail accounts of the user | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 
 ## To do
 
-| ID                                            | Title                                      | Owner  | Priority | Plan                                                | Updated    |
-| --------------------------------------------- | ------------------------------------------ | ------ | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0160](TASK-0160-remaining-m2-checks.md) | Cover the remaining postponed checks of M2 | tester | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
+| ID  | Title | Owner | Priority | Plan | Updated |
+| --- | ----- | ----- | -------- | ---- | ------- |
 
 ## Backlog
 

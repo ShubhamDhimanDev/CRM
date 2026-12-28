@@ -273,9 +273,10 @@ class ItemImporter implements Importer
     }
 
     /**
-     * The key of the rate named in the row, by its key or its name. An item
-     * that follows the default rate goes on following it when the row names
-     * that same rate, as an exported list does.
+     * The key of the rate named in the row, by its key or its name. A row
+     * that names the rate the item already has changes nothing, as an exported
+     * list does: the item goes on following the default rate, or keeps a rate
+     * that was archived since, also when another rate has the same name now.
      *
      * @throws ValidationException keyed `tax_rate_key`
      */
@@ -289,15 +290,14 @@ class ItemImporter implements Importer
 
         $tax = $this->settings->get(TaxSettings::class);
         $rates = $tax->activeRates();
+        $current = $item === null ? null : $tax->rate($item->tax_rate_key ?? $tax->default_rate_key);
+
+        if ($current !== null && $this->isSame($text, $current['key'], $current['name']) && ! array_any($rates, fn (array $rate): bool => $rate['key'] === $text)) {
+            return $item->tax_rate_key;
+        }
+
         $keys = array_column(array_filter($rates, fn (array $rate): bool => $rate['key'] === $text), 'key')
             ?: array_column(array_filter($rates, fn (array $rate): bool => $this->isSame($text, $rate['name'])), 'key');
-
-        // The rate it has may have been archived since.
-        $kept = $item?->tax_rate_key === null ? null : $tax->rate($item->tax_rate_key);
-
-        if ($keys === [] && $kept !== null && $this->isSame($text, $kept['key'], $kept['name'])) {
-            return $kept['key'];
-        }
 
         if (count($keys) !== 1) {
             throw ValidationException::withMessages(['tax_rate_key' => $keys === []
