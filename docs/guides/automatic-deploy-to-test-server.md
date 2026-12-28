@@ -191,6 +191,9 @@ The error is at the end of the "Upload and activate the release" step.
   That one is deployed when its own tests pass.
 - **Before anything changed:** the previous release keeps running. Fix the cause and
   run the workflow again.
+- **"The database could not be written out", or another message about the backup:** the
+  backup before the deploy failed and nothing was changed. The reason is also under Admin,
+  Backups, and in `public_html/storage/logs`. Fix it and run the workflow again.
 - **After the CRM was closed:** it shows the maintenance page, because the database
   may have changed already. Push the fix, or run the workflow again; the upgrade
   resumes and the CRM opens.
@@ -202,7 +205,8 @@ The error is at the end of the "Upload and activate the release" step.
 
 - Do not run `git pull`, Composer or npm in `public_html` any more. The deploy brings
   all of it, and changes made there to the code are lost with the next one.
-- The deploy makes no backup. Keep test data only on this server.
+- Every deploy makes a [backup](backups.md) first, within the 20 minutes the deploy job
+  has. Keep test data only on this server.
 - The deploy waits for the workflow with the name `tests`. After renaming it, or
   adding tests in another workflow, change `deploy.yml` too.
 - `/usr/local/bin/crm-deploy` is not updated by a deploy. After a change of

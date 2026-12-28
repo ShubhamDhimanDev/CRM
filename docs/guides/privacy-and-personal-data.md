@@ -141,13 +141,13 @@ reports keep their numbers. The full list is in
 
 ## Gotchas
 
-- **After restoring a backup, erase again.** The backup still has everybody who was
+- **After [restoring a backup](backups.md), erase again.** The backup still has everybody who was
   erased since it was made; use the list of contact numbers from step 5.
 - A person who comes back after erasing is a new contact. The CRM keeps nothing to
   recognise them by.
 - An email conversation with two contacts is deleted as a whole when one of them is
   erased.
 - A name that staff typed into the record of somebody else is not found.
-- Personal data is also in backups and in the mailboxes of the client's staff.
+- Personal data is also in backups, which are kept for 8 weeks, and in the mailboxes of the client's staff.
 - An export file leaves the CRM: whoever downloads it has to look after it.
 - Never put customer data on the staging server.

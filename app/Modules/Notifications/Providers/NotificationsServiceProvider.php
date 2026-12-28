@@ -8,6 +8,7 @@ use App\Modules\Notifications\Contracts\NotificationChannelRegistry;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
+use App\Modules\Notifications\Listeners\NotifyBackupFailed;
 use App\Modules\Notifications\Listeners\NotifyExportRequester;
 use App\Modules\Notifications\Listeners\NotifyImportStarter;
 use App\Modules\Notifications\Models\Notification;
@@ -90,6 +91,12 @@ class NotificationsServiceProvider extends ServiceProvider
                 label: 'My export is ready',
                 description: 'When a large CSV file you asked for is ready or could not be made.',
                 channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
+                defaults: [NotificationChannel::Mail],
+            ), new NotificationType(
+                key: NotifyBackupFailed::TYPE,
+                label: 'Backup failed',
+                description: 'When a backup could not be made or copied off the server.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail],
                 defaults: [NotificationChannel::Mail],
             ), new NotificationType(
                 key: NotifyImportStarter::TYPE,

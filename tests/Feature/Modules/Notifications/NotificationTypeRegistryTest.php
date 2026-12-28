@@ -11,6 +11,7 @@ it('lists only the types of enabled modules as active', function () {
 
     expect(array_keys($types->active()))->toBe([
         'platform.export_finished',
+        'platform.backup_failed',
         'platform.import_finished',
         'automation.rule_failed',
         'integrations.connection_failed',
