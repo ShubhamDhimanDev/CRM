@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 related: [TASK-0040, ADR-0002, ADR-0004, ADR-0007, ADR-0010, DES-0006]
 tags: [deploy, staging, ci, hestiacp]
 ---
@@ -27,18 +27,18 @@ For the test server only. Client installs are upgraded by hand, from a tag
 
 ## Where things are on the server
 
-Everything is in the folder of the domain, `/home/<user>/web/<domain>`:
+The CRM lives in `/home/<user>/web/<domain>/public_html`, installed by hand or by the
+first deploy. A deploy replaces the code there and keeps everything the release does
+not have, above all:
 
-| Path                         | Content                                                        |
-| ---------------------------- | -------------------------------------------------------------- |
-| `private/crm/releases/`      | The code, one folder per deploy; the newest three are kept     |
-| `private/crm/current`        | Link to the active release, for cron, the worker and `artisan` |
-| `private/crm/shared/.env`    | The settings, kept between deploys                             |
-| `private/crm/shared/storage` | Uploads and logs, kept between deploys                         |
-| `public_html`                | Copy of `public/`, written by each deploy                      |
+| Path               | Content                                             |
+| ------------------ | --------------------------------------------------- |
+| `.env`             | The settings                                        |
+| `storage/`         | Uploads, logs and the keys of the Claude connection |
+| `.deploy/previous` | The code before the last deploy, until the next one |
 
-Leave "Custom document root" off in HestiaCP. It replaces a link by the folder it
-points to, so the site would stay on one release.
+**The document root of the domain must be `public_html/public`.** With
+`public_html` itself, anybody can read `.env`; a deploy that notices this stops.
 
 ## Steps
 
@@ -61,15 +61,14 @@ apt install -y $PHP-{cli,fpm,mysql,bcmath,intl,gd,mbstring,xml,curl,zip}
 ```
 
 Then in HestiaCP, edit the domain: set the backend template to the same
-version, for example `PHP-8_4`, switch on
+version, for example `PHP-8_4`, set "Custom document root" to the directory `public`, and switch on
 SSL with Let's Encrypt and the redirect to HTTPS.
 
 ### 2. Folder and SSH access
 
 ```bash
 /usr/local/hestia/bin/v-change-user-shell $U bash
-install -d -o $U -g $U $S/private/crm
-[ ! -f $S/public_html/index.html ] || mv $S/public_html/index.html $S/private/
+install -d -o $U -g $U $S/public_html/public
 
 ssh-keygen -t ed25519 -N '' -C github-deploy -f /root/crm_deploy_key
 install -d -m 700 -o $U -g $U /home/$U/.ssh
@@ -77,21 +76,6 @@ cat /root/crm_deploy_key.pub >> /home/$U/.ssh/authorized_keys
 chown $U:$U /home/$U/.ssh/authorized_keys
 chmod 600 /home/$U/.ssh/authorized_keys
 ```
-
-If the CRM was already installed by hand in `public_html`, move that copy out, and keep
-its settings and uploads. A deploy refuses to run while it is there, because the
-browser could read `.env`:
-
-```bash
-install -d -o $U -g $U $S/private/crm/shared
-mv $S/public_html $S/private/by-hand
-install -d -o $U -g $U -m 751 $S/public_html
-cp -a $S/private/by-hand/.env $S/private/crm/shared/.env
-cp -a $S/private/by-hand/storage $S/private/crm/shared/storage
-```
-
-In HestiaCP, switch off "Custom document root" for the domain. With `.env` in place,
-the first deploy goes straight to installing or upgrading.
 
 ### 3. GitHub secrets
 
@@ -110,9 +94,12 @@ Then delete the private key from the server: `rm /root/crm_deploy_key`.
 
 ### 4. Database and first deploy
 
+Is the CRM already installed in `public_html`? Then only run the workflow (Actions,
+"deploy", "Run workflow") and go on with step 5.
+
 1. Create a database and its user in HestiaCP.
 2. Start the workflow: Actions, "deploy", "Run workflow". The first run stops on
-   purpose after it created `private/crm/shared/.env` with a new `APP_KEY`.
+   purpose after it created `public_html/.env` with a new `APP_KEY`.
 3. Fill in that file. Put a password with special characters in double quotes.
 
     ```ini
@@ -134,8 +121,8 @@ Then delete the private key from the server: `rm /root/crm_deploy_key`.
 5. Install it. The command asks for the brand, the pack and the first Owner:
 
     ```bash
-    su - $U -c "cd $S/private/crm/current && $PHP artisan crm:install"
-    su - $U -c "cd $S/private/crm/current && $PHP artisan notifications:vapid && $PHP artisan optimize"
+    su - $U -c "cd $S/public_html && $PHP artisan crm:install"
+    su - $U -c "cd $S/public_html && $PHP artisan notifications:vapid && $PHP artisan optimize"
     ```
 
 ### 5. Scheduler and queue worker
@@ -144,7 +131,7 @@ In HestiaCP, add a cron job for the user that runs every minute (`* * * * *`), w
 the output of this as its command:
 
 ```bash
-echo "$PHP $S/private/crm/current/artisan schedule:run >/dev/null 2>&1"
+echo "$PHP $S/public_html/artisan schedule:run >/dev/null 2>&1"
 ```
 
 The queue worker, as a service:
@@ -158,8 +145,8 @@ After=network.target
 [Service]
 User=$U
 Group=$U
-WorkingDirectory=$S/private/crm/current
-ExecStart=/usr/bin/$PHP $S/private/crm/current/artisan queue:work database --queue=webhooks,notifications,default,automation,integrations,imports,reports --sleep=1 --tries=3 --timeout=60 --max-time=3600
+WorkingDirectory=$S/public_html
+ExecStart=/usr/bin/$PHP $S/public_html/artisan queue:work database --queue=webhooks,notifications,default,automation,integrations,imports,reports --sleep=1 --tries=3 --timeout=60 --max-time=3600
 Restart=always
 RestartSec=3
 TimeoutStopSec=70
@@ -185,18 +172,20 @@ The error is at the end of the "Upload and activate the release" step.
   may have changed already. Push the fix, or run the workflow again; the upgrade
   resumes and the CRM opens.
 - **"`/up` does not answer":** the new release is active, but the web server does
-  not reach it. Check the PHP version of the domain, the certificate, and
-  `private/crm/shared/storage/logs`.
+  not reach it. Check the custom document root, the PHP version of the domain, the certificate, and
+  `public_html/storage/logs`.
 
 ## Gotchas
 
+- Do not run `git pull`, Composer or npm in `public_html` any more. The deploy brings
+  all of it, and changes made there to the code are lost with the next one.
 - The deploy does not wait for the `tests` workflow and makes no backup. Keep test
   data only on this server.
 - The logs of the workflow are public while the repository is public. Run
   `crm:install` on the server and not in a workflow: it prints the link that sets the
   Owner's password.
 - After a change in `.env`, run `php8.4 artisan optimize` and
-  `php8.4 artisan queue:restart` in `private/crm/current`, as the user of the domain.
+  `php8.4 artisan queue:restart` in `public_html`, as the user of the domain.
 - The site relies on Apache behind nginx, HestiaCP's default. With nginx alone, the
   web template of the domain must send unknown addresses to `index.php`.
 - `ExampleDataSeeder` needs Composer's development packages, which a deploy leaves
