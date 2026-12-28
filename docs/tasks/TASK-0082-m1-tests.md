@@ -2,14 +2,14 @@
 id: TASK-0082
 title: Write the M1 tests: visibility, dedupe and assignment edge cases
 type: task
-status: backlog
+status: in-review
 owner: tester
 priority: high
 plan: PLAN-0001
 plan_rows: [67]
 depends_on: [TASK-0046, TASK-0047, TASK-0048, TASK-0049, TASK-0050, TASK-0051, TASK-0052, TASK-0053, TASK-0054, TASK-0055, TASK-0056, TASK-0057, TASK-0058, TASK-0059, TASK-0060, TASK-0061, TASK-0062, TASK-0063, TASK-0064, TASK-0065, TASK-0066, TASK-0067, TASK-0068, TASK-0069, TASK-0070, TASK-0071, TASK-0072, TASK-0073, TASK-0074, TASK-0075, TASK-0076, TASK-0077, TASK-0078, TASK-0079, TASK-0080, TASK-0081]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-28
 related: [REQ-0001, DES-0007]
 tags: [m1, m1-tests]
 ---
@@ -24,10 +24,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M1, plan row
 
 ## Acceptance criteria
 
-- [ ] `own` and `team` isolation is tested on the deal list, board, contact list, task list, quick search and both exports.
-- [ ] Dedupe: email vs phone match to different contacts, the dedupe window, the same external id twice, a contact with only a phone.
-- [ ] Assignment: round-robin with deactivated users, two leads at the same time, no matching rule, no default owner.
-- [ ] The postponed M0 tests on TASK-0043 that M1 code relies on are written if TASK-0043 has not done them.
+- [x] `own` and `team` isolation is tested on the deal list, board, contact list, task list, quick search and both exports.
+- [x] Dedupe: email vs phone match to different contacts, the dedupe window, the same external id twice, a contact with only a phone.
+- [x] Assignment: round-robin with deactivated users, two leads at the same time, no matching rule, no default owner.
+- [x] The postponed M0 tests on TASK-0043 that M1 code relies on are written if TASK-0043 has not done them.
 
 ## Implementation notes
 
@@ -37,10 +37,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M1, plan row
 
 ## Checklist
 
-- [ ] Code implemented
-- [ ] Tests added and passing (`php artisan test --compact <paths>`)
-- [ ] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
-- [ ] `npm run check` / `npm run types:check` clean (frontend)
+- [x] Code implemented
+- [x] Tests added and passing (`php artisan test --compact <paths>`)
+- [x] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
+- [x] `npm run check` / `npm run types:check` clean (frontend): no frontend change
 - [ ] Reviewed (link REV)
 
 ## Activity log
@@ -48,5 +48,20 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M1, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-22 - main session - created for project-manager from PLAN-0001 when M1 started; status `backlog`.
+- 2026-12-28 - main session - tests written, two bugs found and fixed; `in-review`. All pass on SQLite, MariaDB 10.11 and MySQL 8.0 with PHP 8.3.
 
 ## Outcome
+
+Tests in `tests/Feature/Modules/` for Contacts, Pipelines, Leads, Activities and
+Reporting, with one office of roles and teams to share (`tests/Helpers/RecordAccess.php`).
+All pass on SQLite, MariaDB 10.11 and MySQL 8.0 with PHP 8.3.
+
+Fixed: on MariaDB and MySQL two email addresses that differ only in an accent
+counted as the same, so a lead from `josé@` joined the contact of `jose@`, and
+the two were shown as possible duplicates.
+
+The M0 parts M1 relies on (record visibility, switched-off modules, imports,
+exports) are tested through these pages; the rest of the M0 list stays on
+[TASK-0043](TASK-0043-foundation-test-audit.md).
+
+Not covered: two requests at the same moment on two real connections (the lock is tested by changing the data between the check and the save); word search on MariaDB and MySQL, whose full-text index does not see rows of the open transaction a test runs in; everything TASK-0043 lists as a browser check; real Meta and Google accounts.
