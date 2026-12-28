@@ -81,7 +81,7 @@ install -o root -g root -m 755 /root/crm-deploy /usr/local/bin/crm-deploy
 
 ssh-keygen -t ed25519 -N '' -C crm-deploy -f /root/crm_deploy_key
 install -d -m 700 -o $U -g $U /home/$U/.ssh
-echo "restrict,command=\"/usr/local/bin/crm-deploy $S\" $(cat /root/crm_deploy_key.pub)" >> /home/$U/.ssh/authorized_keys
+printf '\nrestrict,command="/usr/local/bin/crm-deploy %s" %s\n' "$S" "$(cat /root/crm_deploy_key.pub)" >> /home/$U/.ssh/authorized_keys
 chown $U:$U /home/$U/.ssh/authorized_keys
 chmod 600 /home/$U/.ssh/authorized_keys
 ```
