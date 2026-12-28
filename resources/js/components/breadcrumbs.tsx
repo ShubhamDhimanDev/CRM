@@ -8,43 +8,67 @@ import {
     BreadcrumbPage,
     BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { cn } from '@/lib/utils';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
+/** Where the user is, in the top bar. A phone shows only the page itself. */
 export function Breadcrumbs({
     breadcrumbs,
 }: {
     breadcrumbs: BreadcrumbItemType[];
 }) {
-    return (
-        <>
-            {breadcrumbs.length > 0 && (
-                <Breadcrumb>
-                    <BreadcrumbList>
-                        {breadcrumbs.map((item, index) => {
-                            const isLast = index === breadcrumbs.length - 1;
+    if (breadcrumbs.length === 0) {
+        return null;
+    }
 
-                            return (
-                                <Fragment key={index}>
-                                    <BreadcrumbItem>
-                                        {isLast ? (
-                                            <BreadcrumbPage>
-                                                {item.title}
-                                            </BreadcrumbPage>
-                                        ) : (
-                                            <BreadcrumbLink asChild>
-                                                <Link href={item.href}>
-                                                    {item.title}
-                                                </Link>
-                                            </BreadcrumbLink>
-                                        )}
-                                    </BreadcrumbItem>
-                                    {!isLast && <BreadcrumbSeparator />}
-                                </Fragment>
-                            );
-                        })}
-                    </BreadcrumbList>
-                </Breadcrumb>
-            )}
-        </>
+    return (
+        <Breadcrumb>
+            <BreadcrumbList className="flex-nowrap text-topbar-muted">
+                {breadcrumbs.map((item, index) => {
+                    const isLast = index === breadcrumbs.length - 1;
+                    // A tablet has room for the page and the one above it.
+                    const isFarUp = index < breadcrumbs.length - 2;
+
+                    return (
+                        <Fragment key={index}>
+                            <BreadcrumbItem
+                                className={cn(
+                                    'min-w-0',
+                                    !isLast && 'max-w-48 max-md:hidden',
+                                    isFarUp && 'max-lg:hidden',
+                                )}
+                            >
+                                {isLast ? (
+                                    <BreadcrumbPage className="truncate text-topbar-foreground">
+                                        {item.title}
+                                    </BreadcrumbPage>
+                                ) : (
+                                    <BreadcrumbLink
+                                        asChild
+                                        className="hover:text-topbar-foreground"
+                                    >
+                                        <Link
+                                            href={item.href}
+                                            className="truncate"
+                                        >
+                                            {item.title}
+                                        </Link>
+                                    </BreadcrumbLink>
+                                )}
+                            </BreadcrumbItem>
+                            {!isLast && (
+                                <BreadcrumbSeparator
+                                    className={
+                                        isFarUp
+                                            ? 'max-lg:hidden'
+                                            : 'max-md:hidden'
+                                    }
+                                />
+                            )}
+                        </Fragment>
+                    );
+                })}
+            </BreadcrumbList>
+        </Breadcrumb>
     );
 }

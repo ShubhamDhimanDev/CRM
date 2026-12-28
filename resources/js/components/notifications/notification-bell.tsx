@@ -21,7 +21,10 @@ export function NotificationBell({ className }: { className?: string }) {
         <Button
             variant="ghost"
             size="icon"
-            className={cn('relative', className)}
+            className={cn(
+                'relative bg-card shadow-panel md:size-11',
+                className,
+            )}
             asChild
         >
             <Link
@@ -36,7 +39,7 @@ export function NotificationBell({ className }: { className?: string }) {
                 {unreadCount > 0 && (
                     <span
                         aria-hidden="true"
-                        className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-medium text-primary-foreground"
+                        className="absolute -top-0.5 -right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white ring-2 ring-background"
                     >
                         {unreadCount > 99 ? '99+' : unreadCount}
                     </span>

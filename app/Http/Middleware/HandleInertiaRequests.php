@@ -79,7 +79,7 @@ class HandleInertiaRequests extends Middleware
                 'currency' => $this->currency(...),
                 'notifications' => fn (): array => ['unreadCount' => $user->unreadNotifications()->count()],
             ] : []),
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'sidebarOpen' => $request->cookie('sidebar_state') === 'true',
         ];
     }
 
