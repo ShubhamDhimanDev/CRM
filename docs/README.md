@@ -226,6 +226,9 @@ _Last updated: 2026-12-28_
   to TASK-0152, in review).
 - **Claude in the admin panel (2026-12-28):** an MCP server for every admin setting is
   built (TASK-0154, in review). Not tried with claude.ai itself yet.
+- **Security reviews (2026-12-28):** M0 to M3, the Claude connection and the deploy
+  (REV-0021 to REV-0025, tasks in review). Two design choices and the deploy
+  recommendations wait for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none

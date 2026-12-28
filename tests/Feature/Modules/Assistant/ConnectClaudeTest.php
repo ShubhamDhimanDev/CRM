@@ -2,8 +2,10 @@
 
 use App\Models\User;
 use App\Modules\Assistant\Actions\CreateSigningKeys;
+use App\Modules\Assistant\Actions\DeleteUnusedClients;
 use App\Modules\Platform\Actions\DeactivateUser;
 use App\Modules\Platform\Enums\DefaultRole;
+use App\Modules\Platform\Models\AuditLog;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -156,4 +158,29 @@ test('the signing keys are made once and only their owner can read them', functi
         array_map(unlink(...), glob($directory.'/*') ?: []);
         rmdir($directory);
     }
+});
+
+test('connecting claude is in the audit log', function () {
+    $user = userWithRole(DefaultRole::Owner);
+    connectClaude($user);
+
+    $entry = AuditLog::query()->where('event', 'assistant.connection.connected')->sole();
+
+    expect($entry->actor_id)->toBe($user->id)
+        ->and($entry->subject_id)->toBe($user->id)
+        ->and($entry->context['client'])->toBe('Claude');
+});
+
+test('clients nobody signed in to are deleted after a while', function () {
+    $register = fn (): string => $this->postJson('/oauth/register', ['client_name' => 'Claude', 'redirect_uris' => [CLAUDE_CALLBACK]])->assertCreated()->json('client_id');
+
+    $old = $register();
+    $unused = $register();
+    $used = connectClaude(userWithRole(DefaultRole::Owner))['client'];
+    Passport::client()->newQuery()->whereKey($old)->update(['created_at' => now()->subDays(20)]);
+    Passport::client()->newQuery()->whereKey([$unused, $used])->update(['created_at' => now()->subDays(3)]);
+    $new = $register();
+
+    expect(app(DeleteUnusedClients::class)->handle())->toBe(1)
+        ->and(Passport::client()->newQuery()->pluck('id')->all())->toEqualCanonicalizing([$old, $used, $new]);
 });

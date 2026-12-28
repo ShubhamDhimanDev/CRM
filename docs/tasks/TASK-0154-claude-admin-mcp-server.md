@@ -45,6 +45,7 @@ The user asked for a Claude MCP server that handles every admin setting. Built a
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-28 - main session - created and built. All 1673 tests pass on SQLite. On a copy with MariaDB 10.11, the official MCP client signed in through a browser, read 40 admin pages, changed a colour and switched a module off; the audit log had both. Not tried with claude.ai itself or on MySQL 8.
+- 2026-12-28 - security-analyst - reviewed in [REV-0025](../reviews/REV-0025-claude-connection-and-deploy.md): connecting is audited, unused clients are deleted.
 
 ## Outcome
 

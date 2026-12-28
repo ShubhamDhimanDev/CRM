@@ -2,7 +2,7 @@
 id: TASK-0044
 title: Security review of the M0 foundations
 type: task
-status: backlog
+status: in-review
 owner: security-analyst
 priority: high
 plan: PLAN-0001
@@ -42,7 +42,7 @@ depends_on:
         TASK-0043,
     ]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-28
 related: [REQ-0001, ADR-0004, ADR-0009]
 tags: [m0, review, security]
 ---
@@ -57,10 +57,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 ## Acceptance criteria
 
-- [ ] A REV (type `security`) is written from `docs/templates/review.md` and indexed in `docs/reviews/README.md`.
-- [ ] It covers: `Gate::before` order, `visibleTo` and policies, invitation links, registration disabled, secrets redaction in logs/audit/props, encrypted credentials, webhook signature and idempotency, upload validation, `composer audit` and `npm audit`.
-- [ ] Every finding has a severity; blocking findings become tasks through `project-manager`.
-- [ ] The REV records a verdict.
+- [x] A REV (type `security`) is written from `docs/templates/review.md` and indexed in `docs/reviews/README.md`.
+- [x] It covers: `Gate::before` order, `visibleTo` and policies, invitation links, registration disabled, secrets redaction in logs/audit/props, encrypted credentials, webhook signature and idempotency, upload validation, `composer audit` and `npm audit`.
+- [x] Every finding has a severity; blocking findings become tasks through `project-manager`.
+- [x] The REV records a verdict.
 
 ## Implementation notes
 
@@ -69,8 +69,8 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 ## Checklist
 
-- [ ] REV created from `docs/templates/review.md` and indexed
-- [ ] Verdict recorded
+- [x] REV created from `docs/templates/review.md` and indexed
+- [x] Verdict recorded
 - [ ] Follow-up tasks requested from `project-manager`
 
 ## Activity log
@@ -78,7 +78,8 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-28 - security-analyst - reviewed in [REV-0021](../reviews/REV-0021-task-0044-security-m0.md): sign-in, passwords, sessions and headers hardened. Fixes and tests are in the same change; status `in-review`.
 
 ## Outcome
 
-_Filled in when done or cancelled._
+Reviewed in [REV-0021](../reviews/REV-0021-task-0044-security-m0.md).

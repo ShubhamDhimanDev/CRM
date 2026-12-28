@@ -21,7 +21,9 @@ use Illuminate\Support\Facades\Validator;
  * Turns the fields of a form post into a lead with the source's field map
  * (DES-0007 "Lead capture"). Nobody can correct a lead afterwards, so a
  * detail that does not fit never refuses it: long text is cut, and an email,
- * phone number or country that cannot be stored goes into the message.
+ * phone number or country that cannot be stored goes into the message. So does
+ * a web address in a name, because emails greet people by their name; a dot
+ * inside a name gets a space behind it, so that mail programs make no link.
  *
  * UTM values, click ids, the referrer and the landing page need no mapping:
  * they are taken by their own names, else from the landing page's address. An
@@ -101,6 +103,16 @@ class MapFormFields
 
             if ($value === null) {
                 continue;
+            }
+
+            if ($column === 'first_name' || $column === 'last_name') {
+                if (preg_match('~://|\bwww\.~iu', $value) === 1) {
+                    $leftOver[(string) array_key_first($mapped[$target])] = $value;
+
+                    continue;
+                }
+
+                $value = (string) preg_replace('/\.(?=[^\s.])/u', '. ', $value);
             }
 
             $value = mb_substr($value, 0, self::CONTACT_LENGTHS[$column] ?? null);

@@ -3,6 +3,8 @@
 namespace App\Modules\Assistant\Providers;
 
 use App\Modules\Assistant\Actions\CreateSigningKeys;
+use App\Modules\Assistant\Actions\DeleteUnusedClients;
+use App\Modules\Assistant\Actions\RecordConnection;
 use App\Modules\Assistant\AssistantModule;
 use App\Modules\Assistant\Contracts\AdminActionRegistry;
 use App\Modules\Assistant\Mcp\CoreActions;
@@ -18,6 +20,7 @@ use DateInterval;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passport\AuthCode;
 use Laravel\Passport\Passport;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\ResourceServer;
@@ -59,6 +62,7 @@ class AssistantServiceProvider extends ServiceProvider
         Passport::tokensExpireIn(new DateInterval('PT1H'));
         Passport::refreshTokensExpireIn(new DateInterval('P30D'));
         Passport::authorizationView('assistant.authorize');
+        AuthCode::created(fn (AuthCode $code) => $this->app->make(RecordConnection::class)->handle($code));
 
         $this->callAfterResolving(AdminActionRegistry::class, function (AdminActionRegistry $actions): void {
             $actions->add(...CoreActions::all());
@@ -94,6 +98,7 @@ class AssistantServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('passport:purge')->dailyAt('03:00')->onOneServer();
+            $schedule->call(fn () => $this->app->make(DeleteUnusedClients::class)->handle())->name('assistant:delete-unused-clients')->dailyAt('03:10')->onOneServer();
         });
     }
 }
