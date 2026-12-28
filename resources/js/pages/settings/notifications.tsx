@@ -76,8 +76,6 @@ export default function NotificationPreferences({
         <>
             <Head title="Notification preferences" />
 
-            <h1 className="sr-only">Notification preferences</h1>
-
             <form
                 className="space-y-8"
                 onSubmit={(event) => {

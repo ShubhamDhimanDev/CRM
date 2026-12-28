@@ -147,6 +147,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 - 2026-12-26 - main session - also postponed, TASK-0153: the view of the pack on a new install and after an upgrade, changed or deleted by an admin, with Leads switched off, per role; the filter "Contacted" on MySQL and in a browser.
 - 2026-12-28 - tester - the checks postponed for M2 are covered by [TASK-0115](TASK-0115-m2-tests.md), except those listed in [TASK-0160](TASK-0160-remaining-m2-checks.md).
 - 2026-12-28 - main session - TASK-0082 and TASK-0134 wrote the main tests for the M1 and M3 entries above (roles and record access, matching, capture, assignment, moving and closing deals, import, export, the agenda, bookings, reminders, mailbox, SMS, dashboard figures). Still open from them: the browser checks, two requests at once on two connections, word search on MySQL, large files and real outside accounts.
+- 2026-12-28 - tester - [TASK-0160](TASK-0160-remaining-m2-checks.md) covers the rest of the M2 checks. Still open: a screen reader, and real Stripe and mail ([TASK-0161](TASK-0161-real-stripe-and-mail.md)).
 
 ## Outcome
 
