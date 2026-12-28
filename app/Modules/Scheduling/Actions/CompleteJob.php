@@ -8,6 +8,7 @@ use App\Modules\Pipelines\Actions\AdvanceDealToPurpose;
 use App\Modules\Scheduling\Enums\BookingStatus;
 use App\Modules\Scheduling\Events\JobCompleted;
 use App\Modules\Scheduling\Models\Booking;
+use App\Modules\Scheduling\Models\Technician;
 use App\Modules\Scheduling\Queries\JobChecklist;
 use App\Modules\Scheduling\Queries\JobSheet;
 use Illuminate\Support\Facades\DB;
@@ -64,6 +65,8 @@ class CompleteJob
 
             $booking->fill([
                 'status' => BookingStatus::Completed,
+                // The usual vehicle of the technician can be another one later.
+                'vehicle_id' => $booking->vehicle_id ?? Technician::query()->where('user_id', $booking->technician_id)->value('vehicle_id'),
                 'completed_at' => now(),
                 'completed_by' => $actor?->id,
                 'completion_note' => $note,

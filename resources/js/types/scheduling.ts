@@ -89,9 +89,19 @@ export type JobRow = {
     canComplete: boolean;
 };
 
+/** The open jobs of a day in Google Maps. */
+export type JobRoute = {
+    url: string;
+    stops: number;
+    /** Jobs without an address, or too many for one route. */
+    leftOut: number;
+};
+
 export type MyJobsPageProps = {
     today: string;
     jobs: JobRow[];
+    /** Through the jobs of today; null when there is no address. */
+    route: JobRoute | null;
     /** Jobs of today that are done. */
     done: JobRow[];
     /** Jobs of earlier days that are neither done nor cancelled. */
@@ -131,6 +141,7 @@ export type JobSheet = {
 export type BookingPageData = JobRow & {
     sheet: JobSheet;
     technician: { id: number; name: string };
+    vehicle: string | null;
     owner: string | null;
     deal: { id: number; title: string; canView: boolean };
     contact: {
@@ -223,6 +234,8 @@ export type TechnicianSummary = {
     colour: string | null;
     isActive: boolean;
     isUserActive: boolean;
+    /** The usual one. */
+    vehicle: { id: number; name: string } | null;
     blocks: TechnicianBlock[];
 };
 
@@ -230,7 +243,57 @@ export type TechniciansPageProps = {
     technicians: TechnicianSummary[];
     /** Active users who are no technicians yet. */
     users: ListOption[];
+    /** Vehicles in use. */
+    vehicles: ListOption[];
 };
+
+export type VehicleSummary = {
+    id: number;
+    name: string;
+    registration: string | null;
+    isActive: boolean;
+    /** Whose usual one it is. */
+    technicians: string[];
+};
+
+export type VehiclesPageProps = { vehicles: VehicleSummary[] };
+
+export type DispatchJob = {
+    id: number;
+    title: string;
+    customer: string;
+    status: BookingStatus;
+    window: string;
+    address: string | null;
+    /** Chosen for this job; null for the usual one of the technician. */
+    vehicleId: number | null;
+    vehicle: string | null;
+    /** Somebody else who has the vehicle at the same time. */
+    vehicleAlsoWith: string | null;
+    canChange: boolean;
+};
+
+export type DispatchTechnician = CalendarTechnician & {
+    canGetJobs: boolean;
+    /** The usual one. */
+    vehicle: string | null;
+    jobs: DispatchJob[];
+    route: JobRoute | null;
+    /** When they are away or have a job the user cannot see, in words. */
+    unavailable: string[];
+};
+
+export type DispatchBoard = {
+    date: string;
+    today: string;
+    previous: string;
+    next: string;
+    label: string;
+    technicians: DispatchTechnician[];
+    vehicles: ListOption[];
+};
+
+export type DispatchPageProps = { board: DispatchBoard };
 
 export type BusinessHoursValues = {
     /** Monday (1) first. */

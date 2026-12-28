@@ -31,6 +31,7 @@ use Illuminate\Validation\ValidationException;
  * @property int $deal_id
  * @property int $contact_id
  * @property int $technician_id
+ * @property int|null $vehicle_id Null for the usual one of the technician
  * @property int|null $owner_id
  * @property int|null $team_id
  * @property BookingStatus $status
@@ -59,13 +60,14 @@ use Illuminate\Validation\ValidationException;
  * @property-read Deal $deal
  * @property-read Contact $contact
  * @property-read User $technician
+ * @property-read Vehicle|null $vehicle
  * @property-read User|null $owner
  * @property-read Team|null $team
  * @property-read User|null $completer
  * @property-read User|null $canceller
  * @property-read User|null $creator
  */
-#[Fillable(['deal_id', 'contact_id', 'technician_id', 'owner_id', 'team_id', 'status', 'starts_at', 'ends_at', 'local_date', 'address_line1', 'address_line2', 'locality', 'postcode', 'notes', 'completion_note', 'signature_path', 'signed_by_name', 'signature_statement', 'signed_at', 'completed_at', 'cancelled_at', 'completed_by', 'cancelled_by', 'cancel_reason', 'reschedule_count', 'created_by'])]
+#[Fillable(['deal_id', 'contact_id', 'technician_id', 'vehicle_id', 'owner_id', 'team_id', 'status', 'starts_at', 'ends_at', 'local_date', 'address_line1', 'address_line2', 'locality', 'postcode', 'notes', 'completion_note', 'signature_path', 'signed_by_name', 'signature_statement', 'signed_at', 'completed_at', 'cancelled_at', 'completed_by', 'cancelled_by', 'cancel_reason', 'reschedule_count', 'created_by'])]
 #[UseFactory(BookingFactory::class)]
 class Booking extends Model implements HasVisibility
 {
@@ -176,6 +178,14 @@ class Booking extends Model implements HasVisibility
     }
 
     /**
+     * @return BelongsTo<Vehicle, $this>
+     */
+    public function vehicle(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class);
+    }
+
+    /**
      * @return HasMany<BookingPhoto, $this>
      */
     public function photos(): HasMany
@@ -249,6 +259,7 @@ class Booking extends Model implements HasVisibility
             'deal_id' => 'integer',
             'contact_id' => 'integer',
             'technician_id' => 'integer',
+            'vehicle_id' => 'integer',
             'owner_id' => 'integer',
             'team_id' => 'integer',
             'status' => BookingStatus::class,

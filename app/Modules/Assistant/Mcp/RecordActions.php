@@ -266,6 +266,8 @@ final class RecordActions
                 'technicians' => 'optional; list of technician ids, as in the calendar',
                 'cancelled' => 'optional; true to show cancelled jobs too',
             ], $view),
+            self::read('scheduling.dispatch', $area, 'Read one day by technician: jobs in order, vehicles, a link to the route in Google Maps, and when they are away.', ['date' => 'optional; YYYY-MM-DD, today by default'], $update),
+            self::change('scheduling.bookings.dispatch', $area, 'Give a job to another technician or vehicle at the time it has. The technicians are told, the customer is not.', ['technician_id' => 'required; the id of the technician on the dispatch board', 'vehicle_id' => 'optional; a value from board.vehicles. Without it the usual vehicle of the technician'], $update),
             self::read('scheduling.my-jobs', $area, 'Read your own jobs as a technician, for today and the week after, with those done today and those that are late.', permissions: $view),
             self::read('scheduling.bookings.create', $area, 'Read the free windows and technicians for booking a job from a deal, and the address it starts with.', $from, ['scheduling.booking.create']),
             self::sensitive('scheduling.bookings.store', $area, 'Book a job for a deal. The customer may get a confirmation and reminders.', $slot, ['scheduling.booking.create']),

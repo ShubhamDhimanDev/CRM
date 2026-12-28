@@ -3,7 +3,9 @@
 namespace App\Modules\Scheduling\Queries;
 
 use App\Models\User;
+use App\Modules\Scheduling\Enums\BookingStatus;
 use App\Modules\Scheduling\Models\Booking;
+use App\Modules\Scheduling\Models\Technician;
 
 /**
  * One booked job as its page and the technician's list show it (DES-0010 B5):
@@ -22,11 +24,12 @@ class BookingView
      */
     public function page(Booking $booking, User $user): array
     {
-        $booking->loadMissing(['deal', 'contact', 'technician:id,name', 'owner:id,name', 'creator:id,name', 'completer:id,name', 'canceller:id,name']);
+        $booking->loadMissing(['deal', 'contact', 'technician:id,name', 'vehicle', 'owner:id,name', 'creator:id,name', 'completer:id,name', 'canceller:id,name']);
 
         return [
             ...$this->row($booking, $user),
             'technician' => ['id' => $booking->technician->id, 'name' => $booking->technician->name],
+            'vehicle' => ($booking->vehicle ?? ($booking->status === BookingStatus::Scheduled ? Technician::query()->with('vehicle')->firstWhere('user_id', $booking->technician_id)?->vehicle : null))?->name,
             'owner' => $booking->owner?->name,
             'deal' => [
                 'id' => $booking->deal->id,

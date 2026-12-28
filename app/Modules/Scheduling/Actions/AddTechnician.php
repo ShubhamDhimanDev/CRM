@@ -18,9 +18,9 @@ class AddTechnician
      *
      * @throws ValidationException keyed `user_id`
      */
-    public function handle(int $userId, ?string $colour): Technician
+    public function handle(int $userId, ?string $colour, ?int $vehicleId = null): Technician
     {
-        return DB::transaction(function () use ($userId, $colour): Technician {
+        return DB::transaction(function () use ($userId, $colour, $vehicleId): Technician {
             $user = User::query()->whereNull('deactivated_at')->find($userId);
 
             if ($user === null) {
@@ -29,7 +29,7 @@ class AddTechnician
 
             $technician = Technician::query()->createOrFirst(
                 ['user_id' => $user->id],
-                ['colour' => $colour, 'position' => (int) Technician::query()->max('position') + 1, 'is_active' => true],
+                ['colour' => $colour, 'position' => (int) Technician::query()->max('position') + 1, 'is_active' => true, 'vehicle_id' => $vehicleId],
             );
 
             if (! $technician->wasRecentlyCreated) {

@@ -7,11 +7,18 @@ import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { CompleteJobDialog } from '@/components/scheduling/complete-job-dialog';
 import { JobContactButtons } from '@/components/scheduling/job-contact-buttons';
+import { RouteLink } from '@/components/scheduling/route-link';
 import { Button } from '@/components/ui/button';
 import type { JobRow, MyJobsPageProps } from '@/types';
 
 /** The jobs of the signed-in technician (DES-0010, TASK-0132). */
-export default function MyJobs({ today, jobs, done, late }: MyJobsPageProps) {
+export default function MyJobs({
+    today,
+    jobs,
+    route,
+    done,
+    late,
+}: MyJobsPageProps) {
     const [completing, setCompleting] = useState<JobRow | null>(null);
     const heading = useRef<HTMLDivElement>(null);
     const dates = [...new Set(jobs.map(({ date }) => date))];
@@ -22,11 +29,21 @@ export default function MyJobs({ today, jobs, done, late }: MyJobsPageProps) {
         <>
             <Head title="My jobs" />
             <div className="w-full max-w-[110rem] space-y-8 px-4 py-5 md:px-6">
-                <div ref={heading} tabIndex={-1} className="outline-none">
+                <div
+                    ref={heading}
+                    tabIndex={-1}
+                    className="space-y-3 outline-none"
+                >
                     <Heading
                         title="My jobs"
                         description="Today and the next 7 days."
                     />
+                    {route && (
+                        <RouteLink
+                            route={route}
+                            label="Open the route through the jobs of today in Google Maps"
+                        />
+                    )}
                 </div>
 
                 {late.length > 0 && (

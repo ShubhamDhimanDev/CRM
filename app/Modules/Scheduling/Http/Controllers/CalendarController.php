@@ -10,6 +10,7 @@ use App\Modules\Scheduling\Models\Booking;
 use App\Modules\Scheduling\Queries\BookingView;
 use App\Modules\Scheduling\Queries\CalendarRange;
 use App\Modules\Scheduling\Queries\JobsOfTechnician;
+use App\Modules\Scheduling\Queries\RouteOfDay;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -43,7 +44,7 @@ class CalendarController extends Controller
         ]);
     }
 
-    public function myJobs(Request $request, JobsOfTechnician $jobsOfTechnician, BookingView $view, Clock $clock): Response
+    public function myJobs(Request $request, JobsOfTechnician $jobsOfTechnician, BookingView $view, RouteOfDay $routeOfDay, Clock $clock): Response
     {
         $user = $this->viewer($request);
         $today = $clock->localDate($clock->now());
@@ -52,6 +53,7 @@ class CalendarController extends Controller
         return Inertia::render('scheduling/my-jobs', [
             'today' => $today,
             'jobs' => $jobsOfTechnician->between($user, $today, $clock->addDays($today, self::DAYS_AHEAD))->map($row)->values()->all(),
+            'route' => $routeOfDay->of($jobsOfTechnician->on($user, $today)),
             'done' => $jobsOfTechnician->doneOn($user, $today)->map($row)->values()->all(),
             'late' => $jobsOfTechnician->lateBefore($user, $today)->map($row)->values()->all(),
         ]);
