@@ -269,6 +269,8 @@ final class CoreActions
                 'until' => 'optional; YYYY-MM-DD',
                 'cursor' => 'optional; the cursor of the next page, from its link',
             ]),
+            self::read('platform.backups.index', 'System', 'List the backups on the server, with what went wrong in the last run. They cannot be opened or restored from here.'),
+            self::change('platform.backups.store', 'System', 'Make a backup now. It starts within a minute; read the list again to see it. Needs no fields.'),
         ];
     }
 }

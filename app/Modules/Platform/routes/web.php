@@ -14,6 +14,7 @@
 use App\Modules\Platform\Http\Controllers\AcceptInvitationController;
 use App\Modules\Platform\Http\Controllers\Admin\AdminHomeController;
 use App\Modules\Platform\Http\Controllers\Admin\AuditLogController;
+use App\Modules\Platform\Http\Controllers\Admin\BackupController;
 use App\Modules\Platform\Http\Controllers\Admin\CustomFieldController;
 use App\Modules\Platform\Http\Controllers\Admin\InvitationController;
 use App\Modules\Platform\Http\Controllers\Admin\ModuleController;
@@ -84,6 +85,14 @@ Route::middleware(['auth', 'verified', ShareAdminNavigation::class])->prefix('ad
     */
     Route::get('platform/roles', [RoleController::class, 'index'])->middleware('can:platform.role.view')->name('platform.roles.index');
     Route::get('platform/audit-log', [AuditLogController::class, 'index'])->middleware('can:platform.audit.view')->name('platform.audit_logs.index');
+
+    /*
+    | Backups (TASK-0200): seen and asked for here, never downloaded.
+    */
+    Route::middleware('can:platform.backup.manage')->group(function (): void {
+        Route::get('platform/backups', [BackupController::class, 'index'])->name('platform.backups.index');
+        Route::post('platform/backups', [BackupController::class, 'store'])->middleware('throttle:5,1,backup')->name('platform.backups.store');
+    });
 
     Route::middleware('can:platform.role.update')->group(function (): void {
         Route::post('platform/roles', [RoleController::class, 'store'])->name('platform.roles.store');

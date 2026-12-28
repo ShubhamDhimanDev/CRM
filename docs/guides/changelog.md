@@ -61,6 +61,12 @@ to come.
 - **Dashboard:** new leads, response time, open pipeline, won revenue and
   conversion.
 
+### Backups
+
+- Every day the database, the uploaded files and the settings of the server are backed
+  up, encrypted when a password is set. Admins see the backups under Admin, Backups,
+  and are told when one fails. See [Backups](backups.md).
+
 ### Security
 
 - A changed or reset password signs out every other browser, and a new email
@@ -75,7 +81,6 @@ to come.
 ### Not in this release
 
 - SMS: prepared, but no provider is built in.
-- Backups: Phase 2; agree a routine with the client before going live.
 
 ## Upgrade notes
 

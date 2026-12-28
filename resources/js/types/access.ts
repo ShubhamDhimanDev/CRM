@@ -199,3 +199,31 @@ export type AuditLogPageProps = {
     timezone: string;
     locale: string;
 };
+
+/** One backup on the server (TASK-0200); null where its details are lost. */
+export type BackupRow = {
+    name: string;
+    createdAt: string;
+    size: number;
+    reason: string | null;
+    version: string | null;
+    isEncrypted: boolean | null;
+    isCopiedOffServer: boolean;
+};
+
+export type BackupStatus = {
+    isSupported: boolean;
+    isRequested: boolean;
+    isLate: boolean;
+    lastFailure: { at: string; message: string } | null;
+    dailyTime: string | null;
+    hasPassword: boolean;
+    leavesServer: boolean;
+};
+
+export type BackupsPageProps = {
+    backups: BackupRow[];
+    status: BackupStatus;
+    timezone: string;
+    locale: string;
+};
