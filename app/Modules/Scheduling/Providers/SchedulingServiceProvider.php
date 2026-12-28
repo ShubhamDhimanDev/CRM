@@ -60,6 +60,7 @@ use App\Modules\Scheduling\Models\Booking;
 use App\Modules\Scheduling\Models\BookingPhoto;
 use App\Modules\Scheduling\Models\Technician;
 use App\Modules\Scheduling\Models\TechnicianBlock;
+use App\Modules\Scheduling\Models\Vehicle;
 use App\Modules\Scheduling\Policies\BookingPolicy;
 use App\Modules\Scheduling\Queries\BookingsOfDeal;
 use App\Modules\Scheduling\SchedulingModule;
@@ -91,6 +92,7 @@ class SchedulingServiceProvider extends ServiceProvider
             BookingPhoto::ALIAS => BookingPhoto::class,
             Technician::ALIAS => Technician::class,
             TechnicianBlock::ALIAS => TechnicianBlock::class,
+            Vehicle::ALIAS => Vehicle::class,
         ]);
 
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
@@ -217,6 +219,15 @@ class SchedulingServiceProvider extends ServiceProvider
                     order: 18,
                 ),
                 new NavigationItem(
+                    key: 'scheduling.dispatch',
+                    label: 'Dispatch',
+                    route: 'scheduling.dispatch',
+                    icon: 'route',
+                    module: SchedulingModule::key(),
+                    permission: Booking::UPDATE_PERMISSION,
+                    order: 18,
+                ),
+                new NavigationItem(
                     key: 'scheduling.my-jobs',
                     label: 'My jobs',
                     route: 'scheduling.my-jobs',
@@ -230,6 +241,17 @@ class SchedulingServiceProvider extends ServiceProvider
                     label: 'Technicians',
                     route: 'scheduling.technicians.index',
                     icon: 'users',
+                    module: SchedulingModule::key(),
+                    permission: Technician::UPDATE_PERMISSION,
+                    area: NavigationArea::Admin,
+                    group: AdminGroup::Sales->value,
+                    order: 60,
+                ),
+                new NavigationItem(
+                    key: 'scheduling.vehicles',
+                    label: 'Vehicles',
+                    route: 'scheduling.vehicles.index',
+                    icon: 'truck',
                     module: SchedulingModule::key(),
                     permission: Technician::UPDATE_PERMISSION,
                     area: NavigationArea::Admin,
@@ -346,7 +368,7 @@ class SchedulingServiceProvider extends ServiceProvider
             new PermissionDefinition(
                 name: Technician::UPDATE_PERMISSION,
                 label: 'Manage technicians',
-                description: 'Choose who can be booked and enter when they are away.',
+                description: 'Choose who can be booked, enter when they are away, and manage the vehicles.',
                 group: 'Scheduling',
                 defaultRoles: [DefaultRole::Admin->value, DefaultRole::Manager->value],
             ),

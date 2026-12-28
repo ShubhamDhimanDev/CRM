@@ -9,10 +9,11 @@ import { TechnicianBlockDialog } from '@/components/scheduling/admin/technician-
 import { TechnicianDialog } from '@/components/scheduling/admin/technician-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import type { TechnicianBlock, TechnicianSummary } from '@/types';
+import type { ListOption, TechnicianBlock, TechnicianSummary } from '@/types';
 
 type Props = {
     technician: TechnicianSummary;
+    vehicles: ListOption[];
     position: number;
     count: number;
     onMove: (position: number) => void;
@@ -24,7 +25,13 @@ type OpenDialog =
     | { kind: 'delete-block'; block: TechnicianBlock };
 
 /** One technician with the times they are away. */
-export function TechnicianRow({ technician, position, count, onMove }: Props) {
+export function TechnicianRow({
+    technician,
+    vehicles,
+    position,
+    count,
+    onMove,
+}: Props) {
     const [dialog, setDialog] = useState<OpenDialog | null>(null);
     const row = useRef<HTMLLIElement>(null);
     const deleteForm = useForm({});
@@ -51,6 +58,7 @@ export function TechnicianRow({ technician, position, count, onMove }: Props) {
                     <p className="font-medium break-words">{technician.name}</p>
                     <p className="text-sm break-words text-muted-foreground">
                         {technician.email}
+                        {technician.vehicle && `, ${technician.vehicle.name}`}
                     </p>
                 </div>
                 {!technician.isUserActive ? (
@@ -136,6 +144,7 @@ export function TechnicianRow({ technician, position, count, onMove }: Props) {
                 <TechnicianDialog
                     technician={technician}
                     users={[]}
+                    vehicles={vehicles}
                     onClose={close}
                     onReturnFocus={focusRow}
                 />

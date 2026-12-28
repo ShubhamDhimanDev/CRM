@@ -216,6 +216,9 @@ export default function BookingShow({
                         <Detail label="Technician">
                             {booking.technician.name}
                         </Detail>
+                        {booking.vehicle && (
+                            <Detail label="Vehicle">{booking.vehicle}</Detail>
+                        )}
                         <Detail label="Deal">
                             {deal.canView ? (
                                 <Link

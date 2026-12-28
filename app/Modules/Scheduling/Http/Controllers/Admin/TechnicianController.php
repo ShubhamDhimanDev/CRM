@@ -33,19 +33,20 @@ class TechnicianController extends Controller
         return Inertia::render('scheduling/admin/technicians', [
             'technicians' => $technicians->handle(),
             'users' => $technicians->candidates(),
+            'vehicles' => $technicians->vehicles(),
         ]);
     }
 
     public function store(TechnicianRequest $request, AddTechnician $addTechnician): RedirectResponse
     {
-        $technician = $addTechnician->handle($request->integer('user_id'), $request->colour());
+        $technician = $addTechnician->handle($request->integer('user_id'), $request->colour(), $request->vehicleId());
 
         return $this->saved(__(':name can be booked now.', ['name' => $technician->user->name]));
     }
 
     public function update(TechnicianRequest $request, Technician $technician, UpdateTechnician $updateTechnician): RedirectResponse
     {
-        $technician = $updateTechnician->handle($technician, $request->colour(), $request->boolean('is_active'));
+        $technician = $updateTechnician->handle($technician, $request->colour(), $request->boolean('is_active'), $request->vehicleId($technician->vehicle_id));
 
         return $this->saved(__(':name saved.', ['name' => $technician->user->name]));
     }

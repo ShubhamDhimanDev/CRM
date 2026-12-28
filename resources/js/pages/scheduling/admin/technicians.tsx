@@ -20,6 +20,7 @@ import type { TechniciansPageProps } from '@/types';
 export default function TechniciansAdmin({
     technicians,
     users,
+    vehicles,
 }: TechniciansPageProps) {
     useAdminBreadcrumbs('Technicians', index());
 
@@ -68,6 +69,7 @@ export default function TechniciansAdmin({
                         <TechnicianRow
                             key={technician.id}
                             technician={technician}
+                            vehicles={vehicles}
                             position={position}
                             count={technicians.length}
                             onMove={(target) => move(position, target)}
@@ -88,6 +90,7 @@ export default function TechniciansAdmin({
                 <TechnicianDialog
                     technician={null}
                     users={users}
+                    vehicles={vehicles}
                     onClose={() => setIsAdding(false)}
                     onReturnFocus={() => addButton.current?.focus()}
                 />

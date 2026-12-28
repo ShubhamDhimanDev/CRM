@@ -15,22 +15,25 @@ type Props = {
     /** Null to add one. */
     technician: TechnicianSummary | null;
     users: ListOption[];
+    vehicles: ListOption[];
     onClose: () => void;
     onReturnFocus: () => void;
 };
 
 const DEFAULT_COLOUR = '#2563eb';
 
-/** Adds a technician, or changes one's colour and whether they get jobs. */
+/** Adds a technician, or changes one's colour, vehicle and whether they get jobs. */
 export function TechnicianDialog({
     technician,
     users,
+    vehicles,
     onClose,
     onReturnFocus,
 }: Props) {
     const form = useForm({
         user_id: null as string | null,
         colour: technician?.colour ?? DEFAULT_COLOUR,
+        vehicle_id: technician?.vehicle ? String(technician.vehicle.id) : null,
         is_active: technician?.isActive ?? true,
     });
 
@@ -38,10 +41,18 @@ export function TechnicianDialog({
         const options = { preserveScroll: true, onSuccess: onClose };
 
         if (technician) {
-            form.transform(({ colour, is_active }) => ({ colour, is_active }));
+            form.transform(({ colour, vehicle_id, is_active }) => ({
+                colour,
+                vehicle_id,
+                is_active,
+            }));
             form.submit(update(technician.id), options);
         } else {
-            form.transform(({ user_id, colour }) => ({ user_id, colour }));
+            form.transform(({ user_id, colour, vehicle_id }) => ({
+                user_id,
+                colour,
+                vehicle_id,
+            }));
             form.submit(store(), options);
         }
     }
@@ -86,6 +97,17 @@ export function TechnicianDialog({
                     className="h-9 w-12 cursor-pointer rounded-md border border-input bg-transparent p-1"
                 />
             </FormField>
+            {(vehicles.length > 0 || form.data.vehicle_id) && (
+                <SelectField
+                    id="vehicle_id"
+                    label="Usual vehicle"
+                    options={vehicles}
+                    value={form.data.vehicle_id}
+                    onChange={(id) => form.setData('vehicle_id', id)}
+                    emptyLabel="No vehicle"
+                    error={form.errors.vehicle_id}
+                />
+            )}
             {technician && (
                 <div className="flex items-center gap-3">
                     <Switch

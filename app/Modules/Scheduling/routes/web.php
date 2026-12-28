@@ -1,8 +1,10 @@
 <?php
 
 use App\Modules\Scheduling\Http\Controllers\Admin\TechnicianController;
+use App\Modules\Scheduling\Http\Controllers\Admin\VehicleController;
 use App\Modules\Scheduling\Http\Controllers\BookingController;
 use App\Modules\Scheduling\Http\Controllers\CalendarController;
+use App\Modules\Scheduling\Http\Controllers\DispatchController;
 use App\Modules\Scheduling\Http\Controllers\JobSheetController;
 use App\Modules\Scheduling\Models\Technician;
 use App\Modules\Scheduling\SchedulingModule;
@@ -27,6 +29,7 @@ Route::middleware(['auth', 'verified', 'module:'.SchedulingModule::key()])->name
 
     Route::prefix('scheduling')->group(function (): void {
         Route::get('calendar', [CalendarController::class, 'index'])->name('calendar');
+        Route::get('dispatch', [DispatchController::class, 'index'])->name('dispatch');
         Route::get('my-jobs', [CalendarController::class, 'myJobs'])->name('my-jobs');
 
         Route::prefix('bookings/{booking}')->whereNumber(['booking', 'photo'])->name('bookings.')->group(function (): void {
@@ -34,6 +37,7 @@ Route::middleware(['auth', 'verified', 'module:'.SchedulingModule::key()])->name
             Route::put('/', [BookingController::class, 'update'])->name('update');
             Route::get('time', [BookingController::class, 'editTime'])->name('time.edit');
             Route::put('time', [BookingController::class, 'updateTime'])->name('time.update');
+            Route::put('dispatch', [DispatchController::class, 'update'])->name('dispatch');
             Route::post('cancel', [BookingController::class, 'cancel'])->name('cancel');
             Route::post('complete', [BookingController::class, 'complete'])->name('complete');
             Route::put('checklist', [JobSheetController::class, 'tick'])->name('checklist.update');
@@ -44,6 +48,14 @@ Route::middleware(['auth', 'verified', 'module:'.SchedulingModule::key()])->name
             Route::post('signature', [JobSheetController::class, 'sign'])->name('signature.store');
         });
     });
+
+    Route::middleware(['can:'.Technician::UPDATE_PERMISSION, 'admin.navigation'])
+        ->prefix('admin/vehicles')->whereNumber('vehicle')->name('vehicles.')
+        ->group(function (): void {
+            Route::get('/', [VehicleController::class, 'index'])->name('index');
+            Route::post('/', [VehicleController::class, 'store'])->name('store');
+            Route::put('{vehicle}', [VehicleController::class, 'update'])->name('update');
+        });
 
     Route::middleware(['can:'.Technician::UPDATE_PERMISSION, 'admin.navigation'])
         ->prefix('admin/technicians')->whereNumber(['technician', 'block'])->name('technicians.')
