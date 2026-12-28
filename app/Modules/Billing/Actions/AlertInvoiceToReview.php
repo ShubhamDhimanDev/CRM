@@ -5,6 +5,7 @@ namespace App\Modules\Billing\Actions;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Notifications\Actions\NotifyUsers;
 use App\Modules\Notifications\Data\NotificationData;
+use App\Modules\Pipelines\Enums\DealStatus;
 use App\Modules\Platform\Contracts\MoneyFormatter;
 use App\Modules\Platform\Enums\VisibilityScope;
 use App\Modules\Platform\Queries\PermissionHolders;
@@ -33,7 +34,11 @@ class AlertInvoiceToReview
      */
     public function handle(Invoice $draft, bool $issuingFailed = false): void
     {
-        $body = [__(':deal was won. The draft is over :total.', ['deal' => $draft->deal->title, 'total' => $this->moneyFormatter->format($draft->total)])];
+        $values = ['deal' => $draft->deal->title, 'total' => $this->moneyFormatter->format($draft->total)];
+        // With the trigger `job_completed` the deal can still be open.
+        $body = [$draft->deal->status === DealStatus::Won
+            ? __(':deal was won. The draft is over :total.', $values)
+            : __('A job for :deal is done. The draft is over :total.', $values)];
 
         if ($draft->needs_review) {
             $body[] = $draft->quote_id === null

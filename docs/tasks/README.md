@@ -96,6 +96,7 @@ milestone starts.
 | [TASK-0112](TASK-0112-automation-rules-page.md)              | Build the automation rules page                                          | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-25 |
 | [TASK-0113](TASK-0113-commerce-settings-pages.md)            | Build the numbering, document, quote and invoice settings pages          | frontend-developer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-25 |
 | [TASK-0114](TASK-0114-staff-deal-task-alerts.md)             | Alert staff about won deals, handed-over deals and assigned tasks        | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0115](TASK-0115-m2-tests.md)                           | Write the M2 tests: totals, numbering, webhooks, links and visibility    | tester             | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 | [TASK-0118](TASK-0118-scheduling-schema.md)                  | Create the Scheduling module and its tables                              | database-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0119](TASK-0119-sms-channel-contract.md)               | Add the SMS channel contract with email fallback                         | backend-developer  | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 | [TASK-0121](TASK-0121-mailbox-google-connection-sending.md)  | Connect a Google mailbox and send as the user                            | backend-developer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
@@ -135,29 +136,29 @@ milestone starts.
 
 ## To do
 
-| ID  | Title | Owner | Priority | Plan | Updated |
-| --- | ----- | ----- | -------- | ---- | ------- |
+| ID                                            | Title                                      | Owner  | Priority | Plan                                                | Updated    |
+| --------------------------------------------- | ------------------------------------------ | ------ | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0160](TASK-0160-remaining-m2-checks.md) | Cover the remaining postponed checks of M2 | tester | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 
 ## Backlog
 
-| ID                                              | Title                                                                 | Owner            | Priority | Plan                                                | Updated    |
-| ----------------------------------------------- | --------------------------------------------------------------------- | ---------------- | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0043](TASK-0043-foundation-test-audit.md) | Audit and complete the M0 foundation tests                            | tester           | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-25 |
-| [TASK-0044](TASK-0044-security-review-m0.md)    | Security review of the M0 foundations                                 | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
-| [TASK-0045](TASK-0045-qa-review-m0.md)          | QA review and go/no-go for milestone M0                               | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
-| [TASK-0082](TASK-0082-m1-tests.md)              | Write the M1 tests: visibility, dedupe and assignment edge cases      | tester           | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
-| [TASK-0083](TASK-0083-security-review-m1.md)    | Security review of M1                                                 | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
-| [TASK-0084](TASK-0084-qa-review-m1.md)          | QA review and go/no-go for milestone M1                               | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
-| [TASK-0115](TASK-0115-m2-tests.md)              | Write the M2 tests: totals, numbering, webhooks, links and visibility | tester           | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-23 |
-| [TASK-0116](TASK-0116-security-review-m2.md)    | Security review of M2                                                 | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-23 |
-| [TASK-0117](TASK-0117-qa-review-m2.md)          | QA review and go/no-go for milestone M2                               | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-23 |
-| [TASK-0134](TASK-0134-m3-tests.md)              | Write the M3 tests                                                    | tester           | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0135](TASK-0135-security-review-m3.md)    | Security review of M3                                                 | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0136](TASK-0136-qa-review-m3.md)          | QA review and go/no-go for milestone M3                               | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0143](TASK-0143-mysql-full-test-run.md)   | Run the whole test suite on MySQL 8                                   | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0146](TASK-0146-final-security-review.md) | Final security review of Phase 1                                      | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0147](TASK-0147-acceptance-on-staging.md) | Accept Phase 1 on staging                                             | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0148](TASK-0148-first-client-install.md)  | Install the first client                                              | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| ID                                              | Title                                                            | Owner            | Priority | Plan                                                | Updated    |
+| ----------------------------------------------- | ---------------------------------------------------------------- | ---------------- | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0043](TASK-0043-foundation-test-audit.md) | Audit and complete the M0 foundation tests                       | tester           | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-25 |
+| [TASK-0044](TASK-0044-security-review-m0.md)    | Security review of the M0 foundations                            | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
+| [TASK-0045](TASK-0045-qa-review-m0.md)          | QA review and go/no-go for milestone M0                          | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
+| [TASK-0082](TASK-0082-m1-tests.md)              | Write the M1 tests: visibility, dedupe and assignment edge cases | tester           | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0083](TASK-0083-security-review-m1.md)    | Security review of M1                                            | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0084](TASK-0084-qa-review-m1.md)          | QA review and go/no-go for milestone M1                          | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
+| [TASK-0116](TASK-0116-security-review-m2.md)    | Security review of M2                                            | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-23 |
+| [TASK-0117](TASK-0117-qa-review-m2.md)          | QA review and go/no-go for milestone M2                          | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-23 |
+| [TASK-0134](TASK-0134-m3-tests.md)              | Write the M3 tests                                               | tester           | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0135](TASK-0135-security-review-m3.md)    | Security review of M3                                            | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0136](TASK-0136-qa-review-m3.md)          | QA review and go/no-go for milestone M3                          | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0143](TASK-0143-mysql-full-test-run.md)   | Run the whole test suite on MySQL 8                              | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0146](TASK-0146-final-security-review.md) | Final security review of Phase 1                                 | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0147](TASK-0147-acceptance-on-staging.md) | Accept Phase 1 on staging                                        | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0148](TASK-0148-first-client-install.md)  | Install the first client                                         | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 
 ## Done
 
