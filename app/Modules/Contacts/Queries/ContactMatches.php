@@ -14,6 +14,10 @@ class ContactMatches
 {
     public function __construct(private readonly PhoneNormalizer $phones) {}
 
+    /**
+     * Compared again here, because to MySQL and MariaDB `josé@` and `jose@`
+     * are the same text.
+     */
     public function byEmail(?string $email): ?Contact
     {
         $email = mb_strtolower(trim((string) $email));
@@ -22,7 +26,8 @@ class ContactMatches
             ->where('email_normalized', $email)
             ->whereNull('merged_into_id')
             ->orderBy('id')
-            ->first();
+            ->get()
+            ->first(fn (Contact $contact): bool => $contact->email_normalized === $email);
     }
 
     public function byPhone(?string $phone, ?string $countryCode = null): ?Contact

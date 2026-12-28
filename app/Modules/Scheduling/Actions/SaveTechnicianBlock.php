@@ -3,6 +3,7 @@
 namespace App\Modules\Scheduling\Actions;
 
 use App\Models\User;
+use App\Modules\Automation\Contracts\Clock;
 use App\Modules\Scheduling\Models\Technician;
 use App\Modules\Scheduling\Models\TechnicianBlock;
 use Carbon\CarbonImmutable;
@@ -19,6 +20,8 @@ class SaveTechnicianBlock
 {
     public const int REASON_MAX = 255;
 
+    public function __construct(private readonly Clock $clock) {}
+
     /**
      * @param  TechnicianBlock|null  $block  Null for a new one
      *
@@ -30,7 +33,7 @@ class SaveTechnicianBlock
             throw ValidationException::withMessages(['ends' => __('The end must be after the start.')]);
         }
 
-        if ($endsAt->greaterThan($startsAt->addDays(TechnicianBlock::DAYS_MAX))) {
+        if ($endsAt->greaterThan($this->clock->toLocal($startsAt)->addDays(TechnicianBlock::DAYS_MAX))) {
             throw ValidationException::withMessages(['ends' => __('One entry can cover at most :days days. Add another one for the rest.', ['days' => TechnicianBlock::DAYS_MAX])]);
         }
 
