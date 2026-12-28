@@ -6,7 +6,7 @@ status: current
 owner: backend-developer
 created: 2026-12-28
 updated: 2026-12-28
-related: [DES-0014, TASK-0154]
+related: [DES-0014, TASK-0154, TASK-0156]
 tags: [mcp, claude, admin]
 ---
 
@@ -14,7 +14,7 @@ tags: [mcp, claude, admin]
 
 ## When to use this
 
-- To let Claude read and change the admin settings of an install.
+- To let Claude read and change the records and admin settings of an install.
 - An install is updated to the first version with the module "Claude".
 
 ## Steps
@@ -50,7 +50,7 @@ tags: [mcp, claude, admin]
    (DCR), then Add.
 4. Choose Connect, sign in to the CRM, enter the password again and choose Allow.
 5. In a chat, open the "+" menu, then Connectors, and switch it on. Ask, for
-   example: "Which modules are on in my CRM?"
+   example: "Which modules are on in my CRM?" or "Which invoices are overdue?"
 
 Anthropic describes its side in
 [Get started with custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
@@ -64,6 +64,8 @@ Anthropic describes its side in
 
 ## Gotchas
 
+- Claude keeps the list of tools it got when connecting. When an update changes the tools,
+  refresh the connector in Claude's settings, or disconnect and connect it again.
 - Claude calls the CRM from the internet, on port 443. A firewall or a password in
   front of the whole site keeps it out.
 - The first call makes `storage/oauth-private.key` and `storage/oauth-public.key`.

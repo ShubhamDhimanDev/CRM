@@ -15,7 +15,7 @@ import type { AssistantConnection } from '@/types';
 
 type Props = { serverUrl: string; connections: AssistantConnection[] };
 
-/** How to connect Claude to the admin panel, and the user's own connections. */
+/** How to connect Claude to the CRM, and the user's own connections. */
 export default function Connections({ serverUrl, connections }: Props) {
     const [leaving, setLeaving] = useState<AssistantConnection | null>(null);
     const list = useRef<HTMLElement>(null);
@@ -31,7 +31,7 @@ export default function Connections({ serverUrl, connections }: Props) {
                 <Heading
                     variant="small"
                     title="Claude"
-                    description="Ask Claude to read and change these settings for you. It can do what you may do yourself, and the audit log shows its changes under your name."
+                    description="Ask Claude to read and change records and settings for you. It can do what you may do yourself, and the audit log shows its changes under your name."
                 />
 
                 <section className="space-y-4 text-sm">

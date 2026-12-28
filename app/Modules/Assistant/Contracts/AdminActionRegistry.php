@@ -6,10 +6,10 @@ use App\Modules\Assistant\Data\AdminAction;
 use InvalidArgumentException;
 
 /**
- * The admin actions Claude may use (DES-0014).
+ * The actions Claude may use (DES-0014).
  *
  * Bound as a singleton. The actions of the core are listed in
- * `Mcp\CoreActions`; extensions add their own from their service provider's
+ * `Mcp\CoreActions` and `Mcp\RecordActions`; extensions add their own from their service provider's
  * `boot()`, through `callAfterResolving`. A route that is not registered
  * cannot be used.
  */

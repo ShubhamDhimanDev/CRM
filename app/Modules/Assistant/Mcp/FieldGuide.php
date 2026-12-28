@@ -21,7 +21,7 @@ use ReflectionProperty;
 use Stringable;
 
 /**
- * Says which fields an admin action takes, read from the validation rules of
+ * Says which fields an action takes, read from the validation rules of
  * its Form Request, so that it never differs from what the panel accepts.
  */
 class FieldGuide
@@ -44,7 +44,13 @@ class FieldGuide
         return $this->panel->send($user, $action, $parameters, [...$this->sectionFields($action, $parameters), ...$fields], [], function (Request $request, Route $route) use ($action): JsonResponse {
             $class = $this->formRequestOf($route);
 
-            return new JsonResponse($class === null ? $action->fields : array_map($this->describe(...), $this->rulesOf($class, $request)));
+            $fields = $class === null ? [] : array_map($this->describe(...), $this->rulesOf($class, $request));
+
+            foreach ($action->fields as $name => $note) {
+                $fields[$name] = implode('; ', array_filter([$fields[$name] ?? null, $note]));
+            }
+
+            return new JsonResponse($fields);
         });
     }
 

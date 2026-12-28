@@ -7,14 +7,15 @@ use App\Modules\Assistant\Contracts\AdminActionRegistry;
 use App\Modules\Assistant\Data\AdminAction;
 use App\Modules\Assistant\Enums\ActionKind;
 use App\Modules\Platform\Contracts\ModuleRegistry;
+use App\Modules\Platform\Contracts\RecordVisibility;
 use App\Modules\Platform\Contracts\SettingsSectionRegistry;
 use App\Modules\Platform\Data\SettingsSection;
 use Illuminate\Routing\Router;
 
 /**
- * The admin actions worth offering to a user: those whose module is on and
- * whose route permission they hold. It only shortens the list; the panel
- * decides again when an action runs.
+ * The actions worth offering to a user: those whose module is on and
+ * whose permission they hold. It only shortens the list; the route decides
+ * again when an action runs, also about the record.
  */
 class AvailableActions
 {
@@ -23,6 +24,7 @@ class AvailableActions
         private readonly SettingsSectionRegistry $sections,
         private readonly ModuleRegistry $modules,
         private readonly Router $router,
+        private readonly RecordVisibility $visibility,
     ) {}
 
     /**
@@ -108,6 +110,7 @@ class AvailableActions
             }
         }
 
-        return true;
+        return $action->permissions === []
+            || array_any($action->permissions, fn (string $permission): bool => $this->visibility->permits($user, $permission));
     }
 }

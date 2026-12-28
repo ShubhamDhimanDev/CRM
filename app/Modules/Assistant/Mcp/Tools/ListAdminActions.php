@@ -10,14 +10,14 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('List everything you can read or change in the admin panel for this person, with the tool that runs each action. Start here.')]
+#[Description('List everything you can read or change in the CRM for this person, records and admin panel, with the tool that runs each action. Start here.')]
 #[IsReadOnly]
 class ListAdminActions extends AdminTool
 {
     public function schema(JsonSchema $schema): array
     {
         return [
-            'area' => $schema->string()->description('Only the actions under this heading, for example "Leads". Leave out for all.'),
+            'area' => $schema->string()->description('Only the actions under this heading, for example "Contacts", "Deals", "Tasks and timeline", "Quotes", "Invoices and payments", "Bookings", "Catalogue" or "Settings". Leave out for all.'),
         ];
     }
 
