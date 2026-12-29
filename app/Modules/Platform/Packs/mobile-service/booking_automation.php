@@ -56,6 +56,14 @@ return [
         'steps' => [$message('tell_customer', 'booking_cancelled')],
     ],
     [
+        'key' => 'scheduling.technician_on_the_way_notice',
+        'name' => 'Tell customers the technician is on the way',
+        'description' => 'Emails the customer the expected arrival when the technician presses "On my way" on the job.',
+        'trigger' => 'scheduling.technician_on_the_way',
+        'conditions' => [$stillBooked, $reachable],
+        'steps' => [$message('tell_customer', 'technician_on_the_way')],
+    ],
+    [
         'key' => 'scheduling.review_request',
         'name' => 'Ask for a review',
         'description' => 'Emails the customer a link to your review page the morning after a job is done. Starts once the link is set under Reviews and tracking.',

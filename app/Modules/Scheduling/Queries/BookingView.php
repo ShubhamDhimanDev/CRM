@@ -3,6 +3,8 @@
 namespace App\Modules\Scheduling\Queries;
 
 use App\Models\User;
+use App\Modules\Communications\Queries\ContactReachability;
+use App\Modules\Communications\Queries\LastMessageAbout;
 use App\Modules\Scheduling\Enums\BookingStatus;
 use App\Modules\Scheduling\Models\Booking;
 use App\Modules\Scheduling\Models\Technician;
@@ -14,9 +16,13 @@ use App\Modules\Scheduling\Models\Technician;
  */
 class BookingView
 {
+    public const string ON_THE_WAY_TEMPLATE = 'technician_on_the_way';
+
     public function __construct(
         private readonly JobSheet $jobSheet,
         private readonly BookingTimes $times,
+        private readonly ContactReachability $reachability,
+        private readonly LastMessageAbout $lastMessageAbout,
     ) {}
 
     /**
@@ -30,6 +36,7 @@ class BookingView
             ...$this->row($booking, $user),
             'technician' => ['id' => $booking->technician->id, 'name' => $booking->technician->name],
             'vehicle' => ($booking->vehicle ?? ($booking->status === BookingStatus::Scheduled ? Technician::query()->with('vehicle')->firstWhere('user_id', $booking->technician_id)?->vehicle : null))?->name,
+            'onTheWayMessage' => $this->onTheWayMessage($booking),
             'owner' => $booking->owner?->name,
             'deal' => [
                 'id' => $booking->deal->id,
@@ -64,7 +71,7 @@ class BookingView
     }
 
     /**
-     * @return array{id: int, title: string, status: string, day: string, date: string, window: string, address: string|null, directionsUrl: string|null, customer: string, phone: string|null, notes: string|null, canComplete: bool}
+     * @return array{id: int, title: string, status: string, day: string, date: string, window: string, address: string|null, directionsUrl: string|null, customer: string, phone: string|null, notes: string|null, canComplete: bool, onTheWay: array{since: string, arrival: string|null}|null, isReachable: bool}
      */
     public function row(Booking $booking, User $user): array
     {
@@ -81,6 +88,24 @@ class BookingView
             'phone' => $booking->contact->phone,
             'notes' => $booking->notes,
             'canComplete' => $this->jobSheet->hasBegun($booking) && $user->can('complete', $booking),
+            'onTheWay' => $this->times->onTheWay($booking),
+            'isReachable' => $this->reachability->isReachable($booking->contact),
         ];
+    }
+
+    /**
+     * What became of the message that the technician is on the way; null when
+     * they are not, or none was made (yet).
+     */
+    private function onTheWayMessage(Booking $booking): ?string
+    {
+        if ($this->times->onTheWay($booking) === null) {
+            return null;
+        }
+
+        $message = $this->lastMessageAbout->find($booking, self::ON_THE_WAY_TEMPLATE);
+
+        // The job can have been moved after an earlier one.
+        return $message === null || $message->created_at?->lessThan($booking->on_the_way_at) ? null : $message->status->value;
     }
 }

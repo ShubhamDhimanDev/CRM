@@ -10,6 +10,7 @@ use App\Modules\Platform\Contracts\CustomFields;
 use App\Modules\Scheduling\Actions\CancelBooking;
 use App\Modules\Scheduling\Actions\CompleteJob;
 use App\Modules\Scheduling\Actions\CreateBooking;
+use App\Modules\Scheduling\Actions\LeaveForJob;
 use App\Modules\Scheduling\Actions\RescheduleBooking;
 use App\Modules\Scheduling\Actions\UpdateBookingDetails;
 use App\Modules\Scheduling\Enums\BookingStatus;
@@ -129,6 +130,17 @@ class BookingController extends Controller
         $cancelBooking->handle($user, $booking, $request->filled('reason') ? $request->string('reason')->trim()->toString() : null);
 
         return $this->done($booking, __('Job cancelled.'));
+    }
+
+    public function leave(Request $request, Booking $booking, LeaveForJob $leaveForJob): RedirectResponse
+    {
+        $user = $this->actor($request);
+        Gate::authorize('complete', $booking);
+        $request->validate(['minutes' => ['nullable', 'integer', 'min:'.LeaveForJob::MINUTES_MIN, 'max:'.LeaveForJob::MINUTES_MAX]]);
+
+        $leaveForJob->handle($user, $booking, $request->filled('minutes') ? $request->integer('minutes') : null);
+
+        return $this->done($booking, __('Marked as on the way.'));
     }
 
     public function complete(Request $request, Booking $booking, CompleteJob $completeJob): RedirectResponse

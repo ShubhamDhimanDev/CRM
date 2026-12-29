@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { MapPin, TriangleAlert, Truck, UserRoundCog } from 'lucide-react';
 import { show } from '@/actions/App/Modules/Scheduling/Http/Controllers/BookingController';
+import { OnTheWayNote } from '@/components/scheduling/on-the-way-note';
 import { RouteLink } from '@/components/scheduling/route-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -75,6 +76,9 @@ export function DispatchColumn({
                                     <Badge variant="outline">Done</Badge>
                                 )}
                             </p>
+                            {job.onTheWay && (
+                                <OnTheWayNote onTheWay={job.onTheWay} />
+                            )}
                             <p>
                                 <Link
                                     href={show(job.id)}

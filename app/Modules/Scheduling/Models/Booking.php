@@ -43,6 +43,8 @@ use Illuminate\Validation\ValidationException;
  * @property string|null $locality
  * @property string|null $postcode
  * @property string|null $notes
+ * @property CarbonImmutable|null $on_the_way_at When the technician left for it
+ * @property CarbonImmutable|null $arrives_at When they expect to be there; null when they did not say
  * @property string|null $completion_note
  * @property string|null $signature_path
  * @property string|null $signed_by_name
@@ -67,7 +69,7 @@ use Illuminate\Validation\ValidationException;
  * @property-read User|null $canceller
  * @property-read User|null $creator
  */
-#[Fillable(['deal_id', 'contact_id', 'technician_id', 'vehicle_id', 'owner_id', 'team_id', 'status', 'starts_at', 'ends_at', 'local_date', 'address_line1', 'address_line2', 'locality', 'postcode', 'notes', 'completion_note', 'signature_path', 'signed_by_name', 'signature_statement', 'signed_at', 'completed_at', 'cancelled_at', 'completed_by', 'cancelled_by', 'cancel_reason', 'reschedule_count', 'created_by'])]
+#[Fillable(['deal_id', 'contact_id', 'technician_id', 'vehicle_id', 'owner_id', 'team_id', 'status', 'starts_at', 'ends_at', 'local_date', 'address_line1', 'address_line2', 'locality', 'postcode', 'notes', 'on_the_way_at', 'arrives_at', 'completion_note', 'signature_path', 'signed_by_name', 'signature_statement', 'signed_at', 'completed_at', 'cancelled_at', 'completed_by', 'cancelled_by', 'cancel_reason', 'reschedule_count', 'created_by'])]
 #[UseFactory(BookingFactory::class)]
 class Booking extends Model implements HasVisibility
 {
@@ -265,6 +267,8 @@ class Booking extends Model implements HasVisibility
             'status' => BookingStatus::class,
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
+            'on_the_way_at' => 'immutable_datetime',
+            'arrives_at' => 'immutable_datetime',
             'signed_at' => 'immutable_datetime',
             'completed_at' => 'immutable_datetime',
             'cancelled_at' => 'immutable_datetime',
