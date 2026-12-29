@@ -245,7 +245,7 @@ class SchedulingServiceProvider extends ServiceProvider
                     module: SchedulingModule::key(),
                     permission: Technician::UPDATE_PERMISSION,
                     area: NavigationArea::Admin,
-                    group: AdminGroup::Sales->value,
+                    group: AdminGroup::Scheduling->value,
                     order: 60,
                 ),
                 new NavigationItem(
@@ -256,7 +256,7 @@ class SchedulingServiceProvider extends ServiceProvider
                     module: SchedulingModule::key(),
                     permission: Technician::UPDATE_PERMISSION,
                     area: NavigationArea::Admin,
-                    group: AdminGroup::Sales->value,
+                    group: AdminGroup::Scheduling->value,
                     order: 60,
                 ),
             );
@@ -264,22 +264,22 @@ class SchedulingServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(SettingsSectionRegistry::class, function (SettingsSectionRegistry $sections): void {
             $sections->add(new SettingsSection(
-                key: BusinessHoursSettings::group(), module: SchedulingModule::key(), label: 'Business hours', group: AdminGroup::Sales, order: 61,
+                key: BusinessHoursSettings::group(), module: SchedulingModule::key(), label: 'Business hours', group: AdminGroup::Scheduling, order: 61,
                 page: 'scheduling/admin/settings/hours', permission: self::SETTINGS_PERMISSION, settingsClass: BusinessHoursSettings::class,
                 description: 'On which days, and from when to when, jobs can be booked.',
             ));
             $sections->add(new SettingsSection(
-                key: BookingWindowsSettings::group(), module: SchedulingModule::key(), label: 'Booking windows', group: AdminGroup::Sales, order: 62,
+                key: BookingWindowsSettings::group(), module: SchedulingModule::key(), label: 'Booking windows', group: AdminGroup::Scheduling, order: 62,
                 page: 'scheduling/admin/settings/windows', permission: self::SETTINGS_PERMISSION, settingsClass: BookingWindowsSettings::class,
                 description: 'How long a booking window is, how many jobs fit in one, and the days you are closed.',
             ));
             $sections->add(new SettingsSection(
-                key: TechnicianDigestSettings::group(), module: SchedulingModule::key(), label: 'Job list', group: AdminGroup::Sales, order: 63,
+                key: TechnicianDigestSettings::group(), module: SchedulingModule::key(), label: 'Job list', group: AdminGroup::Scheduling, order: 63,
                 page: 'scheduling/admin/settings/job-list', permission: self::SETTINGS_PERMISSION, settingsClass: TechnicianDigestSettings::class,
                 description: 'The list of jobs technicians get on the day before.',
             ));
             $sections->add(new SettingsSection(
-                key: JobSheetSettings::group(), module: SchedulingModule::key(), label: 'Job sheet', group: AdminGroup::Sales, order: 64,
+                key: JobSheetSettings::group(), module: SchedulingModule::key(), label: 'Job sheet', group: AdminGroup::Scheduling, order: 64,
                 page: 'scheduling/admin/settings/job-sheet', permission: self::SETTINGS_PERMISSION, settingsClass: JobSheetSettings::class,
                 description: 'The checklist of every job, and what technicians are asked for before a job is done.',
             ));

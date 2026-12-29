@@ -19,6 +19,10 @@ enum AdminGroup: string
 
     case Sales = 'sales';
 
+    case Leads = 'leads';
+
+    case Scheduling = 'scheduling';
+
     case Commerce = 'commerce';
 
     case Communications = 'communications';
@@ -39,6 +43,8 @@ enum AdminGroup: string
             self::Access => 'Users and access',
             self::Modules => 'Modules',
             self::Sales => 'Sales',
+            self::Leads => 'Leads',
+            self::Scheduling => 'Bookings and jobs',
             self::Commerce => 'Commerce',
             self::Communications => 'Communications',
             self::Integrations => 'Integrations',

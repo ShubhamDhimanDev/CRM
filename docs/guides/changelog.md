@@ -98,6 +98,12 @@ to come.
   saved; a discount by hand wins. Under Catalogue, Promotions.
 - New rights: `catalogue.stock.update` (Admin, Manager) and `catalogue.promotion.update` (Admin).
 
+### Admin menu
+
+- The admin menu is shorter: one group is open at a time, and a search field finds a
+  page by its name. The pages for leads and for bookings moved out of Sales into groups
+  of their own. No address changed.
+
 ### Follow-up emails
 
 - **Review requests:** an email the day after a job, once the review link is entered
