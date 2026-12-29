@@ -79,6 +79,22 @@ return [
         ]],
     ],
     [
+        'key' => 'scheduling.service_reminders',
+        'name' => 'Remind customers of the next service',
+        'description' => 'Emails customers before the next service of their vehicle, unless a job is booked. The days are set under Service reminders.',
+        'trigger' => 'scheduling.services_due',
+        'conditions' => [],
+        'steps' => [['key' => 'send_reminders', 'action' => 'scheduling.send_service_reminders']],
+    ],
+    [
+        'key' => 'scheduling.service_calls',
+        'name' => 'Call customers about an overdue service',
+        'description' => 'Gives a colleague a task to call when the service was due and no job is booked. The days are set under Service reminders.',
+        'trigger' => 'scheduling.services_due',
+        'conditions' => [],
+        'steps' => [['key' => 'plan_calls', 'action' => 'scheduling.plan_service_calls']],
+    ],
+    [
         'key' => 'scheduling.technician_next_day_jobs',
         'name' => 'Send technicians their jobs',
         'description' => 'Sends every technician the list of their jobs on the evening before.',

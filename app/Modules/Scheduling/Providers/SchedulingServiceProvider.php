@@ -12,9 +12,11 @@ use App\Modules\Communications\Contracts\MergeFieldProviderRegistry;
 use App\Modules\Communications\Contracts\TemplateRegistry;
 use App\Modules\Communications\Data\TemplateDefinition;
 use App\Modules\Communications\Enums\ChannelType;
+use App\Modules\Contacts\Contracts\CompanyPanelRegistry;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
 use App\Modules\Contacts\Contracts\ContactErasureParticipants;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
+use App\Modules\Contacts\Contracts\ContactPanelRegistry;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
@@ -23,6 +25,7 @@ use App\Modules\Pipelines\Contracts\StagePurposeRegistry;
 use App\Modules\Pipelines\Data\DealPanel;
 use App\Modules\Pipelines\Data\StagePurpose;
 use App\Modules\Pipelines\Models\Deal;
+use App\Modules\Platform\Contracts\CustomFields;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PackSectionRegistry;
@@ -34,12 +37,17 @@ use App\Modules\Platform\Data\PermissionDefinition;
 use App\Modules\Platform\Data\RecordType;
 use App\Modules\Platform\Data\SettingsSection;
 use App\Modules\Platform\Enums\AdminGroup;
+use App\Modules\Platform\Enums\CustomFieldStorage;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\NavigationArea;
 use App\Modules\Platform\Enums\VisibilityScope;
+use App\Modules\Platform\Models\CustomField;
 use App\Modules\Scheduling\Access\BookingsOfErasedContact;
 use App\Modules\Scheduling\Access\BookingsOfMergedContact;
 use App\Modules\Scheduling\Access\ContactsWithBookings;
+use App\Modules\Scheduling\Access\ServiceReminderPanels;
+use App\Modules\Scheduling\Access\ServiceRemindersOfErasedContact;
+use App\Modules\Scheduling\Access\ServiceRemindersOfMergedContact;
 use App\Modules\Scheduling\Actions\BookingTimeline;
 use App\Modules\Scheduling\Actions\CompleteJob;
 use App\Modules\Scheduling\Actions\CreateBooking;
@@ -49,21 +57,30 @@ use App\Modules\Scheduling\Automation\BookingIsScheduled;
 use App\Modules\Scheduling\Automation\BookingRescheduledTrigger;
 use App\Modules\Scheduling\Automation\JobCompletedTrigger;
 use App\Modules\Scheduling\Automation\NextDayJobsTrigger;
+use App\Modules\Scheduling\Automation\PlanServiceCallsStep;
 use App\Modules\Scheduling\Automation\SendNextDayJobsStep;
+use App\Modules\Scheduling\Automation\SendServiceRemindersStep;
+use App\Modules\Scheduling\Automation\ServicesDueTrigger;
 use App\Modules\Scheduling\Automation\TechnicianOnTheWayTrigger;
+use App\Modules\Scheduling\Data\DueServices;
 use App\Modules\Scheduling\Data\Settings\BookingWindowsSettings;
 use App\Modules\Scheduling\Data\Settings\BusinessHoursSettings;
 use App\Modules\Scheduling\Data\Settings\JobSheetSettings;
+use App\Modules\Scheduling\Data\Settings\ServiceRemindersSettings;
 use App\Modules\Scheduling\Data\Settings\TechnicianDigestSettings;
 use App\Modules\Scheduling\Jobs\SendNextDayJobs;
+use App\Modules\Scheduling\Jobs\SendServiceReminder;
 use App\Modules\Scheduling\Listeners\NotifyTechnician;
 use App\Modules\Scheduling\MergeFields\BookingMergeFields;
+use App\Modules\Scheduling\MergeFields\ServiceMergeFields;
 use App\Modules\Scheduling\Models\Booking;
 use App\Modules\Scheduling\Models\BookingPhoto;
+use App\Modules\Scheduling\Models\ServiceReminder;
 use App\Modules\Scheduling\Models\Technician;
 use App\Modules\Scheduling\Models\TechnicianBlock;
 use App\Modules\Scheduling\Models\Vehicle;
 use App\Modules\Scheduling\Policies\BookingPolicy;
+use App\Modules\Scheduling\Policies\ServiceReminderPolicy;
 use App\Modules\Scheduling\Queries\BookingsOfDeal;
 use App\Modules\Scheduling\Queries\BookingView;
 use App\Modules\Scheduling\SchedulingModule;
@@ -89,10 +106,12 @@ class SchedulingServiceProvider extends ServiceProvider
         });
 
         Gate::policy(Booking::class, BookingPolicy::class);
+        Gate::policy(ServiceReminder::class, ServiceReminderPolicy::class);
 
         Relation::enforceMorphMap([
             Booking::ALIAS => Booking::class,
             BookingPhoto::ALIAS => BookingPhoto::class,
+            ServiceReminder::ALIAS => ServiceReminder::class,
             Technician::ALIAS => Technician::class,
             TechnicianBlock::ALIAS => TechnicianBlock::class,
             Vehicle::ALIAS => Vehicle::class,
@@ -107,7 +126,7 @@ class SchedulingServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
-            $sections->registerSettingsGroups(BusinessHoursSettings::class, BookingWindowsSettings::class, TechnicianDigestSettings::class, JobSheetSettings::class);
+            $sections->registerSettingsGroups(BusinessHoursSettings::class, BookingWindowsSettings::class, TechnicianDigestSettings::class, JobSheetSettings::class, ServiceRemindersSettings::class);
         });
 
         $this->registerPages();
@@ -128,6 +147,14 @@ class SchedulingServiceProvider extends ServiceProvider
                 order: 7,
                 permission: Booking::VIEW_PERMISSION,
             ));
+        });
+
+        $this->callAfterResolving(ContactPanelRegistry::class, function (ContactPanelRegistry $panels): void {
+            $panels->register($this->app->make(ServiceReminderPanels::class)->forContacts());
+        });
+
+        $this->callAfterResolving(CompanyPanelRegistry::class, function (CompanyPanelRegistry $panels): void {
+            $panels->register($this->app->make(ServiceReminderPanels::class)->forCompanies());
         });
 
         $this->callAfterResolving(TimelineEntryTypeRegistry::class, function (TimelineEntryTypeRegistry $types): void {
@@ -193,6 +220,13 @@ class SchedulingServiceProvider extends ServiceProvider
                 model: Booking::class,
                 title: fn (Model $booking): string => $booking instanceof Booking ? $booking->deal->title : '',
                 url: fn (Model $booking): string => route('scheduling.bookings.show', $booking, absolute: false),
+            ), new RecordType(
+                alias: ServiceReminder::ALIAS,
+                label: 'Service reminder',
+                pluralLabel: 'Service reminders',
+                model: ServiceReminder::class,
+                title: fn (Model $reminder): string => $reminder instanceof ServiceReminder ? implode(', ', array_filter([$reminder->contact->display_name, $reminder->vehicleName()])) : '',
+                url: fn (Model $reminder): string => $reminder instanceof ServiceReminder ? route('contacts.show', $reminder->contact_id, absolute: false) : '',
             ));
         });
 
@@ -202,10 +236,12 @@ class SchedulingServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(ContactErasureParticipants::class, function (ContactErasureParticipants $participants): void {
             $participants->register(BookingsOfErasedContact::class);
+            $participants->register(ServiceRemindersOfErasedContact::class);
         });
 
         $this->callAfterResolving(ContactMergeParticipants::class, function (ContactMergeParticipants $participants): void {
             $participants->register(BookingsOfMergedContact::class);
+            $participants->register(ServiceRemindersOfMergedContact::class);
         });
     }
 
@@ -239,6 +275,15 @@ class SchedulingServiceProvider extends ServiceProvider
                     module: SchedulingModule::key(),
                     permission: Booking::COMPLETE_PERMISSION,
                     order: 19,
+                ),
+                new NavigationItem(
+                    key: 'scheduling.service-reminders',
+                    label: 'Service reminders',
+                    route: 'scheduling.service-reminders.index',
+                    icon: 'calendar-clock',
+                    module: SchedulingModule::key(),
+                    permission: ServiceReminder::UPDATE_PERMISSION,
+                    order: 22,
                 ),
                 new NavigationItem(
                     key: 'scheduling.technicians',
@@ -286,13 +331,22 @@ class SchedulingServiceProvider extends ServiceProvider
                 page: 'scheduling/admin/settings/job-sheet', permission: self::SETTINGS_PERMISSION, settingsClass: JobSheetSettings::class,
                 description: 'The checklist of every job, and what technicians are asked for before a job is done.',
             ));
+            $sections->add(new SettingsSection(
+                key: ServiceRemindersSettings::group(), module: SchedulingModule::key(), label: 'Service reminders', group: AdminGroup::Scheduling, order: 65,
+                page: 'scheduling/admin/settings/service-reminders', permission: self::SETTINGS_PERMISSION, settingsClass: ServiceRemindersSettings::class,
+                description: 'When customers are reminded of their next service after a job.',
+                props: fn (CustomFields $customFields): array => ['fields' => array_values($customFields->definitions(Deal::ALIAS)
+                    ->filter(fn (CustomField $field): bool => $field->fieldType()->storage() === CustomFieldStorage::String)
+                    ->map(fn (CustomField $field): array => ['value' => $field->key, 'label' => $field->label])
+                    ->all())],
+            ));
         });
     }
 
     private function registerCustomerMessages(): void
     {
         $this->callAfterResolving(MergeFieldProviderRegistry::class, function (MergeFieldProviderRegistry $fields): void {
-            $fields->register(BookingMergeFields::class);
+            $fields->register(BookingMergeFields::class, ServiceMergeFields::class);
         });
 
         $this->callAfterResolving(TemplateRegistry::class, function (TemplateRegistry $templates): void {
@@ -327,6 +381,17 @@ class SchedulingServiceProvider extends ServiceProvider
                 records: fn (Booking $booking): array => ['contact' => $booking->contact, 'deal' => $booking->deal, 'booking' => $booking],
                 isMarketing: true,
             ));
+
+            $templates->register(new TemplateDefinition(
+                key: SendServiceReminder::TEMPLATE,
+                label: 'Service reminder',
+                module: SchedulingModule::key(),
+                channels: [ChannelType::Email],
+                namespaces: ['brand', 'contact', 'service'],
+                subject: ServiceReminder::class,
+                records: fn (ServiceReminder $reminder): array => ['contact' => $reminder->contact, 'service' => new DueServices([$reminder])],
+                isMarketing: true,
+            ));
         });
     }
 
@@ -335,8 +400,8 @@ class SchedulingServiceProvider extends ServiceProvider
         $this->callAfterResolving(AutomationRegistry::class, function (AutomationRegistry $automation): void {
             $automation->addTrigger(new BookingCreatedTrigger, new BookingRescheduledTrigger, new BookingCancelledTrigger, new JobCompletedTrigger, new TechnicianOnTheWayTrigger);
             $automation->addCondition(new BookingIsScheduled);
-            $automation->addRecurringTrigger($this->app->make(NextDayJobsTrigger::class));
-            $automation->addAction($this->app->make(SendNextDayJobsStep::class));
+            $automation->addRecurringTrigger($this->app->make(NextDayJobsTrigger::class), $this->app->make(ServicesDueTrigger::class));
+            $automation->addAction($this->app->make(SendNextDayJobsStep::class), $this->app->make(SendServiceRemindersStep::class), $this->app->make(PlanServiceCallsStep::class));
         });
     }
 

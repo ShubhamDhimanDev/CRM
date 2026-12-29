@@ -11,6 +11,7 @@ import { ContactDealsPanel } from '@/components/pipelines/contact-deals-panel';
 import { DealCompanyPanel } from '@/components/pipelines/deal-company-panel';
 import { DealQuotesPanel } from '@/components/quotes/deal-quotes-panel';
 import { DealBookingsPanel } from '@/components/scheduling/deal-bookings-panel';
+import { ServiceRemindersPanel } from '@/components/scheduling/service-reminders-panel';
 import type { RecordPanel } from '@/types';
 
 /**
@@ -38,6 +39,8 @@ const components: Record<string, PanelComponent> = {
     'pipelines/deal-company': DealCompanyPanel as unknown as PanelComponent,
     'quotes/deal-quotes': DealQuotesPanel as unknown as PanelComponent,
     'scheduling/deal-bookings': DealBookingsPanel as unknown as PanelComponent,
+    'scheduling/service-reminders':
+        ServiceRemindersPanel as unknown as PanelComponent,
 };
 
 /** The panels other modules add to a record page, each in its own section. */
