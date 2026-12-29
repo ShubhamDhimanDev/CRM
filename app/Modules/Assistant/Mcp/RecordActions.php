@@ -115,7 +115,7 @@ final class RecordActions
             self::change('contacts.store', $area, 'Add a contact. For a new enquiry use leads.deals.store, which adds the contact and a deal.', ['company_id' => 'id of the company it works for', ...self::CUSTOM_FIELDS], ['contacts.contact.create']),
             self::change('contacts.update', $area, 'Change a contact.', ['company_id' => 'id of the company it works for, null for none; leave out to keep it', ...self::CUSTOM_FIELDS], ['contacts.contact.update']),
             self::sensitive('contacts.destroy', $area, 'Delete a contact that has no deals.', permissions: ['contacts.contact.delete']),
-            self::sensitive('communications.contacts.marketing', $area, 'Switch follow-up emails to a contact off, or on again: review requests, email sequences and win-back emails. Switch them on only when the customer asked for it.', ['allowed' => 'required; true or false'], ['contacts.contact.update']),
+            self::sensitive('communications.contacts.marketing', $area, 'Switch follow-up emails to a contact off, or on again: review requests, service reminders, email sequences and win-back emails. Switch them on only when the customer asked for it.', ['allowed' => 'required; true or false'], ['contacts.contact.update']),
             self::read('contacts.merge.show', $area, 'Compare two contacts before merging them, and see what would move.', permissions: $merge),
             self::sensitive('contacts.merge', $area, 'Merge another contact into this one. Cannot be undone.', [
                 'contact' => 'id of the contact that goes away',
@@ -310,6 +310,7 @@ final class RecordActions
     private static function bookings(): array
     {
         $area = 'Bookings';
+        $reminder = ['contacts.contact.update'];
         $view = ['scheduling.booking.view'];
         $update = ['scheduling.booking.update'];
         $from = ['from' => 'optional; YYYY-MM-DD, the first day to show'];
@@ -330,6 +331,14 @@ final class RecordActions
             self::read('scheduling.dispatch', $area, 'Read one day by technician: jobs in order, vehicles, a link to the route in Google Maps, and when they are away.', ['date' => 'optional; YYYY-MM-DD, today by default'], $update),
             self::change('scheduling.bookings.dispatch', $area, 'Give a job to another technician or vehicle at the time it has. The technicians are told, the customer is not.', ['technician_id' => 'required; the id of the technician on the dispatch board', 'vehicle_id' => 'optional; a value from board.vehicles. Without it the usual vehicle of the technician'], $update),
             self::read('scheduling.my-jobs', $area, 'Read your own jobs as a technician, for today and the week after, with those done today and those that are late.', permissions: $view),
+            self::read('scheduling.service-reminders.index', $area, 'List the next services of what customers own, such as their vehicles: when each is due, whether the customer got an email and whether a job is booked.', ['show' => 'optional; due (overdue or within 30 days, the default), later or closed'], $reminder),
+            self::sensitive('scheduling.service-reminders.store', $area, 'Enter when a vehicle of a contact is due for service. The customer gets an email before that day.', [
+                'due_on' => 'required; YYYY-MM-DD, after today',
+                'company_asset_id' => 'id of an asset of its company, from the panel scheduling.service_reminders of contacts.show; or give "vehicle"',
+                'vehicle' => 'such as the registration, when it is not an asset of a company',
+            ], $reminder),
+            self::sensitive('scheduling.service-reminders.update', $area, 'Move the day a service is due. The customer gets an email before the new day, also when they had one before.', ['due_on' => 'required; YYYY-MM-DD, after today'], $reminder),
+            self::sensitive('scheduling.service-reminders.dismiss', $area, 'Close a service reminder that is no longer needed. Cannot be undone, but a new one can be added.', permissions: $reminder),
             self::read('scheduling.bookings.create', $area, 'Read the free windows and technicians for booking a job from a deal, and the address it starts with.', $from, ['scheduling.booking.create']),
             self::sensitive('scheduling.bookings.store', $area, 'Book a job for a deal. The customer may get a confirmation and reminders.', $slot, ['scheduling.booking.create']),
             self::read('scheduling.bookings.show', $area, 'Read one booked job.', permissions: $view),
@@ -338,7 +347,7 @@ final class RecordActions
             self::sensitive('scheduling.bookings.time.update', $area, 'Move a booked job to another time or technician. The customer may get a message.', $slot, $update),
             self::sensitive('scheduling.bookings.cancel', $area, 'Cancel a booked job. The customer may get a message.', ['reason' => 'optional; text'], $update),
             self::sensitive('scheduling.bookings.leave', $area, 'Say that the technician is on the way to a job, from its day on. The customer may get an email with the expected arrival. Cannot be undone.', ['minutes' => 'optional; how many minutes the way takes, 5 to 240. Without it the customer is told no time'], ['scheduling.booking.complete']),
-            self::sensitive('scheduling.bookings.complete', $area, 'Mark a booked job done. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer, who may also get a review request the next day.', ['note' => 'optional; text. Required when sheet.missing of the job names something: it says why that is missing'], ['scheduling.booking.complete']),
+            self::sensitive('scheduling.bookings.complete', $area, 'Mark a booked job done. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer, who may also get a review request the next day and a reminder before the next service.', ['note' => 'optional; text. Required when sheet.missing of the job names something: it says why that is missing'], ['scheduling.booking.complete']),
             self::change('scheduling.bookings.checklist.update', $area, 'Tick an item of the checklist of a job, or take the tick away.', ['label' => 'required; the text of the item, from sheet.checklist of the job', 'is_done' => 'required; true or false'], ['scheduling.booking.complete']),
             new AdminAction('scheduling.bookings.photos.store', ActionKind::Upload, $area, 'Add a photo to a job that is not done yet. PNG, WebP or JPEG up to 2 MB.', permissions: ['scheduling.booking.complete']),
             self::sensitive('scheduling.bookings.photos.destroy', $area, 'Delete a photo of a job that is not done yet.', permissions: ['scheduling.booking.complete']),

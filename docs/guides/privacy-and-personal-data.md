@@ -67,6 +67,7 @@ notice, with the country where each one keeps the data.
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Contacts, deals, quotes, invoices, payments, jobs          | Until somebody deletes or erases them; a deleted contact is erased after 30 days                                                                  |
 | Notes, calls, messages to customers                        | As long as their contact or deal; the texts of messages are encrypted in the database                                                             |
+| Service reminders, with the vehicle                        | As long as the contact; deleted when it is erased                                                                                                 |
 | Photos and signatures of jobs                              | As long as the job; deleted when the contact is erased                                                                                            |
 | Emails of connected mailboxes                              | As long as their contact, also after disconnecting; texts and addresses are encrypted in the database. Received files are not copied, only listed |
 | When an email of the CRM was first opened, and how often   | As long as the message; can be switched off under Admin, Reviews and tracking                                                                     |
