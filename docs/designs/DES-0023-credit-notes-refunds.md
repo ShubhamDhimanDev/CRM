@@ -2,11 +2,11 @@
 id: DES-0023
 title: Credit notes and refunds
 type: design
-status: draft
+status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 related:
     [REQ-0001, DES-0004, DES-0009, DES-0011, DES-0014, TASK-0230, TASK-0231]
 superseded_by:
@@ -14,6 +14,8 @@ tags: [billing, payments, credit-notes, refunds, gst, stripe]
 ---
 
 # DES-0023: Credit notes and refunds
+
+> **Approved 2026-12-29 by the user.** The open questions at the end stay open.
 
 ## Context & goals
 

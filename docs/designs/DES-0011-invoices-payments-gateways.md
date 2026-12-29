@@ -46,7 +46,7 @@ tags: [billing, invoices, payments, stripe, paypal, receipts, overdue]
 
 # DES-0011: Invoices, payments, receipts and the multi-gateway contract
 
-> **Amended 2026-12-28 by [DES-0023](DES-0023-credit-notes-refunds.md) (draft):**
+> **Amended 2026-12-28 by [DES-0023](DES-0023-credit-notes-refunds.md):**
 > credit notes and refunds from the CRM are built (V6, V7). A refund now counts
 > in the balance once a credit note covers it.
 >

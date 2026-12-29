@@ -241,7 +241,7 @@ _Last updated: 2026-12-28_
   (REV-0021 to REV-0025, tasks in review). One design choice and the
   new deploy key on the server wait for the user.
 - **Credit notes and refunds (2026-12-28):** built (TASK-0230, TASK-0231, in review);
-  [DES-0023](designs/DES-0023-credit-notes-refunds.md) waits for the user.
+  [DES-0023](designs/DES-0023-credit-notes-refunds.md) approved.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none
