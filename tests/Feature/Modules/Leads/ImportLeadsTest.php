@@ -58,10 +58,9 @@ test('an admin imports leads; a bad row is reported and a known contact keeps it
     $this->actingAs(staffMember(DefaultRole::Admin))->get($run->reportUrl())->assertNotFound();
 });
 
-test('only an admin imports', function (string $role) {
+test('only an admin imports leads', function (string $role) {
     $this->actingAs($this->office[$role]);
 
-    $this->get(route('platform.imports.index'))->assertForbidden();
     ($this->upload)("Name\nAda\n")->assertForbidden();
     expect(ImportRun::query()->count())->toBe(0);
 })->with(['manager', 'agent', 'accounts', 'technician']);
@@ -86,4 +85,14 @@ test('imported leads have their score when the import ends, and nobody is told',
 
     expect(LeadScore::query()->pluck('score')->all())->toBe([90, 90])
         ->and(DatabaseNotification::query()->where('data->type_key', AlertHighScore::TYPE)->count())->toBe(0);
+});
+
+test('the import page is for those who may import something', function (string $role) {
+    $this->actingAs($this->office[$role])->get(route('platform.imports.index'))->assertForbidden();
+})->with(['manager', 'agent', 'technician']);
+
+test('accounts can import ad spend and nothing else', function () {
+    $importers = $this->actingAs($this->office['accounts'])->get(route('platform.imports.index'))->assertOk()->inertiaProps('importers');
+
+    expect(array_column($importers, 'key'))->toBe(['reporting.ad_spend']);
 });

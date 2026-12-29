@@ -6,7 +6,7 @@ status: draft
 owner: software-architect
 area: cross-cutting
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 related:
     [
         REQ-0001,
@@ -17,6 +17,7 @@ related:
         ADR-0009,
         TASK-0240,
         TASK-0241,
+        TASK-0280,
     ]
 superseded_by:
 tags: [reporting, export, email]
@@ -26,7 +27,7 @@ tags: [reporting, export, email]
 
 ## Context & goals
 
-Features #63 and the part of #62 that needs no ad spend, of
+Features #62 and #63 of
 [REQ-0001](../requirements/REQ-0001-universal-crm-baseline.md).
 
 ## What the figures mean
@@ -48,9 +49,30 @@ As on the dashboard, so the two always agree:
 ## Application structure
 
 One `Report` object (`Queries/Reports.php`) feeds the page, the CSV file, the PDF and the
-email. `DealBreakdown` makes each table with one grouped query. There are no tables of
-its own. The CSV is one flat table with a column for the part of the report. The PDF uses
+email. `DealBreakdown` makes each table with one grouped query. The only table is `ad_spends`, see below. The CSV is one flat table with a column for the part of the report. The PDF uses
 the layout of the documents through `RenderDocument::withData()`, as it is of no record.
+
+## Ad spend
+
+Entered by hand or imported from a CSV file, so it needs no account at Google or Meta
+(TASK-0280). One entry is an amount for a channel, a campaign or none, and a run of days.
+
+- **Spread:** evenly over its days, so a month can be entered at once and a report on a
+  week counts a part of it.
+- **Matching:** with leads of the same channel, and of the same campaign name without
+  regard to capitals. Spend that matches no lead has a row of its own.
+- **Cost per lead:** spend divided by the leads that came in. **Return on ad spend:** won value divided by
+  spend, so 4x is 4 won for every 1 spent. In the totals both count only the channels
+  money was spent on. The split by source has neither: one website form takes the leads
+  of every channel. Spend without a campaign has no cost per lead in the campaign table.
+- **Never twice:** the days of the same channel and campaign cannot overlap. Importing a
+  file again replaces the amounts. A second row for the same campaign and days in one file, as
+  in a report split by ad set, is rejected and reported.
+- **Currency:** that of the install. A row in another currency is rejected, not converted.
+- **Who sees it:** the reports show it only to people who see all deals, because the
+  spend of the whole business next to the leads of one person would mislead.
+
+An automatic import from the ad platforms can later write the same entries.
 
 ## The report email
 
@@ -68,10 +90,12 @@ With nobody chosen it goes to the Owners.
 | --------------------------- | ------------------------------- |
 | `reporting.report.view`     | Admin, Manager, Agent, Accounts |
 | `reporting.report.export`   | Admin, Manager, Accounts        |
+| `reporting.ad_spend.view`   | Admin, Accounts                 |
+| `reporting.ad_spend.update` | Admin, Accounts                 |
 | `reporting.settings.update` | Admin                           |
 
 A report also needs `pipelines.deal.view` and has only the deals of that scope.
 
 ## Open questions
 
-- Ad spend import (#62) needs a real Meta or Google account.
+- Reading ad spend from Google and Meta by itself needs a real account there.

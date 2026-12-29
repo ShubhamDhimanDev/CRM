@@ -97,6 +97,11 @@ class SendReportSummary implements ShouldQueue
             $line(__('Won value'), $text->money($total->value), $text->money($before->value)),
             $line(__('Lost'), $text->count($total->lost), $text->count($before->lost)),
             $line(__('Win rate'), $text->percent($total->winRate()), $text->percent($before->winRate())),
+            ...($report->hasAds() ? [
+                $line(__('Ad spend'), $text->money($total->ads?->spend), $text->money($before->ads?->spend)),
+                $line(__('Cost per lead'), $text->money($total->ads?->costPerLead()), $text->money($before->ads?->costPerLead())),
+                $line(__('Return on ad spend'), $text->times($total->ads?->returnOnSpend()), $text->times($before->ads?->returnOnSpend())),
+            ] : []),
         ]);
     }
 
