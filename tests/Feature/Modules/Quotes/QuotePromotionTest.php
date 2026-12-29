@@ -1,8 +1,11 @@
 <?php
 
+use App\Modules\Billing\Models\Invoice;
+use App\Modules\Billing\Queries\CompanyCredit;
 use App\Modules\Catalogue\Models\CatalogueItem;
 use App\Modules\Catalogue\Models\Promotion;
 use App\Modules\Communications\Models\MessageTemplate;
+use App\Modules\Contacts\Models\Company;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Platform\Actions\UpdateSettings;
@@ -199,3 +202,33 @@ it('keeps the price of a sent quote for the customer, its new version and the in
     $accepted = app(AcceptedQuoteForDeal::class)->find($this->quote->deal_id);
     expect($accepted->lines[0]->discount->value)->toBe('100.0000')->and($accepted->totals->total->storageValue())->toBe('300.0000');
 });
+
+it('keeps the price of a promotion on the invoice of a company, and counts it once in its credit and stock', function (Closure $promotion, string $total, string $tax) {
+    $this->travelTo('2026-06-15 12:00:00');
+    $promotion();
+    $company = Company::factory()->create(['name' => 'Dummy Fleet', 'payment_due_days' => 30, 'credit_limit' => '1000']);
+    $deal = Deal::factory()->for(Contact::factory()->create(['company_id' => $company->id]))->create();
+    $this->quote = Quote::factory()->forDeal($deal)->create();
+    $this->tyre->update(['stock_quantity' => '10']);
+
+    expect(savedPrice([tyreLine('4', ['unit_price' => '110.01'])])[0])->toBe($total);
+
+    $this->quote->update(['status' => QuoteStatus::Accepted, 'accepted_at' => now()]);
+    Promotion::query()->update(['is_active' => false]);
+    $this->post(route('invoices.store', $deal))->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+    $this->post(route('invoices.issue', $invoice))->assertSessionHasNoErrors();
+
+    expect($invoice->refresh())
+        ->total->storageValue()->toBe($total)
+        ->tax_total->storageValue()->toBe($tax)
+        ->company_id->toBe($company->id)
+        ->due_date->toStartWith('2026-07-15')
+        ->and($invoice->customer['display_name'])->toBe('Dummy Fleet')
+        ->and($invoice->lines->sole()->total->storageValue())->toBe($total)
+        ->and(app(CompanyCredit::class)->totals($company))->toMatchArray(['outstanding' => $total, 'isOverLimit' => false])
+        ->and($this->tyre->refresh()->stock_quantity)->toBe('6.0000');
+})->with([
+    'on the line' => [fn () => Promotion::factory()->create(), '330.0300', '30.0000'],
+    'a first order' => [fn () => Promotion::factory()->firstOrder('10')->create(), '396.0400', '36.0000'],
+]);
