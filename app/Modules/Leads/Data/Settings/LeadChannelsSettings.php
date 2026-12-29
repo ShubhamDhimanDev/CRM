@@ -120,6 +120,16 @@ final class LeadChannelsSettings implements GuardsSettingsChanges, SettingsGroup
     }
 
     /**
+     * For a select box.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function options(): array
+    {
+        return array_map(fn (array $channel): array => ['value' => $channel['key'], 'label' => $channel['label']], $this->channels);
+    }
+
+    /**
      * @return list<array{key: string, label: string, group: string}>
      */
     private static function defaultChannels(): array

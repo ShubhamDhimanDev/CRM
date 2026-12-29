@@ -14,6 +14,7 @@ final readonly class ReportRow
      * @param  int  $answered  The online leads of the period that somebody contacted
      * @param  int  $answerSeconds  How long those waited, added up
      * @param  Money  $value  What the won deals are worth
+     * @param  AdFigures|null  $ads  Null without ad spend, or for a reader who may not see it
      */
     public function __construct(
         public string $name,
@@ -23,6 +24,7 @@ final readonly class ReportRow
         public int $won,
         public int $lost,
         public Money $value,
+        public ?AdFigures $ads = null,
     ) {}
 
     /**
@@ -42,7 +44,13 @@ final readonly class ReportRow
             $sum('won'),
             $sum('lost'),
             array_reduce($rows, fn (Money $total, self $row): Money => $total->plus($row->value), Money::zero()),
+            AdFigures::together(array_values(array_filter(array_column($rows, 'ads')))),
         );
+    }
+
+    public function withAds(?AdFigures $ads): self
+    {
+        return new self($this->name, $this->leads, $this->answered, $this->answerSeconds, $this->won, $this->lost, $this->value, $ads);
     }
 
     /**
@@ -64,7 +72,7 @@ final readonly class ReportRow
     }
 
     /**
-     * @return array{name: string, leads: int, responseSeconds: int|null, won: int, lost: int, winRate: float|null, value: string}
+     * @return array{name: string, leads: int, responseSeconds: int|null, won: int, lost: int, winRate: float|null, value: string, ads: array{spend: string, costPerLead: string|null, returnOnSpend: float|null}|null}
      */
     public function toArray(): array
     {
@@ -76,6 +84,7 @@ final readonly class ReportRow
             'lost' => $this->lost,
             'winRate' => $this->winRate(),
             'value' => $this->value->storageValue(),
+            'ads' => $this->ads?->toArray(),
         ];
     }
 }

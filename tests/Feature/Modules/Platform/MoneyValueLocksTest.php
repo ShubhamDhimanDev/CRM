@@ -11,6 +11,7 @@ use App\Modules\Platform\Data\Settings\RegionalSettings;
 use App\Modules\Platform\Data\Settings\TaxSettings;
 use App\Modules\Platform\Models\Setting;
 use App\Modules\Quotes\Queries\QuoteMoneyValues;
+use App\Modules\Reporting\Queries\AdSpendMoneyValues;
 use Illuminate\Validation\ValidationException;
 
 class FakeMoneyStore implements StoresMoneyValues
@@ -66,7 +67,7 @@ it('answers whether any registered module stores money, stopping at the first th
 
     expect($withoutMoney)->toBeFalse()
         ->and($registry->anyStored())->toBeTrue()
-        ->and($registry->stores())->toBe([CatalogueMoneyValues::class, DealMoneyValues::class, QuoteMoneyValues::class, InvoiceMoneyValues::class, PaymentMoneyValues::class, EmptyMoneyStore::class, FakeMoneyStore::class])
+        ->and($registry->stores())->toBe([CatalogueMoneyValues::class, DealMoneyValues::class, QuoteMoneyValues::class, InvoiceMoneyValues::class, PaymentMoneyValues::class, AdSpendMoneyValues::class, EmptyMoneyStore::class, FakeMoneyStore::class])
         ->and(FakeMoneyStore::$asked)->toBe(1);
 });
 

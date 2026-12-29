@@ -25,10 +25,12 @@ class ReportDocument
             number: $this->text->period($report->period),
             view: [
                 'totals' => [$this->cells($report->total), $this->cells($report->before)],
+                'hasAds' => $report->hasAds(),
                 'periodBefore' => $this->text->period($report->periodBefore),
                 'tables' => array_map(fn (ReportTable $table): array => [
                     'title' => $table->by->label(),
                     'nameLabel' => $table->by->nameLabel(),
+                    'hasAds' => $table->hasAds(),
                     'rows' => array_map($this->cells(...), $table->rows),
                 ], $report->tables),
             ],
@@ -36,7 +38,7 @@ class ReportDocument
     }
 
     /**
-     * @return array{name: string, leads: string, response: string, won: string, lost: string, winRate: string, value: string}
+     * @return array{name: string, leads: string, response: string, won: string, lost: string, winRate: string, value: string, spend: string, costPerLead: string, returnOnSpend: string}
      */
     private function cells(ReportRow $row): array
     {
@@ -48,6 +50,9 @@ class ReportDocument
             'lost' => $this->text->count($row->lost),
             'winRate' => $this->text->percent($row->winRate()),
             'value' => $this->text->money($row->value),
+            'spend' => $this->text->money($row->ads?->spend),
+            'costPerLead' => $this->text->money($row->ads?->costPerLead()),
+            'returnOnSpend' => $this->text->times($row->ads?->returnOnSpend()),
         ];
     }
 }

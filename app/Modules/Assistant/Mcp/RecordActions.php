@@ -36,6 +36,7 @@ final class RecordActions
         'credit-notes.show' => 'Only leads to the invoice, which has its credit notes.',
         'catalogue.items.export' => self::FILE,
         'reporting.reports.export' => self::FILE,
+        'reporting.ad-spend.export' => self::FILE,
         'communications.emails.attachment' => self::FILE,
         'scheduling.bookings.photos.show' => self::FILE,
         'scheduling.bookings.signature.show' => self::FILE,
@@ -366,16 +367,26 @@ final class RecordActions
     private static function general(): array
     {
         $area = 'General';
-        $import = ['contacts.contact.import', 'leads.import.run', 'catalogue.item.update'];
+        $import = ['contacts.contact.import', 'leads.import.run', 'catalogue.item.update', 'reporting.ad_spend.update'];
+        $spend = [
+            'channel' => 'a "value" from channels of reporting.ad-spend.index',
+            'campaign' => 'as the leads of the campaign name it, so that they are matched; null for spend on no campaign in particular',
+            'amount' => 'in the currency of the CRM; spread evenly over the days',
+        ];
 
         return [
             self::read('dashboard', $area, 'Read the dashboard: the figures of sales and work you may see.'),
-            self::read('reporting.reports.show', $area, 'Read a report on a period, next to the period before: "sales" by owner, or "sources" by source, channel and campaign. Won value is what the won deals are worth, not the money received.', [
+            self::read('reporting.reports.show', $area, 'Read a report on a period, next to the period before: "sales" by owner, or "sources" by source, channel and campaign. Won value is what the won deals are worth, not the money received. With ad spend entered, "sources" also has the spend, the cost per lead and how many times the spend was won back ("ads"), for people who see all deals.', [
                 'report' => '"sales" or "sources"',
                 'period' => 'optional; last_week, last_30_days (the default), this_month, last_month, this_year, last_year or custom',
                 'from' => 'the first day, YYYY-MM-DD; only with custom',
                 'to' => 'the last day, YYYY-MM-DD; only with custom',
             ], ['reporting.report.view']),
+            self::read('reporting.ad-spend.index', $area, 'List what was spent on ads, with the channels to choose from. '.self::LIST_HINT, self::LIST, ['reporting.ad_spend.view']),
+            self::read('reporting.ad-spend.show', $area, 'Read one entry of ad spend.', permissions: ['reporting.ad_spend.view']),
+            self::change('reporting.ad-spend.store', $area, 'Enter what was spent on ads over some days. The days of a campaign cannot be entered twice.', $spend, ['reporting.ad_spend.update']),
+            self::change('reporting.ad-spend.update', $area, 'Change an entry of ad spend.', $spend, ['reporting.ad_spend.update']),
+            self::sensitive('reporting.ad-spend.destroy', $area, 'Delete an entry of ad spend. It cannot be restored.', permissions: ['reporting.ad_spend.update']),
             self::read('platform.search', $area, 'Search contacts, deals and other records at once.', [
                 'term' => 'required; at least 2 characters',
                 'only' => 'optional; one group, by the "key" it has in the answer',

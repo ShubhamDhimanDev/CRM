@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-26
-updated: 2026-12-28
+updated: 2026-12-29
 related: [TASK-0145, ADR-0008, PLAN-0001]
 tags: [release, changelog, versioning]
 ---
@@ -71,6 +71,8 @@ to come.
 
 ### Credit notes and refunds
 
+- **Ad spend:** entered by hand or imported from the file of an ad platform; the source
+  report then shows the cost per lead and the return on ad spend.
 - **Credit notes:** take something off an issued invoice, per line and with the tax,
   with a number, a PDF and an email to the customer. Their title can be changed, for
   example to "Adjustment note" in Australia.

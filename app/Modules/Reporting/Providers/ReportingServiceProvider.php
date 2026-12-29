@@ -8,25 +8,35 @@ use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
 use App\Modules\Platform\Contracts\DashboardRegistry;
+use App\Modules\Platform\Contracts\ImporterRegistry;
+use App\Modules\Platform\Contracts\ListRegistry;
 use App\Modules\Platform\Contracts\ModuleRegistry;
+use App\Modules\Platform\Contracts\MoneyValueRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PackSectionRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
+use App\Modules\Platform\Contracts\RecordTypeRegistry;
 use App\Modules\Platform\Contracts\SettingsSectionRegistry;
 use App\Modules\Platform\Data\DashboardSection;
 use App\Modules\Platform\Data\NavigationItem;
 use App\Modules\Platform\Data\PermissionDefinition;
+use App\Modules\Platform\Data\RecordType;
 use App\Modules\Platform\Data\SettingsSection;
 use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DefaultRole;
+use App\Modules\Reporting\Actions\AdSpendImporter;
 use App\Modules\Reporting\Automation\ReportSummaryTrigger;
 use App\Modules\Reporting\Automation\SendReportSummariesStep;
 use App\Modules\Reporting\Data\Settings\ReportSummarySettings;
 use App\Modules\Reporting\Jobs\SendReportSummary;
+use App\Modules\Reporting\Models\AdSpend;
+use App\Modules\Reporting\Queries\AdSpendList;
+use App\Modules\Reporting\Queries\AdSpendMoneyValues;
 use App\Modules\Reporting\Queries\Reports;
 use App\Modules\Reporting\Queries\SalesDashboard;
 use App\Modules\Reporting\Queries\SummaryRecipients;
 use App\Modules\Reporting\ReportingModule;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -37,6 +47,10 @@ class ReportingServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        Relation::enforceMorphMap([AdSpend::ALIAS => AdSpend::class]);
+
         Route::middleware('web')->group(function (): void {
             $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
         });
@@ -65,12 +79,40 @@ class ReportingServiceProvider extends ServiceProvider
                 group: 'Reporting',
                 defaultRoles: [DefaultRole::Admin->value, DefaultRole::Manager->value, DefaultRole::Accounts->value],
             ), new PermissionDefinition(
+                name: AdSpend::VIEW_PERMISSION,
+                label: 'View ad spend',
+                description: 'See what was spent on ads. The reports show it, with the cost per lead, to those who see all deals.',
+                group: 'Reporting',
+                defaultRoles: [DefaultRole::Admin->value, DefaultRole::Accounts->value],
+            ), new PermissionDefinition(
+                name: AdSpend::UPDATE_PERMISSION,
+                label: 'Enter ad spend',
+                description: 'Add, change, delete and import what was spent on ads.',
+                group: 'Reporting',
+                defaultRoles: [DefaultRole::Admin->value, DefaultRole::Accounts->value],
+            ), new PermissionDefinition(
                 name: 'reporting.settings.update',
                 label: 'Change the report email',
                 description: 'Choose whether and when the report is emailed, and who gets it.',
                 group: 'Reporting',
                 defaultRoles: [DefaultRole::Admin->value],
             ));
+        });
+
+        $this->callAfterResolving(RecordTypeRegistry::class, function (RecordTypeRegistry $types): void {
+            $types->register(new RecordType(alias: AdSpend::ALIAS, label: 'Ad spend', pluralLabel: 'Ad spend', model: AdSpend::class));
+        });
+
+        $this->callAfterResolving(ListRegistry::class, function (ListRegistry $lists): void {
+            $lists->define($this->app->make(AdSpendList::class)->definition());
+        });
+
+        $this->callAfterResolving(ImporterRegistry::class, function (ImporterRegistry $importers): void {
+            $importers->register(AdSpendImporter::class);
+        });
+
+        $this->callAfterResolving(MoneyValueRegistry::class, function (MoneyValueRegistry $registry): void {
+            $registry->register(AdSpendMoneyValues::class);
         });
 
         $this->callAfterResolving(NavigationRegistry::class, function (NavigationRegistry $navigation): void {
