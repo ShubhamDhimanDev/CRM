@@ -2,7 +2,7 @@
 id: DES-0021
 title: Lead scoring, high-score alerts and unfinished forms
 type: design
-status: draft
+status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-28
@@ -13,6 +13,8 @@ tags: [leads, scoring, notifications, privacy]
 ---
 
 # DES-0021: Lead scoring, high-score alerts and unfinished forms
+
+> **Approved 2026-12-29 by the user.**
 
 ## Context & goals
 

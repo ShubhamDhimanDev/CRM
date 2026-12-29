@@ -2,7 +2,7 @@
 id: DES-0027
 title: Stock levels and promotions
 type: design
-status: draft
+status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-29
@@ -14,6 +14,8 @@ tags: [catalogue, stock, promotions, quotes, billing]
 ---
 
 # DES-0027: Stock levels and promotions
+
+> **Approved 2026-12-29 by the user.**
 
 ## Context & goals
 

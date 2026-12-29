@@ -39,7 +39,7 @@ _Last updated: 2026-12-29_
   waits for the user. Backups stay on the server only for now (user decision
   2026-12-28); a client install needs copies off it.
 - **Lead scoring and incomplete leads (2026-12-28):** built, in review (TASK-0210,
-  TASK-0211). [DES-0021](designs/DES-0021-lead-scoring-incomplete-leads.md) waits for the user.
+  TASK-0211). [DES-0021](designs/DES-0021-lead-scoring-incomplete-leads.md) approved.
 - **Follow-up emails (2026-12-29):** review requests, email sequences, win-back emails
   and unsubscribe built, in review (TASK-0250 to TASK-0253).
   [DES-0025](designs/DES-0025-follow-up-emails.md) waits for the user.
@@ -252,10 +252,13 @@ _Last updated: 2026-12-29_
   return in the source report (TASK-0280, in review). [DES-0024](designs/DES-0024-reports-exports-email.md)
   waits for the user.
 - **Stock levels and promotions (2026-12-29):** built (TASK-0270, TASK-0271, in review);
-  [DES-0027](designs/DES-0027-stock-levels-promotions.md) waits for the user.
+  [DES-0027](designs/DES-0027-stock-levels-promotions.md) approved.
 - **Company accounts (2026-12-29):** companies with vehicles, payment terms and a credit
   limit (#23, TASK-0260, TASK-0261, in review);
   [DES-0026](designs/DES-0026-company-accounts-assets-credit-terms.md) waits for the user.
+- **Postponed by the user (2026-12-29), not tested:** a mail provider, copies of the
+  backups off the server, Stripe and Gmail until the copy of the first client (TASK-0148);
+  the phone test (TASK-0220) and the review link (TASK-0251) until later.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none

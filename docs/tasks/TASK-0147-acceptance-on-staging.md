@@ -9,7 +9,7 @@ plan: PLAN-0001
 plan_rows: [115]
 depends_on: [TASK-0040, TASK-0146]
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-29
 related: [REQ-0001]
 tags: [m4, qa, release]
 ---
@@ -44,6 +44,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M4, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-26 - main session - created for project-manager from PLAN-0001 when M4 was planned; status `backlog`.
+- 2026-12-29 - user - postponed to the copy of the first client and not tested: a Google mailbox, Stripe and copies of the backups off the server. The phone test and the review link come later too.
 
 ## Outcome
 

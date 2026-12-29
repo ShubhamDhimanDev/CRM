@@ -8,7 +8,7 @@ priority: high
 plan: none
 depends_on: [TASK-0132]
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 related: [REQ-0001, DES-0022, DES-0010]
 tags: [scheduling, technicians, mobile]
 ---
@@ -47,6 +47,7 @@ complete, on a phone. See [DES-0022](../designs/DES-0022-technician-job-sheet.md
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-28 - main session - created and built. Walked through in Chromium at the size of an iPhone 13, with the demo data on MariaDB.
+- 2026-12-29 - user - the test on a real phone is postponed; it was not done.
 
 ## Outcome
 
