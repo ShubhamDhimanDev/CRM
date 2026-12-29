@@ -5,6 +5,7 @@ namespace App\Modules\Contacts\Queries;
 use App\Models\User;
 use App\Modules\Contacts\ContactsModule;
 use App\Modules\Contacts\Contracts\PhoneNormalizer;
+use App\Modules\Contacts\Models\Company;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Platform\Contracts\SearchProvider;
 use App\Modules\Platform\Data\SearchResult;
@@ -15,7 +16,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * Finds contacts (DES-0007 "Quick search") by name, the start of an email
- * or phone number, and the start of a searchable custom text field.
+ * or phone number, the name of their company, and the start of a searchable
+ * custom text field.
  */
 class ContactSearch implements SearchProvider
 {
@@ -75,6 +77,9 @@ class ContactSearch implements SearchProvider
     {
         $term = FullTextSearch::clean($term);
         $probes = [$this->text->words($this->ids(), 'contacts.display_name', $term)];
+
+        $companies = $this->text->words(Company::query()->toBase()->select('companies.id as id'), 'companies.name', $term);
+        $probes[] = $this->ids()->whereIn('contacts.company_id', $this->text->foundIds([$companies]));
 
         if ($term !== '' && ! str_contains($term, ' ')) {
             $probes[] = $this->text->prefix($this->ids(), 'contacts.email_normalized', mb_strtolower($term));

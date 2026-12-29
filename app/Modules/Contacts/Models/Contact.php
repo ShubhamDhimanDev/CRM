@@ -50,18 +50,20 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $country_code
  * @property int|null $owner_id
  * @property int|null $team_id
+ * @property int|null $company_id
  * @property int|null $merged_into_id
  * @property int|null $created_by
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property CarbonImmutable|null $deleted_at
  * @property CarbonImmutable|null $erased_at
+ * @property-read Company|null $company
  * @property-read User|null $owner
  * @property-read Team|null $team
  * @property-read Contact|null $mergedInto
  * @property-read User|null $creator
  */
-#[Fillable(['first_name', 'last_name', 'display_name', 'email', 'email_normalized', 'phone', 'phone_e164', 'address_line1', 'address_line2', 'locality', 'region', 'postcode', 'country_code', 'owner_id', 'team_id', 'merged_into_id', 'created_by'])]
+#[Fillable(['first_name', 'last_name', 'display_name', 'email', 'email_normalized', 'phone', 'phone_e164', 'address_line1', 'address_line2', 'locality', 'region', 'postcode', 'country_code', 'owner_id', 'team_id', 'company_id', 'merged_into_id', 'created_by'])]
 #[UseFactory(ContactFactory::class)]
 class Contact extends Model implements HasVisibility
 {
@@ -130,6 +132,16 @@ class Contact extends Model implements HasVisibility
     }
 
     /**
+     * The company this person works for (DES-0026).
+     *
+     * @return BelongsTo<Company, $this>
+     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function owner(): BelongsTo
@@ -181,6 +193,7 @@ class Contact extends Model implements HasVisibility
         return [
             'owner_id' => 'integer',
             'team_id' => 'integer',
+            'company_id' => 'integer',
             'merged_into_id' => 'integer',
             'created_by' => 'integer',
             'created_at' => 'immutable_datetime',

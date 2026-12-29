@@ -1,11 +1,15 @@
 import { useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import {
     store,
     update,
 } from '@/actions/App/Modules/Contacts/Http/Controllers/ContactController';
 import { FormDialog } from '@/components/admin/form-dialog';
 import { FormField } from '@/components/admin/form-field';
+import { AddressFields } from '@/components/contacts/address-fields';
+import { CompanyPicker } from '@/components/contacts/company-picker';
 import { CustomFieldInputs } from '@/components/custom-fields/custom-field-inputs';
+import type { PickedRecord } from '@/components/record-picker';
 import { TagInput } from '@/components/tags/tag-input';
 import { Input } from '@/components/ui/input';
 import { controlProps, errorWithin } from '@/lib/form-errors';
@@ -19,28 +23,17 @@ type Props = {
     /** The contact to change; leave out to add one. */
     contact?: ContactDetails;
     customFieldLayout: CustomFieldLayoutItem[];
+    canChooseCompany: boolean;
     onClose: () => void;
     onReturnFocus: () => void;
 };
 
 type TextField = {
-    key:
-        | 'first_name'
-        | 'last_name'
-        | 'email'
-        | 'phone'
-        | 'address_line1'
-        | 'address_line2'
-        | 'locality'
-        | 'region'
-        | 'postcode'
-        | 'country_code';
+    key: 'first_name' | 'last_name' | 'email' | 'phone';
     label: string;
     type?: 'email' | 'tel';
     autoComplete: string;
     maxLength: number;
-    wide?: boolean;
-    description?: string;
 };
 
 const nameFields: TextField[] = [
@@ -72,49 +65,6 @@ const nameFields: TextField[] = [
     },
 ];
 
-const addressFields: TextField[] = [
-    {
-        key: 'address_line1',
-        label: 'Address line 1',
-        autoComplete: 'address-line1',
-        maxLength: 255,
-        wide: true,
-    },
-    {
-        key: 'address_line2',
-        label: 'Address line 2',
-        autoComplete: 'address-line2',
-        maxLength: 255,
-        wide: true,
-    },
-    {
-        key: 'locality',
-        label: 'Town or suburb',
-        autoComplete: 'address-level2',
-        maxLength: 100,
-    },
-    {
-        key: 'region',
-        label: 'State or region',
-        autoComplete: 'address-level1',
-        maxLength: 100,
-    },
-    {
-        key: 'postcode',
-        label: 'Postcode',
-        autoComplete: 'postal-code',
-        maxLength: 20,
-    },
-    {
-        key: 'country_code',
-        label: 'Country code',
-        autoComplete: 'country',
-        maxLength: 2,
-        description:
-            'Two letters, such as AU. Leave empty for the business country.',
-    },
-];
-
 /**
  * Adds a contact or changes one: name, email, phone, address, custom fields
  * and tags. A contact needs at least a name, an email or a phone number;
@@ -123,6 +73,7 @@ const addressFields: TextField[] = [
 export function ContactFormDialog({
     contact,
     customFieldLayout,
+    canChooseCompany,
     onClose,
     onReturnFocus,
 }: Props) {
@@ -137,9 +88,26 @@ export function ContactFormDialog({
         region: contact?.region ?? '',
         postcode: contact?.postcode ?? '',
         country_code: contact?.countryCode ?? '',
+        company_id: contact?.company?.id ?? null,
         custom_fields: (contact?.customFields ?? {}) as CustomFieldFormValues,
         tags: contact?.tags.map(({ name }) => name) ?? [],
     });
+
+    const [company, setCompany] = useState<PickedRecord | null>(
+        contact?.company
+            ? {
+                  type: 'contacts.company',
+                  id: contact.company.id,
+                  title: contact.company.name,
+                  detail: null,
+              }
+            : null,
+    );
+
+    // Someone who may not see companies must not change the contact's.
+    form.transform(({ company_id, ...data }) =>
+        canChooseCompany ? { ...data, company_id } : data,
+    );
 
     function textField(field: TextField) {
         const id = `contact-${field.key}`;
@@ -151,20 +119,13 @@ export function ContactFormDialog({
                 id={id}
                 label={field.label}
                 error={error}
-                description={field.description}
-                className={field.wide ? 'sm:col-span-2' : undefined}
             >
                 <Input
                     {...controlProps(id, error)}
                     type={field.type ?? 'text'}
                     value={form.data[field.key]}
                     onChange={(event) =>
-                        form.setData(
-                            field.key,
-                            field.key === 'country_code'
-                                ? event.target.value.toUpperCase()
-                                : event.target.value,
-                        )
+                        form.setData(field.key, event.target.value)
                     }
                     autoComplete={field.autoComplete}
                     maxLength={field.maxLength}
@@ -192,10 +153,30 @@ export function ContactFormDialog({
             <div className="grid gap-4 sm:grid-cols-2">
                 {nameFields.map(textField)}
             </div>
-            <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2">
-                <legend className="mb-4 text-base font-medium">Address</legend>
-                {addressFields.map(textField)}
-            </fieldset>
+            {canChooseCompany && (
+                <FormField
+                    id="contact-company"
+                    label="Company"
+                    error={form.errors.company_id}
+                    description="Leave empty for a private customer. Invoices go out in the name of the company."
+                >
+                    <CompanyPicker
+                        id="contact-company"
+                        value={company}
+                        onChange={(picked) => {
+                            setCompany(picked);
+                            form.setData('company_id', picked?.id ?? null);
+                        }}
+                        error={form.errors.company_id}
+                    />
+                </FormField>
+            )}
+            <AddressFields
+                idPrefix="contact"
+                values={form.data}
+                errors={form.errors}
+                onChange={(key, value) => form.setData(key, value)}
+            />
             <CustomFieldInputs
                 fields={customFieldLayout}
                 values={form.data.custom_fields}

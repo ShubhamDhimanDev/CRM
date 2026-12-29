@@ -3,6 +3,7 @@
 namespace App\Modules\Pipelines\Models;
 
 use App\Models\User;
+use App\Modules\Contacts\Models\CompanyAsset;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Pipelines\Database\Factories\DealFactory;
 use App\Modules\Pipelines\Enums\DealPriority;
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -65,6 +67,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property-read LostReason|null $lostReason
  * @property-read User|null $creator
  * @property-read Collection<int, DealStageChange> $stageChanges
+ * @property-read Collection<int, CompanyAsset> $assets
  */
 #[Fillable(['title', 'contact_id', 'pipeline_id', 'stage_id', 'status', 'value', 'priority', 'owner_id', 'team_id', 'stage_entered_at', 'first_contacted_at', 'last_activity_at', 'won_at', 'lost_at', 'closed_at', 'lost_reason_id', 'lost_note', 'created_by'])]
 #[UseFactory(DealFactory::class)]
@@ -136,6 +139,16 @@ class Deal extends Model implements HasVisibility
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * What of the customer's company it is about, such as vehicles (DES-0026).
+     *
+     * @return BelongsToMany<CompanyAsset, $this>
+     */
+    public function assets(): BelongsToMany
+    {
+        return $this->belongsToMany(CompanyAsset::class, 'deal_assets')->orderBy('identifier')->orderBy('company_assets.id');
     }
 
     /**

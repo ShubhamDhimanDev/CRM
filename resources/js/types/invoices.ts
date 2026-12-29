@@ -40,6 +40,8 @@ export type InvoiceDetails = {
         email: string | null;
         canView: boolean;
     };
+    /** Whom it is addressed to; for a draft, whom it would be addressed to. */
+    company: { id: number; name: string; canView: boolean } | null;
     /** The accepted quote it was made from. */
     quote: { id: number; number: string; canView: boolean } | null;
     owner: string | null;

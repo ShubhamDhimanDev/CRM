@@ -140,7 +140,7 @@ class EraseContact
         Contact::withTrashed()->whereKey($id)->toBase()->update([
             'first_name' => __('Erased contact'),
             'display_name' => __('Erased contact :id', ['id' => $id]),
-            ...array_fill_keys(['last_name', 'email', 'email_normalized', 'phone', 'phone_e164', 'address_line1', 'address_line2', 'locality', 'region', 'postcode', 'country_code'], null),
+            ...array_fill_keys(['last_name', 'email', 'email_normalized', 'phone', 'phone_e164', 'address_line1', 'address_line2', 'locality', 'region', 'postcode', 'country_code', 'company_id'], null),
             'erased_at' => now(),
             'updated_at' => now(),
         ]);

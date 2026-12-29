@@ -16,6 +16,7 @@ import {
     show,
 } from '@/actions/App/Modules/Billing/Http/Controllers/InvoiceController';
 import { pdf } from '@/actions/App/Modules/Billing/Http/Controllers/InvoiceDocumentController';
+import { show as showCompany } from '@/actions/App/Modules/Contacts/Http/Controllers/CompanyController';
 import { show as showContact } from '@/actions/App/Modules/Contacts/Http/Controllers/ContactController';
 import { show as showDeal } from '@/actions/App/Modules/Pipelines/Http/Controllers/DealController';
 import { show as showQuote } from '@/actions/App/Modules/Quotes/Http/Controllers/QuoteController';
@@ -374,7 +375,7 @@ function InvoiceNotice({
 const linkClasses = 'font-medium underline-offset-4 hover:underline';
 
 function InvoiceFacts({ invoice }: { invoice: InvoiceDetails }) {
-    const { contact, deal, quote } = invoice;
+    const { company, contact, deal, quote } = invoice;
 
     return (
         <Section id="invoice-details" title="Details">
@@ -400,6 +401,20 @@ function InvoiceFacts({ invoice }: { invoice: InvoiceDetails }) {
                         contact.displayName
                     )}
                 </Detail>
+                {company && (
+                    <Detail label="Company">
+                        {company.canView ? (
+                            <Link
+                                href={showCompany(company.id)}
+                                className={linkClasses}
+                            >
+                                {company.name}
+                            </Link>
+                        ) : (
+                            company.name
+                        )}
+                    </Detail>
+                )}
                 {quote && (
                     <Detail label="Quote">
                         {quote.canView ? (

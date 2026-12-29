@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Contacts\Http\Controllers\CompanyAssetController;
+use App\Modules\Contacts\Http\Controllers\CompanyController;
 use App\Modules\Contacts\Http\Controllers\ContactController;
 use App\Modules\Contacts\Http\Controllers\ContactErasureController;
 use App\Modules\Contacts\Http\Controllers\ContactExportController;
@@ -33,4 +35,22 @@ Route::middleware(['auth', 'verified', 'module:contacts'])->prefix('contacts')->
     });
     Route::get('{contact}/merge/{other}', [ContactMergeController::class, 'show'])->whereNumber(['contact', 'other'])->withTrashed()->name('merge.show');
     Route::post('{contact}/merge', [ContactMergeController::class, 'store'])->whereNumber('contact')->name('merge');
+});
+
+// Companies and what they own (DES-0026), with CompanyPolicy.
+Route::middleware(['auth', 'verified', 'module:contacts'])->prefix('companies')->whereNumber(['company', 'contact', 'asset'])->name('companies.')->group(function (): void {
+    Route::get('/', [CompanyController::class, 'index'])->name('index');
+    Route::post('/', [CompanyController::class, 'store'])->name('store');
+    Route::get('{company}', [CompanyController::class, 'show'])->name('show');
+    Route::put('{company}', [CompanyController::class, 'update'])->name('update');
+    Route::delete('{company}', [CompanyController::class, 'destroy'])->name('destroy');
+    Route::put('{company}/terms', [CompanyController::class, 'updateTerms'])->name('terms');
+    Route::post('{company}/contacts', [CompanyController::class, 'addContact'])->name('contacts.store');
+    Route::delete('{company}/contacts/{contact}', [CompanyController::class, 'removeContact'])->name('contacts.destroy');
+    Route::scopeBindings()->prefix('{company}/assets')->name('assets.')->group(function (): void {
+        Route::post('/', [CompanyAssetController::class, 'store'])->name('store');
+        Route::put('{asset}', [CompanyAssetController::class, 'update'])->name('update');
+        Route::post('{asset}/archive', [CompanyAssetController::class, 'archive'])->name('archive');
+        Route::post('{asset}/unarchive', [CompanyAssetController::class, 'unarchive'])->name('unarchive');
+    });
 });

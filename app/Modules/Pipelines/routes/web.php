@@ -30,6 +30,7 @@ Route::middleware(['auth', 'verified', 'module:'.PipelinesModule::key()])->prefi
     Route::get('{deal}', [DealController::class, 'show'])->whereNumber('deal')->name('show');
     Route::put('{deal}', [DealController::class, 'update'])->whereNumber('deal')->name('update');
     Route::put('{deal}/owner', [DealController::class, 'changeOwner'])->whereNumber('deal')->name('owner');
+    Route::put('{deal}/assets', [DealController::class, 'updateAssets'])->whereNumber('deal')->name('assets');
     Route::patch('{deal}/stage', [DealMoveController::class, 'stage'])->whereNumber('deal')->name('stage');
     Route::patch('{deal}/pipeline', [DealMoveController::class, 'pipeline'])->whereNumber('deal')->name('pipeline');
     Route::post('{deal}/won', [DealCloseController::class, 'won'])->whereNumber('deal')->name('won');

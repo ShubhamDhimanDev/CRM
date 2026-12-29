@@ -9,6 +9,7 @@ use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Activities\Data\TimelineTarget;
 use App\Modules\Automation\Contracts\AutomationRegistry;
 use App\Modules\Automation\Queries\AutomationLog;
+use App\Modules\Contacts\Contracts\CompanyPanelRegistry;
 use App\Modules\Contacts\Contracts\ContactAccessContributors;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
 use App\Modules\Contacts\Contracts\ContactErasureParticipants;
@@ -17,9 +18,11 @@ use App\Modules\Contacts\Contracts\ContactPanelRegistry;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
+use App\Modules\Pipelines\Access\CompanyDealsPanel;
 use App\Modules\Pipelines\Access\ContactDealsPanel;
 use App\Modules\Pipelines\Access\ContactsThroughDeals;
 use App\Modules\Pipelines\Access\ContactsWithDeals;
+use App\Modules\Pipelines\Access\DealCompanyPanel;
 use App\Modules\Pipelines\Access\DealsOfErasedContact;
 use App\Modules\Pipelines\Access\DealsOfMergedContact;
 use App\Modules\Pipelines\Actions\DealTimeline;
@@ -137,7 +140,7 @@ class PipelinesServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(DealPanelRegistry::class, function (DealPanelRegistry $panels): void {
-            $panels->register(new DealPanel(
+            $panels->register($this->app->make(DealCompanyPanel::class)->panel(), new DealPanel(
                 key: 'pipelines.scheduled_steps',
                 label: __('Planned automatic steps'),
                 module: PipelinesModule::key(),
@@ -243,6 +246,10 @@ class PipelinesServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(ContactMergeParticipants::class, function (ContactMergeParticipants $participants): void {
             $participants->register(DealsOfMergedContact::class);
+        });
+
+        $this->callAfterResolving(CompanyPanelRegistry::class, function (CompanyPanelRegistry $panels): void {
+            $panels->register($this->app->make(CompanyDealsPanel::class)->panel());
         });
 
         $this->callAfterResolving(ContactPanelRegistry::class, function (ContactPanelRegistry $panels): void {

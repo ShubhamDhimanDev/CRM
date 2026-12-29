@@ -3,9 +3,10 @@ import type {
     ContactMergeSide,
     CustomFieldFormValue,
     CustomFieldLayoutItem,
+    PostalAddress,
 } from '@/types';
 
-export function addressLines(contact: ContactDetails): string[] {
+export function addressLines(contact: PostalAddress): string[] {
     const place = [contact.locality, contact.region, contact.postcode]
         .filter(Boolean)
         .join(' ');
@@ -93,6 +94,7 @@ export function mergeFields([first, second]: [
         ['email', 'Email', (contact) => text([contact.email])],
         ['phone', 'Phone', (contact) => text([contact.phone])],
         ['address', 'Address', addressOf],
+        ['company', 'Company', ({ company }) => text([company?.name])],
         ['owner', 'Owner', ownerOf],
     ];
 
