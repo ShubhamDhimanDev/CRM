@@ -141,7 +141,8 @@ export function CustomerDocumentLines({
                                 <p className="font-medium">{line.amount}</p>
                                 {line.discount && (
                                     <p className="text-muted-foreground">
-                                        Discount {line.discount}
+                                        {line.promotion ?? 'Discount'}{' '}
+                                        {line.discount}
                                     </p>
                                 )}
                             </div>
@@ -154,7 +155,15 @@ export function CustomerDocumentLines({
                 <dl className="space-y-2 text-sm tabular-nums">
                     <TotalRow label="Subtotal">{totals.subtotal}</TotalRow>
                     {totals.discount && (
-                        <TotalRow label="Discount">{totals.discount}</TotalRow>
+                        <TotalRow
+                            label={
+                                totals.promotion
+                                    ? `Discount (${totals.promotion})`
+                                    : 'Discount'
+                            }
+                        >
+                            {totals.discount}
+                        </TotalRow>
                     )}
                     {totals.net && (
                         <TotalRow label="Total without tax">

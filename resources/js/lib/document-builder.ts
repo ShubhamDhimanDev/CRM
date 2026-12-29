@@ -5,6 +5,7 @@ import type {
     DocumentLine,
     DocumentTaxChoices,
     DocumentTotals,
+    ItemStock,
 } from '@/types';
 
 export type DiscountValues = {
@@ -25,6 +26,8 @@ export type DocumentLineValues = DiscountValues & {
     unit_price: string;
     cost_price: string;
     tax_rate_key: string;
+    /** Shown on the line, never sent. */
+    stock: ItemStock | null;
 };
 
 /** The texts around the lines, such as the terms of a quote. */
@@ -35,6 +38,8 @@ export type DocumentValues<TTexts extends DocumentTexts = DocumentTexts> =
     DiscountValues & {
         texts: TTexts;
         lines: DocumentLineValues[];
+        /** Undefined for documents without promotions. */
+        applies_promotions?: boolean;
     };
 
 /** What the server sends of a document that can be edited. */
@@ -43,6 +48,7 @@ export type EditableDocument = {
     discountValue: string | null;
     lines: DocumentLine[];
     totals: DocumentTotals;
+    appliesPromotions?: boolean;
 };
 
 let newLines = 0;
@@ -58,6 +64,7 @@ export function documentValues<TTexts extends DocumentTexts>(
 ): DocumentValues<TTexts> {
     return {
         texts,
+        applies_promotions: document.appliesPromotions,
         discount_type: document.discountType,
         discount_value: discountText(
             document.discountType,
@@ -74,6 +81,7 @@ export function documentValues<TTexts extends DocumentTexts>(
             unit_price: editableAmount(line.unitPrice),
             cost_price: editableAmount(line.costPrice ?? null),
             tax_rate_key: line.taxRateKey,
+            stock: line.stock ?? null,
             discount_type: line.discountType,
             discount_value: discountText(line.discountType, line.discountValue),
         })),
@@ -99,6 +107,7 @@ export function freeLine(tax: DocumentTaxChoices): DocumentLineValues {
         unit_price: '',
         cost_price: '',
         tax_rate_key: tax.defaultRateKey,
+        stock: null,
         discount_type: null,
         discount_value: '',
     };
@@ -127,7 +136,29 @@ export function itemLine(
         unit_price: editableAmount(item.sellPrice),
         cost_price: editableAmount(item.costPrice ?? null),
         tax_rate_key: isOffered ? rateKey : '',
+        stock: item.stock,
     };
+}
+
+/**
+ * How many of each item the lines ask for together, to hold against what is
+ * on hand. A quantity that is not a number yet counts for nothing.
+ */
+export function quantitiesByItem(
+    lines: DocumentLineValues[],
+): Map<number, number> {
+    const quantities = new Map<number, number>();
+
+    for (const { catalogue_item_id: item, quantity } of lines) {
+        if (item !== null) {
+            quantities.set(
+                item,
+                (quantities.get(item) ?? 0) + (Number(quantity) || 0),
+            );
+        }
+    }
+
+    return quantities;
 }
 
 /** What a request sends. Someone who may not see cost prices sends none. */
@@ -136,10 +167,15 @@ export function documentPayload(values: DocumentValues, seesCost: boolean) {
         ...values.texts,
         discount_type: values.discount_type,
         discount_value: values.discount_value,
-        lines: values.lines.map(({ key: _key, cost_price, ...line }) => ({
-            ...line,
-            ...(seesCost && { cost_price }),
-        })),
+        ...(values.applies_promotions !== undefined && {
+            applies_promotions: values.applies_promotions,
+        }),
+        lines: values.lines.map(
+            ({ key: _key, stock: _stock, cost_price, ...line }) => ({
+                ...line,
+                ...(seesCost && { cost_price }),
+            }),
+        ),
     };
 }
 

@@ -22,6 +22,8 @@ type Props = {
     tax: DocumentTaxChoices;
     pricesIncludeTax: boolean;
     canSearchCatalogue: boolean;
+    /** Whether lines say how many of their item are on hand. */
+    showsStock?: boolean;
 };
 
 /** The lines of a draft quote or invoice, with the ways to add one. */
@@ -31,6 +33,7 @@ export function DocumentLinesEditor({
     tax,
     pricesIncludeTax,
     canSearchCatalogue,
+    showsStock = false,
 }: Props) {
     const [announcement, setAnnouncement] = useState('');
     const { calculation, changeLines, errors, seesCost } = builder;
@@ -74,6 +77,7 @@ export function DocumentLinesEditor({
             ) : (
                 <DocumentLineList
                     lines={lines}
+                    showsStock={showsStock}
                     lineTotals={calculation.lineTotals}
                     currency={currency}
                     tax={tax}

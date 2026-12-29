@@ -202,14 +202,15 @@ final class RecordActions
         $update = ['quotes.quote.update'];
         $send = ['quotes.quote.send'];
         $message = ['message' => 'a personal text in the email'];
+        $promotions = ['applies_promotions' => 'optional; false gives no promotions. A line with a discount of its own, also 0 percent, gets none either'];
 
         return [
             self::read('quotes.index', $area, 'List the quotes. '.self::LIST_HINT, self::LIST, $view),
             self::read('quotes.show', $area, 'Read one quote with its lines, totals, versions and what can be done with it.', permissions: $view),
             self::read('quotes.edit', $area, 'Read a draft quote as its form has it, with the tax rates to choose from.', permissions: $update),
             self::change('quotes.store', $area, 'Add an empty draft quote to an open deal. Fill it with quotes.update.', permissions: ['quotes.quote.create']),
-            self::change('quotes.update', $area, 'Save a draft quote. "lines" replaces every line; keep the "id" of a line that stays.', self::lineFields(), $update),
-            self::read('quotes.calculate', $area, 'Work out the totals of a draft without saving it. Takes the fields of quotes.update.', ['quote_id' => 'required; id of the draft', ...self::lineFields()], $update),
+            self::change('quotes.update', $area, 'Save a draft quote. "lines" replaces every line; keep the "id" of a line that stays. Promotions that run today are applied by themselves.', [...$promotions, ...self::lineFields()], $update),
+            self::read('quotes.calculate', $area, 'Work out the totals of a draft without saving it. Takes the fields of quotes.update.', ['quote_id' => 'required; id of the draft', ...$promotions, ...self::lineFields()], $update),
             self::sensitive('quotes.send', $area, 'Send a draft quote to the customer by email. It can no longer be changed.', $message, $send),
             self::sensitive('quotes.resend', $area, 'Email a sent quote to the customer again.', $message, $send),
             self::change('quotes.revise', $area, 'Make a new draft version of a sent quote. The customer notices nothing until it is sent.', permissions: $update),
@@ -315,6 +316,15 @@ final class RecordActions
         $view = ['catalogue.item.view'];
         $update = ['catalogue.item.update'];
         $fields = ['sell_price' => 'an amount', 'custom_fields' => self::CUSTOM_FIELDS['custom_fields']];
+        $promotion = [
+            'buy_quantity' => 'for buy_pay: a whole number, as text',
+            'pay_quantity' => 'for buy_pay: how many of those are paid for, as text',
+            'amount_off' => 'for amount_off: the amount off each unit',
+            'percent' => 'for first_order: a percentage, as text',
+            'scope' => 'which items it is for; first_order is always for the whole quote',
+            'item_ids' => 'for the scope items: ids of catalogue items',
+            'ends_on' => 'the last day; null for none',
+        ];
         $price = ['filters' => 'the filters of catalogue.items.index that choose the items; [] for all', 'value' => 'a number, as text'];
 
         return [
@@ -325,6 +335,16 @@ final class RecordActions
             self::change('catalogue.items.update', $area, 'Change an item. Quotes and invoices that have it stay as they are.', $fields, $update),
             self::sensitive('catalogue.items.archive', $area, 'Archive an item. It is no longer offered for new lines.', permissions: $update),
             self::change('catalogue.items.unarchive', $area, 'Restore an archived item.', permissions: $update),
+            self::change('catalogue.items.stock', $area, 'Change how many of a product are on hand. The first count starts counting its stock. Issued invoices take their products off by themselves.', [
+                'kind' => 'count (the new quantity on hand), received (adds) or removed (takes off)',
+                'quantity' => 'a number, as text',
+                'note' => 'optional; why',
+                'low_at' => 'optional; the quantity from which the stock counts as low; leave it out to keep it',
+            ], ['catalogue.stock.update']),
+            self::change('catalogue.items.stock.stop', $area, 'Stop counting the stock of a product and forget how many are on hand. Its history stays.', permissions: ['catalogue.stock.update']),
+            self::read('catalogue.promotions.index', $area, 'List the promotions with their days and whether they run today.', permissions: $view),
+            self::sensitive('catalogue.promotions.store', $area, 'Add a promotion. From its first day it lowers the price of every draft quote it fits, when that is saved.', $promotion, ['catalogue.promotion.update']),
+            self::sensitive('catalogue.promotions.update', $area, 'Change a promotion, or switch it off with is_active. Quotes that were sent keep their price.', $promotion, ['catalogue.promotion.update']),
             self::read('catalogue.price-changes.preview', $area, 'Show what a change of many prices at once would do, without doing it.', $price, $update),
             self::sensitive('catalogue.price-changes.store', $area, 'Change many prices at once. Preview it first.', $price, $update),
             self::sensitive('catalogue.price-changes.resume', $area, 'Go on with a price change that stopped halfway.', permissions: $update),

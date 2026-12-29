@@ -22,7 +22,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * SKU, price, cost and tax rate are copies, so later changes in the
  * catalogue or the settings change nothing. `catalogue_item_id` is null for
  * a line written by hand. `cost_price` is for the margin and never shown to
- * customers. The amounts come from the calculator.
+ * customers. With a `promotion_id` the discount comes from that promotion,
+ * not from a person (DES-0027). The amounts come from the calculator.
  *
  * @property int $id
  * @property int $quote_id
@@ -36,6 +37,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property Money|null $cost_price
  * @property DiscountType|null $discount_type
  * @property numeric-string|null $discount_value
+ * @property int|null $promotion_id
+ * @property string|null $promotion_name
  * @property string $tax_rate_key
  * @property string $tax_name
  * @property numeric-string $tax_percent
@@ -50,7 +53,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Quote $quote
  * @property-read CatalogueItem|null $item
  */
-#[Fillable(['quote_id', 'position', 'catalogue_item_id', 'sku', 'description', 'quantity', 'unit', 'unit_price', 'cost_price', 'discount_type', 'discount_value', 'tax_rate_key', 'tax_name', 'tax_percent', 'subtotal', 'discount', 'document_discount_share', 'net', 'tax', 'total'])]
+#[Fillable(['quote_id', 'position', 'catalogue_item_id', 'sku', 'description', 'quantity', 'unit', 'unit_price', 'cost_price', 'discount_type', 'discount_value', 'promotion_id', 'promotion_name', 'tax_rate_key', 'tax_name', 'tax_percent', 'subtotal', 'discount', 'document_discount_share', 'net', 'tax', 'total'])]
 #[UseFactory(QuoteLineFactory::class)]
 class QuoteLine extends Model
 {
@@ -89,6 +92,7 @@ class QuoteLine extends Model
             discount: $this->discount,
             net: $this->net,
             tax: $this->tax,
+            promotion: $this->promotion_name,
         );
     }
 
@@ -106,6 +110,7 @@ class QuoteLine extends Model
             'cost_price' => AsMoney::class,
             'discount_type' => DiscountType::class,
             'discount_value' => 'decimal:4',
+            'promotion_id' => 'integer',
             'tax_percent' => 'decimal:4',
             'subtotal' => AsMoney::rounded(),
             'discount' => AsMoney::rounded(),

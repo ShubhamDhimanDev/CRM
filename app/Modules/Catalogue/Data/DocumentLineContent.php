@@ -26,4 +26,9 @@ final readonly class DocumentLineContent
         public bool $includesCost = false,
         public ?string $costPrice = null,
     ) {}
+
+    public function withDiscount(DocumentDiscount $discount): self
+    {
+        return new self(...[...get_object_vars($this), 'discount' => $discount]);
+    }
 }

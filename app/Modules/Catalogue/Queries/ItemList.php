@@ -4,6 +4,7 @@ namespace App\Modules\Catalogue\Queries;
 
 use App\Modules\Catalogue\Enums\ItemAvailability;
 use App\Modules\Catalogue\Enums\ItemType;
+use App\Modules\Catalogue\Enums\StockLevel;
 use App\Modules\Catalogue\Models\CatalogueItem;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Data\Lists\ActiveFilter;
@@ -46,6 +47,13 @@ class ItemList
                 ListColumn::attribute('sell_price', __('Sell price'), ListFieldType::Money),
                 ListColumn::attribute('cost_price', __('Cost price'), ListFieldType::Money, nullable: true, permission: CatalogueItem::VIEW_COST_PERMISSION),
                 $this->labelColumn('tax_rate', __('Tax rate'), $this->taxRateName(...)),
+                new ListColumn(
+                    key: 'stock',
+                    label: __('Stock'),
+                    type: ListFieldType::Number,
+                    value: fn (Model $item): ?float => $item instanceof CatalogueItem && $item->stock_quantity !== null ? (float) $item->stock_quantity : null,
+                    sort: ListColumn::nullSafeSort('stock_quantity', ListFieldType::Number),
+                ),
                 $this->labelColumn('status', __('Status'), fn (CatalogueItem $item): string => __($item->availability()->label())),
                 ListColumn::attribute('created_at', __('Created'), ListFieldType::Date),
                 ListColumn::attribute('updated_at', __('Changed'), ListFieldType::Date),
@@ -60,6 +68,7 @@ class ItemList
                 ListFilters::money('sell_price', __('Sell price'), 'sell_price'),
                 ListFilters::money('cost_price', __('Cost price'), 'cost_price', nullable: true, permission: CatalogueItem::VIEW_COST_PERMISSION),
                 $this->taxRateFilter(),
+                $this->stockFilter(),
                 $this->statusFilter(),
                 ListFilters::date('created_at', __('Created'), 'created_at'),
                 ListFilters::date('updated_at', __('Changed'), 'updated_at'),
@@ -124,6 +133,42 @@ class ItemList
             options: fn (array $active): array => array_map(
                 fn (array $rate): array => ['value' => $rate['key'], 'label' => $rate['name']],
                 $this->settings->get(TaxSettings::class)->rates,
+            ),
+        );
+    }
+
+    private function stockFilter(): ListFilter
+    {
+        return new ListFilter(
+            key: 'stock',
+            label: __('Stock'),
+            type: ListFieldType::Select,
+            operators: [FilterOperator::IsAnyOf],
+            apply: function (Builder $query, FilterOperator $operator, string|array|null $value): Builder {
+                $chosen = array_map(StockLevel::tryFrom(...), (array) $value);
+
+                if ($chosen === [] || in_array(null, $chosen, true)) {
+                    throw new InvalidArgumentException('Choose stock levels from the list.');
+                }
+
+                return $query->where(function (Builder $items) use ($chosen): void {
+                    $onHand = $items->qualifyColumn('stock_quantity');
+                    $lowAt = $items->qualifyColumn('stock_low_at');
+
+                    foreach ($chosen as $level) {
+                        $items->orWhere(fn (Builder $query): Builder => match ($level) {
+                            StockLevel::NotCounted => $query->whereNull($onHand),
+                            StockLevel::Out => $query->where($onHand, '<=', 0),
+                            StockLevel::Low => $query->where($onHand, '>', 0)->whereColumn($onHand, '<=', $lowAt),
+                            StockLevel::InStock => $query->where($onHand, '>', 0)
+                                ->where(fn (Builder $enough): Builder => $enough->whereNull($lowAt)->orWhereColumn($onHand, '>', $lowAt)),
+                        });
+                    }
+                });
+            },
+            options: array_map(
+                fn (StockLevel $level): array => ['value' => $level->value, 'label' => __($level->label())],
+                StockLevel::cases(),
             ),
         );
     }

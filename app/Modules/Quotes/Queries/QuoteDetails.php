@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Catalogue\Data\DocumentTaxTotal;
 use App\Modules\Catalogue\Data\PrintableLine;
 use App\Modules\Catalogue\Models\CatalogueItem;
+use App\Modules\Catalogue\Queries\ItemDetails;
 use App\Modules\Communications\Queries\LastMessageAbout;
 use App\Modules\Pipelines\Enums\DealStatus;
 use App\Modules\Platform\Data\Currency;
@@ -34,7 +35,8 @@ class QuoteDetails
      */
     public function handle(Quote $quote, User $user): array
     {
-        $quote->loadMissing(['deal:id,title,status,owner_id,team_id,deleted_at', 'contact', 'owner:id,name', 'team:id,name', 'creator:id,name', 'lines', 'revisedFrom']);
+        $showsStock = in_array($quote->status, [QuoteStatus::Draft, QuoteStatus::Sent], true) && $user->can(CatalogueItem::VIEW_PERMISSION);
+        $quote->loadMissing(['deal:id,title,status,owner_id,team_id,deleted_at', 'contact', 'owner:id,name', 'team:id,name', 'creator:id,name', $showsStock ? 'lines.item' : 'lines', 'revisedFrom']);
         $seesCost = $this->seesCost($user);
 
         return [
@@ -60,8 +62,8 @@ class QuoteDetails
             'pricesIncludeTax' => $quote->prices_include_tax,
             'intro' => $quote->intro,
             'terms' => $quote->terms,
-            'discountType' => $quote->discount_type?->value,
-            'discountValue' => $quote->discount_value,
+            ...$this->discount($quote),
+            'appliesPromotions' => $quote->applies_promotions,
             'issueDate' => $quote->issue_date,
             'validUntil' => $quote->valid_until,
             'createdAt' => $quote->created_at?->toIso8601String(),
@@ -74,7 +76,7 @@ class QuoteDetails
             'cancelledAt' => $quote->cancelled_at?->toIso8601String(),
             'revisedFrom' => $quote->revisedFrom === null ? null : $this->reference($quote->revisedFrom),
             'hasPdf' => $quote->status === QuoteStatus::Draft || $this->quotePdf->storedPath($quote) !== null,
-            'lines' => array_values($quote->lines->map(fn (QuoteLine $line): array => $this->line($line, $seesCost))->all()),
+            'lines' => array_values($quote->lines->map(fn (QuoteLine $line): array => [...$this->line($line, $seesCost), 'stock' => $showsStock ? ItemDetails::stock($line->item) : null])->all()),
             'totals' => $this->storedTotals($quote, $seesCost),
         ];
     }
@@ -96,6 +98,11 @@ class QuoteDetails
     public function preview(PricedQuote $priced, User $user): array
     {
         $preview = $priced->totals->toArray();
+        $preview['totals']['promotion'] = $priced->promotion?->name;
+
+        foreach ($priced->lines as $index => ['columns' => $values]) {
+            $preview['lines'][$index]['promotion'] = $values['promotion_name'] ?? null;
+        }
 
         if ($this->seesCost($user)) {
             $preview['totals']['margin'] = $priced->margin->toArray();
@@ -135,6 +142,19 @@ class QuoteDetails
     }
 
     /**
+     * The discount a person entered. That of a promotion is worked out anew
+     * on every save, so the form must not send it back as one of theirs.
+     *
+     * @return array{discountType: string|null, discountValue: string|null}
+     */
+    private function discount(Quote|QuoteLine $record): array
+    {
+        return $record->promotion_id !== null
+            ? ['discountType' => null, 'discountValue' => null]
+            : ['discountType' => $record->discount_type?->value, 'discountValue' => $record->discount_value];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function line(QuoteLine $line, bool $seesCost): array
@@ -148,8 +168,8 @@ class QuoteDetails
             'unit' => $line->unit,
             'unitPrice' => $line->unit_price->storageValue(),
             ...($seesCost ? ['costPrice' => $line->cost_price?->storageValue()] : []),
-            'discountType' => $line->discount_type?->value,
-            'discountValue' => $line->discount_value,
+            ...$this->discount($line),
+            'promotion' => $line->promotion_name,
             'taxRateKey' => $line->tax_rate_key,
             'taxName' => $line->tax_name,
             'taxPercent' => $line->tax_percent,
@@ -176,6 +196,7 @@ class QuoteDetails
             'subtotal' => $quote->subtotal->storageValue(),
             'discountTotal' => $quote->discount_total->storageValue(),
             'netTotal' => $quote->net_total->storageValue(),
+            'promotion' => $quote->promotion_name,
             'taxTotal' => $quote->tax_total->storageValue(),
             'total' => $quote->total->storageValue(),
             'taxes' => array_map(fn (DocumentTaxTotal $tax): array => $tax->toArray(), DocumentTaxTotal::ofLines($quote->lines->map(fn (QuoteLine $line): PrintableLine => $line->printable()))),

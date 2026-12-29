@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Catalogue\Database\Factories\CatalogueItemFactory;
 use App\Modules\Catalogue\Enums\ItemAvailability;
 use App\Modules\Catalogue\Enums\ItemType;
+use App\Modules\Catalogue\Enums\StockLevel;
 use App\Modules\Platform\Contracts\Concerns\HasCustomFields;
 use App\Modules\Platform\Contracts\Concerns\RecordsAudit;
 use App\Modules\Platform\Data\Casts\AsMoney;
@@ -26,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * Prices are in the install currency and include tax or not as
  * `platform.tax` says. `tax_rate_key` null means the default rate.
+ * `stock_quantity` null means that its stock is not counted (DES-0027);
+ * `RecordStockMovement` changes it.
  * `cost_price` is only for holders of `catalogue.item.view_cost`. Archived,
  * never deleted.
  *
@@ -39,6 +42,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property Money|null $cost_price
  * @property Money $sell_price
  * @property string|null $tax_rate_key
+ * @property numeric-string|null $stock_quantity
+ * @property numeric-string|null $stock_low_at
  * @property bool $is_active
  * @property CarbonImmutable|null $archived_at
  * @property int|null $created_by
@@ -48,7 +53,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read User|null $creator
  * @property-read User|null $updater
  */
-#[Fillable(['type', 'sku', 'name', 'description', 'unit', 'cost_price', 'sell_price', 'tax_rate_key', 'is_active', 'archived_at', 'created_by', 'updated_by'])]
+#[Fillable(['type', 'sku', 'name', 'description', 'unit', 'cost_price', 'sell_price', 'tax_rate_key', 'stock_quantity', 'stock_low_at', 'is_active', 'archived_at', 'created_by', 'updated_by'])]
 #[UseFactory(CatalogueItemFactory::class)]
 class CatalogueItem extends Model
 {
@@ -62,6 +67,8 @@ class CatalogueItem extends Model
     public const string VIEW_COST_PERMISSION = 'catalogue.item.view_cost';
 
     public const string UPDATE_PERMISSION = 'catalogue.item.update';
+
+    public const string UPDATE_STOCK_PERMISSION = 'catalogue.stock.update';
 
     /**
      * The form of a SKU that is unique and searched: `ab-1 ` and `AB-1` are
@@ -80,6 +87,16 @@ class CatalogueItem extends Model
             $this->isArchived() => ItemAvailability::Archived,
             $this->is_active => ItemAvailability::Active,
             default => ItemAvailability::Off,
+        };
+    }
+
+    public function stockLevel(): StockLevel
+    {
+        return match (true) {
+            $this->stock_quantity === null => StockLevel::NotCounted,
+            (float) $this->stock_quantity <= 0 => StockLevel::Out,
+            $this->stock_low_at !== null && (float) $this->stock_quantity <= (float) $this->stock_low_at => StockLevel::Low,
+            default => StockLevel::InStock,
         };
     }
 
@@ -137,6 +154,8 @@ class CatalogueItem extends Model
             'type' => ItemType::class,
             'cost_price' => AsMoney::class,
             'sell_price' => AsMoney::class,
+            'stock_quantity' => 'decimal:4',
+            'stock_low_at' => 'decimal:4',
             'is_active' => 'boolean',
             'archived_at' => 'immutable_datetime',
             'created_by' => 'integer',

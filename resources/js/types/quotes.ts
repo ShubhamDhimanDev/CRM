@@ -48,6 +48,8 @@ export type QuoteDetails = {
     terms: string | null;
     discountType: DiscountType | null;
     discountValue: string | null;
+    /** Whether saving looks for promotions. */
+    appliesPromotions: boolean;
     issueDate: string | null;
     validUntil: string | null;
     createdAt: string | null;

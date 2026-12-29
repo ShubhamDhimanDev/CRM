@@ -1,5 +1,6 @@
 import { DiscountFields } from '@/components/documents/discount-fields';
 import { DocumentTotals } from '@/components/documents/document-totals';
+import { Checkbox } from '@/components/ui/checkbox';
 import type { DocumentBuilder } from '@/hooks/use-document-builder';
 import { fieldError } from '@/lib/form-errors';
 
@@ -40,6 +41,23 @@ export function DocumentDiscountTotals({
                         onChange={builder.changeDiscount}
                     />
                 </div>
+                {values.applies_promotions !== undefined && (
+                    <div className="space-y-1">
+                        <label className="flex items-center gap-2 text-sm">
+                            <Checkbox
+                                checked={values.applies_promotions}
+                                onCheckedChange={(checked) =>
+                                    builder.changePromotions(checked === true)
+                                }
+                            />
+                            Apply promotions
+                        </label>
+                        <p className="text-sm text-muted-foreground">
+                            A discount you enter yourself takes the place of a
+                            promotion.
+                        </p>
+                    </div>
+                )}
             </div>
             <DocumentTotals
                 totals={calculation.totals}

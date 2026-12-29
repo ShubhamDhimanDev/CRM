@@ -79,6 +79,16 @@ to come.
 - **Refunds:** give money back by hand or through Stripe, up to what the credit notes
   leave to refund. A restricted Stripe key needs write access to Refunds.
 
+### Stock and promotions
+
+- **Stock:** count how many of a product are on hand. Quotes show it to staff and warn
+  when there is not enough; an issued invoice takes its products off and a voided one
+  puts them back. Products that nobody counts work as before.
+- **Promotions:** buy a number and pay for fewer, an amount off each, or a percentage off
+  a first order, between two dates. Quotes get the best one by themselves when they are
+  saved; a discount by hand wins. Under Catalogue, Promotions.
+- New rights: `catalogue.stock.update` (Admin, Manager) and `catalogue.promotion.update` (Admin).
+
 ### Backups
 
 - Every day the database, the uploaded files and the settings of the server are backed

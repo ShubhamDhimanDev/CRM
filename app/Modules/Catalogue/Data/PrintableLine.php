@@ -12,6 +12,7 @@ final readonly class PrintableLine
 {
     /**
      * @param  Money  $subtotal  Quantity times unit price, before discounts
+     * @param  string|null  $promotion  The promotion the discount comes from
      */
     public function __construct(
         public string $description,
@@ -24,5 +25,6 @@ final readonly class PrintableLine
         public Money $discount,
         public Money $net,
         public Money $tax,
+        public ?string $promotion = null,
     ) {}
 }

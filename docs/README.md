@@ -248,6 +248,8 @@ _Last updated: 2026-12-28_
 - **Ad spend (2026-12-29):** entered by hand or imported, with the cost per lead and the
   return in the source report (TASK-0280, in review). [DES-0024](designs/DES-0024-reports-exports-email.md)
   waits for the user.
+- **Stock levels and promotions (2026-12-29):** built (TASK-0270, TASK-0271, in review);
+  [DES-0027](designs/DES-0027-stock-levels-promotions.md) waits for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none
