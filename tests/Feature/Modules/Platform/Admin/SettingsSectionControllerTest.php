@@ -95,6 +95,15 @@ it('shows a section with its values and the admin menu from the registry', funct
         ]);
 });
 
+it('lists lead and booking pages under their own headings, not under sales', function () {
+    $menu = adminMenu($this->actingAs(adminUser())->get(sectionUrl('brand'))->assertOk());
+
+    expect(array_column($menu['leads']['items'], 'key'))->toContain('leads.sources', 'leads.assignment-rules')
+        ->and(array_column($menu['scheduling']['items'], 'key'))->toContain('scheduling.technicians', 'scheduling.vehicles')
+        ->and(array_column($menu['sales']['items'], 'key'))->toContain('pipelines.pipelines')
+        ->not->toContain('leads.sources', 'scheduling.technicians');
+});
+
 it('opens every Platform section for the Owner', function (string $section, string $page) {
     $this->actingAs(userWithRole(DefaultRole::Owner))
         ->withSession(['auth.password_confirmed_at' => time()])

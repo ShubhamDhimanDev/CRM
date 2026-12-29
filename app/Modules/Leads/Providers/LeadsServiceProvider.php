@@ -214,7 +214,7 @@ class LeadsServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(SettingsSectionRegistry::class, function (SettingsSectionRegistry $sections): void {
             $sections->add(new SettingsSection(
-                key: LeadCaptureSettings::group(), module: LeadsModule::key(), label: 'Repeat leads', group: AdminGroup::Sales, order: 51,
+                key: LeadCaptureSettings::group(), module: LeadsModule::key(), label: 'Repeat leads', group: AdminGroup::Leads, order: 51,
                 page: 'leads/admin/settings/capture', permission: 'leads.settings.update', settingsClass: LeadCaptureSettings::class,
                 description: 'What happens when somebody writes again, and the source of leads entered by hand.',
                 props: fn (): array => ['manualSources' => LeadSource::query()
@@ -227,18 +227,18 @@ class LeadsServiceProvider extends ServiceProvider
                     ->all()],
             ));
             $sections->add(new SettingsSection(
-                key: LeadChannelsSettings::group(), module: LeadsModule::key(), label: 'Channels', group: AdminGroup::Sales, order: 52,
+                key: LeadChannelsSettings::group(), module: LeadsModule::key(), label: 'Channels', group: AdminGroup::Leads, order: 52,
                 page: 'leads/admin/settings/channels', permission: 'leads.settings.update', settingsClass: LeadChannelsSettings::class,
                 description: 'The channels leads are sorted into. The channel rules decide which lead gets which.',
                 props: fn (): array => ['fixedChannel' => LeadChannelsSettings::OTHER],
             ));
             $sections->add(new SettingsSection(
-                key: LeadEscalationSettings::group(), module: LeadsModule::key(), label: 'Lead response', group: AdminGroup::Sales, order: 53,
+                key: LeadEscalationSettings::group(), module: LeadsModule::key(), label: 'Lead response', group: AdminGroup::Leads, order: 53,
                 page: 'leads/admin/settings/escalation', permission: 'leads.settings.update', settingsClass: LeadEscalationSettings::class,
                 description: 'What happens when nobody contacts a new lead in time.',
             ));
             $sections->add(new SettingsSection(
-                key: LeadScoringSettings::group(), module: LeadsModule::key(), label: 'Lead scoring', group: AdminGroup::Sales, order: 54,
+                key: LeadScoringSettings::group(), module: LeadsModule::key(), label: 'Lead scoring', group: AdminGroup::Leads, order: 54,
                 page: 'leads/admin/settings/scoring', permission: 'leads.settings.update', settingsClass: LeadScoringSettings::class,
                 description: 'What makes a lead promising, and when the managers are told.',
                 props: fn (): array => ['choices' => app(ScoringChoices::class)->handle()],
@@ -269,7 +269,7 @@ class LeadsServiceProvider extends ServiceProvider
                     module: LeadsModule::key(),
                     permission: 'leads.source.update',
                     area: NavigationArea::Admin,
-                    group: AdminGroup::Sales->value,
+                    group: AdminGroup::Leads->value,
                     order: 40,
                 ),
                 new NavigationItem(
@@ -280,7 +280,7 @@ class LeadsServiceProvider extends ServiceProvider
                     module: LeadsModule::key(),
                     permission: 'leads.channel_rule.update',
                     area: NavigationArea::Admin,
-                    group: AdminGroup::Sales->value,
+                    group: AdminGroup::Leads->value,
                     order: 45,
                 ),
                 new NavigationItem(
@@ -291,7 +291,7 @@ class LeadsServiceProvider extends ServiceProvider
                     module: LeadsModule::key(),
                     permission: 'leads.service_area.update',
                     area: NavigationArea::Admin,
-                    group: AdminGroup::Sales->value,
+                    group: AdminGroup::Leads->value,
                     order: 50,
                 ),
                 new NavigationItem(
@@ -302,7 +302,7 @@ class LeadsServiceProvider extends ServiceProvider
                     module: LeadsModule::key(),
                     permission: 'leads.assignment_rule.update',
                     area: NavigationArea::Admin,
-                    group: AdminGroup::Sales->value,
+                    group: AdminGroup::Leads->value,
                     order: 52,
                 ),
                 new NavigationItem(
@@ -313,7 +313,7 @@ class LeadsServiceProvider extends ServiceProvider
                     module: LeadsModule::key(),
                     permission: SubmissionList::VIEW_PERMISSION,
                     area: NavigationArea::Admin,
-                    group: AdminGroup::Sales->value,
+                    group: AdminGroup::Leads->value,
                     order: 55,
                 ),
                 new NavigationItem(
