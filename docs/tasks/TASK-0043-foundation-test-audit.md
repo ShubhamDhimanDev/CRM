@@ -2,14 +2,14 @@
 id: TASK-0043
 title: Audit and complete the M0 foundation tests
 type: task
-status: backlog
+status: in-review
 owner: tester
 priority: medium
 plan: PLAN-0001
 plan_rows: [36]
 depends_on: [TASK-0015, TASK-0017, TASK-0018, TASK-0019, TASK-0020, TASK-0025]
 created: 2026-12-10
-updated: 2026-12-28
+updated: 2026-12-29
 related: [REQ-0001, ADR-0005, ADR-0009]
 tags: [m0, tests, platform]
 ---
@@ -24,10 +24,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 ## Acceptance criteria
 
-- [ ] An architecture test fails if spatie's role/permission write APIs are used outside the Platform module.
-- [ ] Tests prove settings cache invalidation, module 404s and Gate denial for disabled modules, own/team visibility helpers, and audit entries for every authorization change.
-- [ ] Tests prove `/register` is unavailable and the invitation flow rejects expired, revoked and used links.
-- [ ] The full suite passes with `php artisan test --compact`; results are recorded in the activity log.
+- [x] An architecture test fails if spatie's role/permission write APIs are used outside the Platform module.
+- [x] Tests prove settings cache invalidation, module 404s and Gate denial for disabled modules, own/team visibility helpers, and audit entries for every authorization change.
+- [x] Tests prove `/register` is unavailable and the invitation flow rejects expired, revoked and used links.
+- [x] The full suite passes with `php artisan test --compact`; results are recorded in the activity log.
 
 ## Implementation notes
 
@@ -37,10 +37,10 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 ## Checklist
 
-- [ ] Code implemented
-- [ ] Tests added and passing (`php artisan test --compact <paths>`)
-- [ ] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
-- [ ] `npm run check` / `npm run types:check` clean (frontend)
+- [x] Code implemented
+- [x] Tests added and passing (`php artisan test --compact <paths>`)
+- [x] `vendor/bin/pint --dirty --format agent` / `composer types:check` clean (PHP)
+- [x] `npm run check` / `npm run types:check` clean (frontend)
 - [ ] Reviewed (link REV)
 
 ## Activity log
@@ -148,6 +148,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 - 2026-12-28 - tester - the checks postponed for M2 are covered by [TASK-0115](TASK-0115-m2-tests.md), except those listed in [TASK-0160](TASK-0160-remaining-m2-checks.md).
 - 2026-12-28 - main session - TASK-0082 and TASK-0134 wrote the main tests for the M1 and M3 entries above (roles and record access, matching, capture, assignment, moving and closing deals, import, export, the agenda, bookings, reminders, mailbox, SMS, dashboard figures). Still open from them: the browser checks, two requests at once on two connections, word search on MySQL, large files and real outside accounts.
 - 2026-12-28 - tester - [TASK-0160](TASK-0160-remaining-m2-checks.md) covers the rest of the M2 checks. Still open: a screen reader, and real Stripe and mail ([TASK-0161](TASK-0161-real-stripe-and-mail.md)).
+- 2026-12-29 - tester - criteria checked against the tests; added what was missing: two-factor login per role with its audit entry and middleware, its reset from the server, and the audit entry of the first Owner. Suite: 2,853 tests on SQLite and MariaDB 10.11, on MySQL 8.0: 2,856 passed, with the fixes of this review. The browser checks listed above stay open and belong to TASK-0147. Status `in-review`.
 
 ## Outcome
 

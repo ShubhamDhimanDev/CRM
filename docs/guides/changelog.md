@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-26
-updated: 2026-12-28
+updated: 2026-12-29
 related: [TASK-0145, ADR-0008, PLAN-0001]
 tags: [release, changelog, versioning]
 ---
@@ -91,6 +91,7 @@ to come.
   stands with the enquiry.
 - Security headers on every page, and the same answer to "forgot password" for
   known and unknown addresses.
+- Inertia's developer tools stay off unless `INERTIA_DEVTOOLS_ENABLED` is set.
 - Reviews REV-0021 to REV-0025 cover sign-in, leads, payments, email, bookings, the
   Claude connection and the deploy.
 

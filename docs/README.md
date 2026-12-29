@@ -240,6 +240,9 @@ _Last updated: 2026-12-28_
 - **Security reviews (2026-12-28):** M0 to M3, the Claude connection and the deploy
   (REV-0021 to REV-0025, tasks in review). One design choice and the
   new deploy key on the server wait for the user.
+- **Phase 1 checks (2026-12-29):** speed, the whole suite on MariaDB and MySQL, and QA
+  reviews of M0 to M3 (REV-0026 to REV-0029). M0 and M1: go with follow-ups. M2 and M3
+  wait for real Stripe, mail and a Google mailbox (TASK-0161, TASK-0147).
 - **Credit notes and refunds (2026-12-28):** built (TASK-0230, TASK-0231, in review);
   [DES-0023](designs/DES-0023-credit-notes-refunds.md) waits for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)

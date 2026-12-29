@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-10
-updated: 2026-12-26
+updated: 2026-12-29
 related:
     [
         TASK-0007,
@@ -307,6 +307,11 @@ tags:
 > cleanup, 7 days after the end (`platform:prune-imports`). Audit events:
 > `pipelines.deal.imported`, `contacts.contact.imported`. `ImportFinished`
 > (Platform) replaces `LeadImportCompleted`.
+>
+> **Amended 2026-12-29 by [TASK-0142](../tasks/TASK-0142-mysql-performance-pass.md):**
+> a job of an import takes at most 5 seconds instead of 30, because one worker
+> does all queues and a new-lead alert waits for it. `LeadCaptured` says whether
+> the lead is imported; such a lead queues no alert and no automation.
 >
 > **Amended 2026-12-23 by [TASK-0064](../tasks/TASK-0064-meta-lead-fetch-mapping.md):**
 > each form of an ad platform is a lead source of its own, with the key

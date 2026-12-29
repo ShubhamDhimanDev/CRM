@@ -30,9 +30,9 @@ use RuntimeException;
  */
 class ExampleDataSeeder extends Seeder
 {
-    public const int DEALS = 30_000;
+    public const int DEALS = 50_000;
 
-    private const int CONTACTS = 24_000;
+    private const int CONTACTS = 40_000;
 
     private const int CHUNK = 500;
 

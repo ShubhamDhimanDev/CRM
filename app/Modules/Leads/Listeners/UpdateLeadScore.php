@@ -17,6 +17,9 @@ use App\Modules\Platform\Events\CustomFieldValuesSaved;
  * "Scoring"): it came in, its fields were saved, the customer responded or it
  * was reopened. Not queued, so the page after a save shows the new score; the
  * alert itself is sent by a queue.
+ *
+ * New deals of an import are scored together when it ends
+ * (`ScoreImportedLeads`): one at a time takes a fifth of the import's time.
  */
 class UpdateLeadScore
 {
@@ -31,6 +34,7 @@ class UpdateLeadScore
             $event instanceof CustomFieldValuesSaved => $event->entity === Deal::ALIAS ? $event->entityId : null,
             $event instanceof ActivityLogged => $event->type === ManualEntryRules::CALL && $event->contextType === Deal::ALIAS ? $event->contextId : null,
             $event instanceof InboundEmailReceived => ! $event->isAutomatic && $event->contextType === Deal::ALIAS ? $event->contextId : null,
+            $event instanceof LeadCaptured => $event->isNewDeal && $event->isImported ? null : $event->dealId,
             default => $event->dealId,
         };
 

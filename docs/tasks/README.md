@@ -14,11 +14,12 @@ milestone starts.
 
 ## In progress
 
-| ID                                                  | Title                                           | Owner             | Priority | Plan                                                | Updated    |
-| --------------------------------------------------- | ----------------------------------------------- | ----------------- | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0040](TASK-0040-staging-environment-setup.md) | Set up the single shared staging environment    | devops-engineer   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0142](TASK-0142-mysql-performance-pass.md)    | Check the speed on MySQL with realistic amounts | database-engineer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0145](TASK-0145-release-preparation-1-0-0.md) | Prepare release 1.0.0                           | devops-engineer   | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| ID                                                  | Title                                        | Owner           | Priority | Plan                                                | Updated    |
+| --------------------------------------------------- | -------------------------------------------- | --------------- | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0040](TASK-0040-staging-environment-setup.md) | Set up the single shared staging environment | devops-engineer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0145](TASK-0145-release-preparation-1-0-0.md) | Prepare release 1.0.0                        | devops-engineer | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0117](TASK-0117-qa-review-m2.md)              | QA review and go/no-go for milestone M2      | qa-lead         | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
+| [TASK-0136](TASK-0136-qa-review-m3.md)              | QA review and go/no-go for milestone M3      | qa-lead         | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
 
 ## In review
 
@@ -145,6 +146,10 @@ milestone starts.
 | [TASK-0082](TASK-0082-m1-tests.md)                           | Write the M1 tests: visibility, dedupe and assignment edge cases         | tester             | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 | [TASK-0134](TASK-0134-m3-tests.md)                           | Write the M3 tests                                                       | tester             | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 | [TASK-0160](TASK-0160-remaining-m2-checks.md)                | Cover the remaining postponed checks of M2                               | tester             | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
+| [TASK-0142](TASK-0142-mysql-performance-pass.md)             | Check the speed on MySQL with realistic amounts                          | database-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
+| [TASK-0043](TASK-0043-foundation-test-audit.md)              | Audit and complete the M0 foundation tests                               | tester             | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
+| [TASK-0045](TASK-0045-qa-review-m0.md)                       | QA review and go/no-go for milestone M0                                  | qa-lead            | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
+| [TASK-0084](TASK-0084-qa-review-m1.md)                       | QA review and go/no-go for milestone M1                                  | qa-lead            | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
 
 ## Blocked
 
@@ -159,16 +164,11 @@ milestone starts.
 
 ## Backlog
 
-| ID                                              | Title                                      | Owner            | Priority | Plan                                                | Updated    |
-| ----------------------------------------------- | ------------------------------------------ | ---------------- | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0043](TASK-0043-foundation-test-audit.md) | Audit and complete the M0 foundation tests | tester           | medium   | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
-| [TASK-0045](TASK-0045-qa-review-m0.md)          | QA review and go/no-go for milestone M0    | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-10 |
-| [TASK-0084](TASK-0084-qa-review-m1.md)          | QA review and go/no-go for milestone M1    | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-22 |
-| [TASK-0117](TASK-0117-qa-review-m2.md)          | QA review and go/no-go for milestone M2    | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-23 |
-| [TASK-0136](TASK-0136-qa-review-m3.md)          | QA review and go/no-go for milestone M3    | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0146](TASK-0146-final-security-review.md) | Final security review of Phase 1           | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0147](TASK-0147-acceptance-on-staging.md) | Accept Phase 1 on staging                  | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0148](TASK-0148-first-client-install.md)  | Install the first client                   | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| ID                                              | Title                            | Owner            | Priority | Plan                                                | Updated    |
+| ----------------------------------------------- | -------------------------------- | ---------------- | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0146](TASK-0146-final-security-review.md) | Final security review of Phase 1 | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0147](TASK-0147-acceptance-on-staging.md) | Accept Phase 1 on staging        | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0148](TASK-0148-first-client-install.md)  | Install the first client         | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
 
 ## Done
 

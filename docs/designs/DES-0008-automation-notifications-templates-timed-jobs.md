@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-11
-updated: 2026-12-26
+updated: 2026-12-29
 related:
     [
         TASK-0010,
@@ -188,6 +188,8 @@ tags:
 > **Amended 2026-12-25 by [TASK-0112](../tasks/TASK-0112-automation-rules-page.md)
 > (rules page and log built):**
 >
+> - Amended 2026-12-29 by TASK-0142: a trigger may implement `IgnoresEvents` to say,
+>   from the event alone, that nothing needs to be queued.
 > - `Trigger`, `RecurringTrigger`, `Condition` and `Action` have a `label()`, a
 >   trigger names its anchors (`anchorLabel()`), and an action lists the
 >   parameters administrators may change (`paramFields()`). A parameter without a
