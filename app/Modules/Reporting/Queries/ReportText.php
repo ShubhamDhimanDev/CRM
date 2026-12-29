@@ -70,10 +70,22 @@ class ReportText
     }
 
     /**
+     * How many times something was won back, such as "4.2x".
+     */
+    public function times(?float $times): string
+    {
+        return $times === null ? self::NOTHING : Number::format($times, maxPrecision: 2, locale: $this->regional()->locale).'x';
+    }
+
+    /**
      * Without a currency sign while the install has no currency yet.
      */
-    public function money(Money $amount): string
+    public function money(?Money $amount): string
     {
+        if ($amount === null) {
+            return self::NOTHING;
+        }
+
         return $this->regional()->currency === null ? $amount->toDecimalString(2) : $this->formatter->format($amount);
     }
 

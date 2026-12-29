@@ -8,9 +8,13 @@ use App\Modules\Leads\Enums\SourceType;
 use App\Modules\Leads\Models\LeadSource;
 use App\Modules\Pipelines\Enums\DealStatus;
 use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Data\Money;
+use App\Modules\Reporting\Data\AdFigures;
+use App\Modules\Reporting\Data\AdSpendTotals;
 use App\Modules\Reporting\Data\ReportPeriod;
 use App\Modules\Reporting\Data\ReportRow;
 use App\Modules\Reporting\Enums\Breakdown;
+use App\Modules\Reporting\Models\AdSpend;
 use Illuminate\Database\Query\Builder;
 use stdClass;
 
@@ -41,10 +45,13 @@ class DealBreakdown
 
     /**
      * The best first; deals without a source, owner or so on stand last.
+     * Ad spend goes with the deals of the same channel or campaign, and has a
+     * row of its own when there are none.
      *
+     * @param  AdSpendTotals  $spent  The ad spend of the same period
      * @return list<ReportRow>
      */
-    public function by(Breakdown $by, User $user, ReportPeriod $period): array
+    public function by(Breakdown $by, User $user, ReportPeriod $period, AdSpendTotals $spent = new AdSpendTotals): array
     {
         $found = $this->figures($user, $period)
             ->selectRaw(match ($by) {
@@ -64,12 +71,27 @@ class DealBreakdown
             if ($figures->group_key === null) {
                 $nameless = $this->row($by->emptyLabel(), $figures);
             } else {
-                $rows[] = $this->row($names[$figures->group_key] ?? (string) $figures->group_key, $figures);
+                $row = $this->row($names[$figures->group_key] ?? (string) $figures->group_key, $figures);
+                // MySQL already takes campaigns that differ in capitals together.
+                $key = $by === Breakdown::Campaign ? AdSpend::campaignKey((string) $figures->group_key) : (string) $figures->group_key;
+                $rows[$key] = isset($rows[$key]) ? ReportRow::together($rows[$key]->name, [$rows[$key], $row]) : $row;
+            }
+        }
+
+        foreach ($spent->by($by) as $key => ['name' => $name, 'amount' => $amount]) {
+            if ($key === '') {
+                // Leads without a campaign can be of any channel, so they are not what this bought.
+                $nameless = ($nameless ?? $this->row($by->emptyLabel(), null))->withAds(new AdFigures($amount));
+            } else {
+                $row = $rows[$key] ?? $this->row($names[$key] ?? $name, null);
+                $rows[$key] = $row->withAds(new AdFigures($amount, $row->leads, $row->value));
             }
         }
 
         usort($rows, fn (ReportRow $a, ReportRow $b): int => $b->value->compare($a->value)
-            ?: [$b->won, $b->leads, $a->name] <=> [$a->won, $a->leads, $b->name]);
+            ?: [$b->won, $b->leads] <=> [$a->won, $a->leads]
+            ?: ($b->ads->spend ?? Money::zero())->compare($a->ads->spend ?? Money::zero())
+            ?: $a->name <=> $b->name);
 
         if (count($rows) > self::ROWS_MAX) {
             $rest = array_splice($rows, self::ROWS_MAX);

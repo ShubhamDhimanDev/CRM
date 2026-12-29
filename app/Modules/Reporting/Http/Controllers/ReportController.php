@@ -12,6 +12,7 @@ use App\Modules\Reporting\Enums\PeriodChoice;
 use App\Modules\Reporting\Enums\ReportFormat;
 use App\Modules\Reporting\Enums\ReportType;
 use App\Modules\Reporting\Http\Requests\ReportRequest;
+use App\Modules\Reporting\Models\AdSpend;
 use App\Modules\Reporting\Queries\Reports;
 use App\Modules\Reporting\Queries\ReportText;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -37,7 +38,7 @@ class ReportController extends Controller
 
         return Inertia::render('reporting/report', [
             'report' => ['type' => $report->value, 'label' => $report->label()],
-            'reports' => array_map(fn (ReportType $type): array => ['type' => $type->value, 'label' => $type->label()], ReportType::cases()),
+            'reports' => $reports->links(),
             'period' => [
                 'choice' => $request->choice()->value,
                 'from' => $made->period->firstDay,
@@ -54,6 +55,9 @@ class ReportController extends Controller
                 'nameLabel' => $table->by->nameLabel(),
                 'rows' => array_map(fn (ReportRow $row): array => $row->toArray(), $table->rows),
             ], $made->tables),
+            'canViewAdSpend' => $user->can(AdSpend::VIEW_PERMISSION),
+            // The report shows none to somebody who sees only some of the deals.
+            'showsAdSpend' => $reports->showsAdSpend($user),
             'canExport' => $user->can(Reports::EXPORT_PERMISSION),
         ]);
     }

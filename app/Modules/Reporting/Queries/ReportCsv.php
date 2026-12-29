@@ -24,6 +24,7 @@ class ReportCsv
     {
         $currency = $this->settings->get(RegionalSettings::class)->currency;
         $decimals = $currency === null ? 2 : Currency::of($currency)->minorUnits();
+        $sign = $currency === null ? '' : " ({$currency})";
         $stream = fopen('php://temp', 'w+b');
 
         if ($stream === false || fwrite($stream, Csv::BYTE_ORDER_MARK) === false) {
@@ -39,11 +40,17 @@ class ReportCsv
             (string) $row->lost,
             $row->winRate() === null ? '' : (string) round($row->winRate() * 100, 2),
             $row->value->toDecimalString($decimals),
+            ...($report->hasAds() ? [
+                $row->ads?->spend->toDecimalString($decimals) ?? '',
+                $row->ads?->costPerLead()?->toDecimalString($decimals) ?? '',
+                (string) $row->ads?->returnOnSpend(),
+            ] : []),
         ]);
 
         Csv::put($stream, [
             __('Part'), __('Name'), __('Leads'), __('Time to first contact (minutes)'),
-            __('Won'), __('Lost'), __('Win rate (%)'), __('Won value').($currency === null ? '' : " ({$currency})"),
+            __('Won'), __('Lost'), __('Win rate (%)'), __('Won value').$sign,
+            ...($report->hasAds() ? [__('Ad spend').$sign, __('Cost per lead').$sign, __('Return on ad spend (times)')] : []),
         ]);
         $put($report->total->name, $this->days($report->period), $report->total);
         $put($report->before->name, $this->days($report->periodBefore), $report->before);

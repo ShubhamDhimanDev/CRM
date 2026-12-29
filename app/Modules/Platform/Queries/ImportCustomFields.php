@@ -92,9 +92,9 @@ class ImportCustomFields
      * the day and month in the order of the install's date format. Without
      * such an order only a date that can be read one way is taken.
      *
-     * @throws ValidationException keyed `custom_fields.<key>`
+     * @return string|null `Y-m-d`; null when the text cannot be read as a date
      */
-    private function date(CustomField $field, string $text): string
+    public function day(string $text): ?string
     {
         $format = $this->settings->get(RegionalSettings::class)->date_format;
 
@@ -109,17 +109,23 @@ class ImportCustomFields
                 default => [0, 0],
             };
         } else {
-            [$year, $month, $day] = [0, 0, 0];
+            return null;
         }
 
-        if (! checkdate($month, $day, $year)) {
-            throw ValidationException::withMessages(['custom_fields.'.$field->key => __('The :attribute must be a date such as :example.', [
-                'attribute' => $field->label,
-                'example' => implode(' '.__('or').' ', array_unique(['2026-12-23', (new DateTimeImmutable('2026-12-23'))->format($format->phpFormat())])),
-            ])]);
-        }
+        return checkdate($month, $day, $year) ? sprintf('%04d-%02d-%02d', $year, $month, $day) : null;
+    }
 
-        return sprintf('%04d-%02d-%02d', $year, $month, $day);
+    /**
+     * @throws ValidationException keyed `custom_fields.<key>`
+     */
+    private function date(CustomField $field, string $text): string
+    {
+        $format = $this->settings->get(RegionalSettings::class)->date_format;
+
+        return $this->day($text) ?? throw ValidationException::withMessages(['custom_fields.'.$field->key => __('The :attribute must be a date such as :example.', [
+            'attribute' => $field->label,
+            'example' => implode(' '.__('or').' ', array_unique(['2026-12-23', (new DateTimeImmutable('2026-12-23'))->format($format->phpFormat())])),
+        ])]);
     }
 
     /**

@@ -1,7 +1,10 @@
 import { Money } from '@/components/money';
 import { shortDuration } from '@/lib/duration';
 import { formatPercent } from '@/lib/percent';
+import { formatTimes } from '@/lib/times';
 import type { ReportTableData } from '@/types';
+
+const adHeadings = ['Ad spend', 'Cost per lead', 'Return on ad spend'];
 
 const headings = [
     'Leads',
@@ -14,6 +17,8 @@ const headings = [
 
 /** The figures of a report split by one thing, such as the source. */
 export function ReportTable({ table }: { table: ReportTableData }) {
+    const hasAds = table.rows.some(({ ads }) => ads !== null);
+
     return (
         <section className="space-y-3">
             <h3 className="text-xl font-normal">{table.label}</h3>
@@ -37,7 +42,10 @@ export function ReportTable({ table }: { table: ReportTableData }) {
                                 >
                                     {table.nameLabel}
                                 </th>
-                                {headings.map((heading) => (
+                                {(hasAds
+                                    ? [...headings, ...adHeadings]
+                                    : headings
+                                ).map((heading) => (
                                     <th
                                         key={heading}
                                         scope="col"
@@ -79,6 +87,27 @@ export function ReportTable({ table }: { table: ReportTableData }) {
                                     <td>
                                         <Money amount={row.value} />
                                     </td>
+                                    {hasAds && (
+                                        <>
+                                            <td>
+                                                <OptionalMoney
+                                                    amount={row.ads?.spend}
+                                                />
+                                            </td>
+                                            <td>
+                                                <OptionalMoney
+                                                    amount={
+                                                        row.ads?.costPerLead
+                                                    }
+                                                />
+                                            </td>
+                                            <td>
+                                                {formatTimes(
+                                                    row.ads?.returnOnSpend,
+                                                ) ?? '-'}
+                                            </td>
+                                        </>
+                                    )}
                                 </tr>
                             ))}
                         </tbody>
@@ -87,4 +116,8 @@ export function ReportTable({ table }: { table: ReportTableData }) {
             )}
         </section>
     );
+}
+
+function OptionalMoney({ amount }: { amount: string | null | undefined }) {
+    return amount ? <Money amount={amount} /> : '-';
 }

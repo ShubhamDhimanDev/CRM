@@ -22,4 +22,12 @@ final readonly class Report
         public ReportRow $before,
         public array $tables,
     ) {}
+
+    /**
+     * Whether there is ad spend to show, in this period or the one before.
+     */
+    public function hasAds(): bool
+    {
+        return $this->total->ads !== null || $this->before->ads !== null;
+    }
 }

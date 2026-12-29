@@ -16,4 +16,9 @@ final readonly class ReportTable
         public Breakdown $by,
         public array $rows,
     ) {}
+
+    public function hasAds(): bool
+    {
+        return array_any($this->rows, fn (ReportRow $row): bool => $row->ads !== null);
+    }
 }

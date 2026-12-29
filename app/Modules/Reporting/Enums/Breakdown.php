@@ -23,6 +23,14 @@ enum Breakdown: string
     }
 
     /**
+     * Whether ad spend is known by it.
+     */
+    public function hasAdSpend(): bool
+    {
+        return $this === self::Channel || $this === self::Campaign;
+    }
+
+    /**
      * The heading of the column with the names.
      */
     public function nameLabel(): string

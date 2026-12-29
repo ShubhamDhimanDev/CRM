@@ -131,7 +131,7 @@ test('the page shows the report of the address', function () {
         ->assertInertia(fn (Assert $page) => $page->component('reporting/report')
             ->where('report.type', 'sources')
             ->where('period.choice', 'custom')
-            ->where('total', ['name' => 'This period', 'leads' => 1, 'responseSeconds' => null, 'won' => 1, 'lost' => 0, 'winRate' => 1, 'value' => '100.1000'])
+            ->where('total', ['name' => 'This period', 'leads' => 1, 'responseSeconds' => null, 'won' => 1, 'lost' => 0, 'winRate' => 1, 'value' => '100.1000', 'ads' => null])
             ->has('tables', 3)
             ->where('canExport', true));
     $this->get(route('reporting.reports.show', ['period' => 'custom', 'from' => '2027-02-02', 'to' => '2027-02-01']))->assertSessionHasErrors('to');

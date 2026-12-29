@@ -7,8 +7,8 @@ use App\Modules\Platform\Enums\DependencyKind;
 
 /**
  * Reporting (DES-0001): figures over the records of other modules, the
- * sales dashboard, the reports with their exports and the report email. It
- * only reads, and has no tables.
+ * sales dashboard, the reports with their exports and the report email. Its
+ * only records are what was spent on ads.
  *
  * Optional.
  */
@@ -26,7 +26,7 @@ class ReportingModule implements ModuleDefinition
 
     public static function description(): string
     {
-        return 'The sales figures on the dashboard, and reports on sales and lead sources to open, export and get by email.';
+        return 'The sales figures on the dashboard, reports on sales and lead sources to open, export and get by email, and what your ads cost.';
     }
 
     public static function icon(): string

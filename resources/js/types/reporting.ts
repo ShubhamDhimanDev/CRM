@@ -42,6 +42,29 @@ export type ReportFigures = {
     winRate: number | null;
     /** As the server sent it ("1234.5000"). */
     value: string;
+    /** Null without ad spend, or for a user who may not see it. */
+    ads: AdFigures | null;
+};
+
+/** What ads cost next to what they brought in; amounts as the server sent them. */
+export type AdFigures = {
+    spend: string;
+    /** Null while they brought no lead, or when it cannot be told. */
+    costPerLead: string | null;
+    /** How many times the spend was won back. */
+    returnOnSpend: number | null;
+};
+
+/** Ad spend as its form takes it. */
+export type AdSpendEntry = {
+    id: number;
+    /** `YYYY-MM-DD`, both included. */
+    first_day: string;
+    last_day: string;
+    channel: string;
+    campaign: string | null;
+    amount: string;
+    note: string | null;
 };
 
 export type ReportTableData = {
