@@ -98,6 +98,25 @@ return [
             MARKDOWN,
     ],
     [
+        'key' => 'technician_on_the_way',
+        'channel' => 'email',
+        'name' => 'Technician on the way',
+        'subject' => '{{ booking.technician_first_name }} from {{ brand.name }} is on the way',
+        'body' => <<<'MARKDOWN'
+            Hi {{ contact.first_name | "there" }},
+
+            {{ booking.technician_first_name }} from {{ brand.name }} is on the way to you.
+
+            Expected arrival: **{{ booking.arrival_time | "soon" }}**
+            Address: {{ booking.address | "as agreed" }}
+
+            Traffic can change the time a little.
+
+            See you soon,
+            {{ brand.name }}
+            MARKDOWN,
+    ],
+    [
         'key' => 'review_request',
         'channel' => 'email',
         'name' => 'Review request',

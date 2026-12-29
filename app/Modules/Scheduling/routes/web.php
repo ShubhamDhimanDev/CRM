@@ -48,6 +48,7 @@ Route::middleware(['auth', 'verified', 'module:'.SchedulingModule::key()])->name
             Route::put('time', [BookingController::class, 'updateTime'])->name('time.update');
             Route::put('dispatch', [DispatchController::class, 'update'])->name('dispatch');
             Route::post('cancel', [BookingController::class, 'cancel'])->name('cancel');
+            Route::post('on-the-way', [BookingController::class, 'leave'])->name('leave');
             Route::post('complete', [BookingController::class, 'complete'])->name('complete');
             Route::put('checklist', [JobSheetController::class, 'tick'])->name('checklist.update');
             Route::post('photos', [JobSheetController::class, 'storePhoto'])->name('photos.store');

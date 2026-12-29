@@ -58,6 +58,7 @@ to come.
   confirmations and reminders to customers. On a phone, technicians navigate to a
   job, tick a checklist, add photos and let the customer sign. A dispatch board gives
   jobs to technicians and vehicles and opens the route of a day in Google Maps.
+  "On my way" emails the customer when the technician will arrive.
 - **Privacy:** erasing the personal data of a contact for good, by hand or 30 days
   after deleting or merging it.
 - **Automation:** rules with switches and waiting times, templates for customer

@@ -28,6 +28,7 @@ class BookingMergeFields implements MergeFieldProvider
             new MergeField('date', 'Day of the job', MergeFieldType::Date),
             new MergeField('window', 'Time window'),
             new MergeField('technician_first_name', 'First name of the technician'),
+            new MergeField('arrival_time', 'Expected arrival, once the technician is on the way'),
             new MergeField('address', 'Address of the job'),
         ];
     }
@@ -47,6 +48,7 @@ class BookingMergeFields implements MergeFieldProvider
             'date' => $record->local_date,
             'window' => $this->times->window($record->starts_at, $record->ends_at),
             'technician_first_name' => explode(' ', trim($record->technician->name))[0],
+            'arrival_time' => $record->arrives_at === null ? null : $this->times->time($record->arrives_at),
             'address' => $record->address(),
         ];
     }
@@ -59,6 +61,7 @@ class BookingMergeFields implements MergeFieldProvider
             'date' => $start->toDateString(),
             'window' => $this->times->window($start, $start->addHours(2)),
             'technician_first_name' => 'Alex',
+            'arrival_time' => $this->times->time($start->addMinutes(30)),
             'address' => '12 Example Street, Exampletown 1234',
         ];
     }

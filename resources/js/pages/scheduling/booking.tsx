@@ -1,5 +1,5 @@
 import { Head, Link, setLayoutProps, useForm } from '@inertiajs/react';
-import { CalendarClock, Check, CircleX, Pencil } from 'lucide-react';
+import { CalendarClock, Check, CircleX, Pencil, Truck } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { show as showContact } from '@/actions/App/Modules/Contacts/Http/Controllers/ContactController';
 import { show as showDeal } from '@/actions/App/Modules/Pipelines/Http/Controllers/DealController';
@@ -23,6 +23,8 @@ import { JobChecklist } from '@/components/scheduling/job-checklist';
 import { JobContactButtons } from '@/components/scheduling/job-contact-buttons';
 import { JobPhotos } from '@/components/scheduling/job-photos';
 import { JobSignature } from '@/components/scheduling/job-signature';
+import { LeaveForJobDialog } from '@/components/scheduling/leave-for-job-dialog';
+import { OnTheWayNote } from '@/components/scheduling/on-the-way-note';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { controlProps, fieldError } from '@/lib/form-errors';
@@ -37,13 +39,14 @@ export default function BookingShow({
     can,
 }: BookingPageProps) {
     const [dialog, setDialog] = useState<
-        'complete' | 'details' | 'cancel' | null
+        'leave' | 'complete' | 'details' | 'cancel' | null
     >(null);
     const actions = useRef<HTMLDivElement>(null);
     const close = () => setDialog(null);
     // Completing and cancelling take away the buttons that opened the dialog.
     const focusActions = () => actions.current?.focus();
     const { contact, deal, sheet } = booking;
+    const canLeave = booking.canComplete && !booking.onTheWay;
 
     setLayoutProps({
         breadcrumbs: [
@@ -71,8 +74,18 @@ export default function BookingShow({
                         tabIndex={-1}
                         className="flex flex-wrap gap-2 outline-none"
                     >
+                        {canLeave && (
+                            <Button
+                                size="sm"
+                                onClick={() => setDialog('leave')}
+                            >
+                                <Truck aria-hidden="true" />
+                                On my way
+                            </Button>
+                        )}
                         {booking.canComplete && (
                             <Button
+                                variant={canLeave ? 'outline' : 'default'}
                                 size="sm"
                                 className="max-md:hidden"
                                 onClick={() => setDialog('complete')}
@@ -114,6 +127,15 @@ export default function BookingShow({
                     <p className="text-sm text-muted-foreground">
                         You can mark this job done from its day on.
                     </p>
+                )}
+
+                {booking.onTheWay && (
+                    <div role="status" className="space-y-1">
+                        <OnTheWayNote onTheWay={booking.onTheWay} />
+                        <p className="text-sm text-muted-foreground">
+                            {messageNote(booking)}
+                        </p>
+                    </div>
                 )}
 
                 {(booking.address || contact.phone) && (
@@ -277,6 +299,13 @@ export default function BookingShow({
                 )}
             </div>
 
+            {dialog === 'leave' && (
+                <LeaveForJobDialog
+                    booking={booking}
+                    onClose={close}
+                    onReturnFocus={focusActions}
+                />
+            )}
             {dialog === 'complete' && (
                 <CompleteJobDialog
                     booking={booking}
@@ -301,6 +330,26 @@ export default function BookingShow({
             )}
         </>
     );
+}
+
+/** Whether the customer knows that the technician is on the way. */
+function messageNote({
+    onTheWayMessage,
+    isReachable,
+}: BookingPageData): string | null {
+    if (onTheWayMessage === 'sent') {
+        return 'The customer was told.';
+    }
+
+    if (onTheWayMessage === 'queued') {
+        return 'The message to the customer is being sent.';
+    }
+
+    if (onTheWayMessage !== null || !isReachable) {
+        return 'No message reached the customer. Please call them.';
+    }
+
+    return null;
 }
 
 type DialogProps = {

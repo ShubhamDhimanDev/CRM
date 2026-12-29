@@ -74,6 +74,9 @@ export type MoveJobPageProps = {
 };
 
 /** A job in a list of jobs. */
+/** The technician left for the job; times are in the timezone of the business. */
+export type OnTheWay = { since: string; arrival: string | null };
+
 export type JobRow = {
     id: number;
     title: string;
@@ -88,6 +91,9 @@ export type JobRow = {
     phone: string | null;
     notes: string | null;
     canComplete: boolean;
+    onTheWay: OnTheWay | null;
+    /** Whether a message can reach the customer. */
+    isReachable: boolean;
 };
 
 /** The open jobs of a day in Google Maps. */
@@ -140,6 +146,8 @@ export type JobSheet = {
 };
 
 export type BookingPageData = JobRow & {
+    /** The message that the technician is on the way; null when there is none. */
+    onTheWayMessage: 'queued' | 'sent' | 'failed' | 'skipped' | null;
     sheet: JobSheet;
     technician: { id: number; name: string };
     vehicle: string | null;
@@ -265,6 +273,7 @@ export type DispatchJob = {
     customer: string;
     status: BookingStatus;
     window: string;
+    onTheWay: OnTheWay | null;
     address: string | null;
     /** Chosen for this job; null for the usual one of the technician. */
     vehicleId: number | null;

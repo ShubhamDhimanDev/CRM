@@ -63,6 +63,8 @@ class DispatchBooking
                 'technician_id' => $technicianId,
                 'vehicle_id' => $vehicleId,
                 'reschedule_count' => $booking->reschedule_count + ($isGivenAway ? 1 : 0),
+                // Whoever has the job now sets off again.
+                ...($isGivenAway ? ['on_the_way_at' => null, 'arrives_at' => null] : []),
             ])->save();
 
             if ($isGivenAway) {

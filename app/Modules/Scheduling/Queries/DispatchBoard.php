@@ -22,6 +22,7 @@ class DispatchBoard
         private readonly CalendarRange $calendarRange,
         private readonly VehicleUse $vehicleUse,
         private readonly RouteOfDay $routeOfDay,
+        private readonly BookingTimes $times,
     ) {}
 
     /**
@@ -89,6 +90,7 @@ class DispatchBoard
             'customer' => $booking->contact->display_name,
             'status' => $booking->status->value,
             'window' => $window,
+            'onTheWay' => $this->times->onTheWay($booking),
             'address' => $booking->address(),
             'vehicleId' => $booking->vehicle_id,
             'vehicle' => $this->name($vehicles, $vehicleId),

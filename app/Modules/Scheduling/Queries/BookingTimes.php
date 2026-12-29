@@ -5,6 +5,7 @@ namespace App\Modules\Scheduling\Queries;
 use App\Modules\Automation\Contracts\Clock;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Data\Settings\RegionalSettings;
+use App\Modules\Scheduling\Enums\BookingStatus;
 use App\Modules\Scheduling\Models\Booking;
 use Carbon\CarbonImmutable;
 
@@ -38,6 +39,24 @@ class BookingTimes
     public function time(CarbonImmutable $moment): string
     {
         return Clock::fromSettings($this->settings)->toLocal($moment)->format($this->settings->get(RegionalSettings::class)->time_format->phpFormat());
+    }
+
+    /**
+     * Since when the technician is on the way and when they expect to arrive;
+     * null when they are not, or the job is over.
+     *
+     * @return array{since: string, arrival: string|null}|null
+     */
+    public function onTheWay(Booking $booking): ?array
+    {
+        if ($booking->on_the_way_at === null || $booking->status !== BookingStatus::Scheduled) {
+            return null;
+        }
+
+        return [
+            'since' => $this->time($booking->on_the_way_at),
+            'arrival' => $booking->arrives_at === null ? null : $this->time($booking->arrives_at),
+        ];
     }
 
     /**
