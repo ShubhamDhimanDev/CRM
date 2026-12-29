@@ -3,6 +3,7 @@
 namespace App\Modules\Automation\Listeners;
 
 use App\Modules\Automation\Contracts\AutomationRegistry;
+use App\Modules\Automation\Contracts\IgnoresEvents;
 use App\Modules\Automation\Jobs\EvaluateTrigger;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Events\ShouldBeDiscovered;
@@ -26,9 +27,16 @@ final class QueueTriggerEvaluation implements ShouldBeDiscovered
         return false;
     }
 
-    public function handle(object $event): void
+    /**
+     * @param  class-string  $listenedTo  The class or interface of the event this call is for
+     */
+    public function handle(object $event, string $listenedTo): void
     {
-        foreach ($this->registry->triggersFor($event) as $trigger) {
+        foreach ($this->registry->triggersOf($listenedTo) as $trigger) {
+            if ($trigger instanceof IgnoresEvents && $trigger->ignores($event)) {
+                continue;
+            }
+
             EvaluateTrigger::dispatch($trigger->key(), $event, (string) Str::uuid(), CarbonImmutable::now('UTC'));
         }
     }

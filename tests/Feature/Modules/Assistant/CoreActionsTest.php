@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 const HOW_TO_ADD = 'See docs/guides/add-an-action-for-claude.md.';
 
 /** POST routes that work something out and save nothing. */
-const READS_BY_POST = ['communications.templates.preview', 'quotes.calculate', 'invoices.calculate', 'credit-notes.calculate', 'catalogue.price-changes.preview'];
+const READS_BY_POST = ['communications.templates.preview', 'leads.email-sequences.preview', 'quotes.calculate', 'invoices.calculate', 'credit-notes.calculate', 'catalogue.price-changes.preview'];
 
 /**
  * The named routes of the CRM itself for signed-in people.

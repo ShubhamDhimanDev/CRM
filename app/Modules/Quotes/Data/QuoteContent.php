@@ -13,6 +13,7 @@ final readonly class QuoteContent
 {
     /**
      * @param  list<DocumentLineContent>  $lines  In the order they print
+     * @param  bool|null  $appliesPromotions  Null leaves the choice as it is
      */
     public function __construct(
         public array $lines = [],
@@ -20,5 +21,6 @@ final readonly class QuoteContent
         public ?string $title = null,
         public ?string $intro = null,
         public ?string $terms = null,
+        public ?bool $appliesPromotions = null,
     ) {}
 }

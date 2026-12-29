@@ -12,7 +12,7 @@ use App\Modules\Platform\Contracts\ModuleRegistry;
 
 /**
  * The rules as the admin page shows them (DES-0008 "Admin and permissions"),
- * by name, without archived ones.
+ * by name, without archived ones and those that have a page of their own.
  *
  * @phpstan-type OffsetRow array{value: int|null, setting: string|null, unit: string, direction: string, anchor: string|null, at: string|null, businessDays: bool}
  * @phpstan-type FieldRow array{name: string, label: string, type: string, options: list<array{value: string, label: string}>, description: string|null, value: mixed}
@@ -42,6 +42,10 @@ class AutomationRules
         $rules = [];
 
         foreach (AutomationRule::query()->whereNull('archived_at')->orderBy('name')->orderBy('id')->get() as $rule) {
+            if ($this->registry->isManaged($rule)) {
+                continue;
+            }
+
             $count = $waiting->get($rule->id);
 
             $rules[] = [

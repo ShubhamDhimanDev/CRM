@@ -102,7 +102,7 @@ class SendCustomerMessageStep implements Action
         $current = is_string($chosen) && $this->templates->has($chosen) ? $this->templates->get($chosen) : null;
         $options = [];
 
-        foreach ([...$this->templates->available(), ...($current === null ? [] : [$current->key => $current])] as $template) {
+        foreach ([...$this->templates->library(), ...($current === null ? [] : [$current->key => $current])] as $template) {
             if ($current === null || $template->subject === $current->subject) {
                 $options[] = ['value' => $template->key, 'label' => __($template->label)];
             }

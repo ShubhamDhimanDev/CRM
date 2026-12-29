@@ -9,6 +9,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\Mailables\Headers;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 
@@ -38,6 +39,21 @@ class CustomerEmail extends Mailable
         if ($mailbox !== null) {
             $email->replyTo(new Address($mailbox->address, $mailbox->user->name));
         }
+    }
+
+    /**
+     * The unsubscribe button of the mail program (RFC 8058), for a follow-up.
+     */
+    public function headers(): Headers
+    {
+        if (! $this->message->is_marketing || $this->message->link_token === null) {
+            return new Headers;
+        }
+
+        return new Headers(text: [
+            'List-Unsubscribe' => '<'.route('communications.unsubscribe.store', ['token' => $this->message->link_token]).'>',
+            'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
+        ]);
     }
 
     public function content(): Content

@@ -6,6 +6,8 @@ use App\Modules\Catalogue\Actions\ItemImporter;
 use App\Modules\Catalogue\CatalogueModule;
 use App\Modules\Catalogue\Models\CatalogueItem;
 use App\Modules\Catalogue\Models\CataloguePriceChange;
+use App\Modules\Catalogue\Models\Promotion;
+use App\Modules\Catalogue\Models\StockMovement;
 use App\Modules\Catalogue\Queries\CatalogueMoneyValues;
 use App\Modules\Catalogue\Queries\ItemList;
 use App\Modules\Catalogue\Queries\ItemSearch;
@@ -41,6 +43,8 @@ class CatalogueServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             CatalogueItem::ALIAS => CatalogueItem::class,
             CataloguePriceChange::ALIAS => CataloguePriceChange::class,
+            Promotion::ALIAS => Promotion::class,
+            StockMovement::ALIAS => StockMovement::class,
         ]);
 
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
@@ -119,6 +123,20 @@ class CatalogueServiceProvider extends ServiceProvider
                 name: CatalogueItem::UPDATE_PERMISSION,
                 label: 'Manage the catalogue',
                 description: 'Add, change, import and archive products and services, and change many prices at once.',
+                group: 'Catalogue',
+                defaultRoles: [DefaultRole::Admin->value],
+            ),
+            new PermissionDefinition(
+                name: CatalogueItem::UPDATE_STOCK_PERMISSION,
+                label: 'Change stock levels',
+                description: 'Enter how many of a product are on hand, were received or were taken out.',
+                group: 'Catalogue',
+                defaultRoles: [DefaultRole::Admin->value, DefaultRole::Manager->value],
+            ),
+            new PermissionDefinition(
+                name: Promotion::UPDATE_PERMISSION,
+                label: 'Manage promotions',
+                description: 'Add, change and switch off promotions, which lower the prices of new quotes by themselves.',
                 group: 'Catalogue',
                 defaultRoles: [DefaultRole::Admin->value],
             ),

@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Contacts\Actions\CreateContact;
 use App\Modules\Contacts\Actions\DeleteContact;
+use App\Modules\Contacts\Actions\SetContactCompany;
 use App\Modules\Contacts\Actions\UpdateContact;
 use App\Modules\Contacts\Contracts\ContactPanelRegistry;
 use App\Modules\Contacts\Http\Requests\ContactRequest;
+use App\Modules\Contacts\Models\Company;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Contacts\Providers\ContactsServiceProvider;
 use App\Modules\Contacts\Queries\ContactDetails;
@@ -22,6 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,6 +48,7 @@ class ContactController extends Controller
             'can' => [
                 'create' => $user->can('contacts.contact.create'),
                 'export' => $listExport->isAllowed($user, ContactsServiceProvider::LIST_KEY),
+                'chooseCompany' => $user->can(Company::VIEW_PERMISSION),
             ],
             'importer' => $importers->getForRecords($user, Contact::ALIAS)?->key(),
         ]);
@@ -80,6 +84,8 @@ class ContactController extends Controller
             'customFieldLayout' => $customFields->layoutFor(Contact::ALIAS, $contact),
             'can' => [
                 'update' => $user->can('update', $contact),
+                'chooseCompany' => $user->can(Company::VIEW_PERMISSION),
+                'viewCompany' => $contact->company !== null && $user->can('view', $contact->company),
                 'delete' => $user->can('delete', $contact),
                 'erase' => $user->can('erase', $contact),
             ],
@@ -151,10 +157,26 @@ class ContactController extends Controller
     }
 
     /**
-     * Custom field values and tags, when the form sent them.
+     * Company, custom field values and tags, when the form sent them.
+     *
+     * @throws ValidationException keyed `company_id` for a company the user may not see, which may not say that it exists
      */
     private function saveExtras(ContactRequest $request, User $user, Contact $contact): void
     {
+        if ($request->has('company_id')) {
+            $companyId = $request->filled('company_id') ? $request->integer('company_id') : null;
+
+            if ($companyId !== null && $companyId !== $contact->company_id) {
+                $company = Company::query()->find($companyId);
+
+                if ($company === null || $user->cannot('view', $company)) {
+                    throw ValidationException::withMessages(['company_id' => __('Choose a company from the list.')]);
+                }
+            }
+
+            app(SetContactCompany::class)->handle($contact, $companyId);
+        }
+
         $values = $request->customFieldValues();
 
         if ($values !== null) {

@@ -46,6 +46,7 @@ export type DocumentBuilder<TTexts extends DocumentTexts = DocumentTexts> = {
     formElement: RefObject<HTMLFormElement | null>;
     changeTexts: (changes: Partial<TTexts>) => void;
     changeDiscount: (discount: DiscountValues) => void;
+    changePromotions: (applies_promotions: boolean) => void;
     changeLine: (
         line: DocumentLineValues,
         changes: Partial<DocumentLineValues>,
@@ -96,7 +97,15 @@ export function useDocumentBuilder<TTexts extends DocumentTexts>({
 
     /** For everything that counts in the totals. */
     function changeFigures(
-        changes: Partial<DiscountValues & { lines: DocumentLineValues[] }>,
+        changes: Partial<
+            Pick<
+                DocumentValues,
+                | 'applies_promotions'
+                | 'discount_type'
+                | 'discount_value'
+                | 'lines'
+            >
+        >,
     ) {
         const next = { ...values, ...changes };
 
@@ -179,6 +188,8 @@ export function useDocumentBuilder<TTexts extends DocumentTexts>({
         formElement,
         changeTexts,
         changeDiscount,
+        changePromotions: (applies_promotions) =>
+            changeFigures({ applies_promotions }),
         changeLine,
         changeLines: (lines) => changeFigures({ lines }),
         save,

@@ -28,7 +28,7 @@
 <td class="right nowrap">
 {{ $line['amount'] }}
 @if ($line['discount'] !== null)
-<div class="muted">{{ __('Discount') }} {{ $line['discount'] }}</div>
+<div class="muted">{{ $line['promotion'] ?? __('Discount') }} {{ $line['discount'] }}</div>
 @endif
 </td>
 </tr>
@@ -43,7 +43,7 @@
 </tr>
 @if ($totals['discount'] !== null)
 <tr>
-<td>{{ __('Discount') }}</td>
+<td>{{ __('Discount') }}@if (($totals['promotion'] ?? null) !== null) ({{ $totals['promotion'] }})@endif</td>
 <td class="right nowrap">{{ $totals['discount'] }}</td>
 </tr>
 @endif

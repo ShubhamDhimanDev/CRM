@@ -3,6 +3,7 @@
 namespace App\Modules\Communications\Contracts;
 
 use App\Modules\Communications\Data\TemplateDefinition;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use InvalidArgumentException;
 
@@ -29,7 +30,7 @@ final class TemplateRegistry
     /**
      * @param  TemplateDefinition<*>  ...$templates
      *
-     * @throws InvalidArgumentException when a key is malformed or taken, or a template has no channel
+     * @throws InvalidArgumentException when a key is malformed or taken, a template has no channel, or a follow-up has another than email
      */
     public function register(TemplateDefinition ...$templates): void
     {
@@ -44,6 +45,11 @@ final class TemplateRegistry
 
             if ($template->channels === []) {
                 throw new InvalidArgumentException("Template [{$template->key}] needs a channel.");
+            }
+
+            // An SMS has no unsubscribe link yet.
+            if ($template->isMarketing && $template->channels !== [ChannelType::Email]) {
+                throw new InvalidArgumentException("Template [{$template->key}] is a follow-up, which goes by email only.");
             }
 
             $this->templates[$template->key] = $template;
@@ -83,5 +89,15 @@ final class TemplateRegistry
     public function available(): array
     {
         return array_filter($this->templates, fn (TemplateDefinition $template): bool => $this->modules->isEnabled($template->module));
+    }
+
+    /**
+     * Those of them whose text is in the template library, by key.
+     *
+     * @return array<string, TemplateDefinition<*>>
+     */
+    public function library(): array
+    {
+        return array_filter($this->available(), fn (TemplateDefinition $template): bool => $template->isInLibrary);
     }
 }

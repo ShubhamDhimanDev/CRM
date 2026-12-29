@@ -7,10 +7,12 @@ use App\Modules\Catalogue\CatalogueModule;
 use App\Modules\Catalogue\Data\ItemData;
 use App\Modules\Catalogue\Enums\ItemAvailability;
 use App\Modules\Catalogue\Enums\ItemType;
+use App\Modules\Catalogue\Enums\StockMovementKind;
 use App\Modules\Catalogue\Models\CatalogueItem;
 use App\Modules\Platform\Actions\SaveCustomFieldValues;
 use App\Modules\Platform\Contracts\Importer;
 use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Data\Decimal;
 use App\Modules\Platform\Data\Imports\ImportField;
 use App\Modules\Platform\Data\Imports\ImportOption;
 use App\Modules\Platform\Data\Imports\ImportRow;
@@ -49,9 +51,12 @@ class ItemImporter implements Importer
 
     private const string ACTIVE = 'item.active';
 
+    private const string STOCK = 'item.stock';
+
     public function __construct(
         private readonly CreateItem $createItem,
         private readonly UpdateItem $updateItem,
+        private readonly ChangeStock $changeStock,
         private readonly ImportCustomFields $customFields,
         private readonly SaveCustomFieldValues $saveCustomFieldValues,
         private readonly Settings $settings,
@@ -98,6 +103,9 @@ class ItemImporter implements Importer
             new ImportField(self::UNIT, __('Unit'), $group, ['uom', 'unit of measure']),
             new ImportField(self::DESCRIPTION, __('Description'), $group, ['details', 'long description']),
             new ImportField(self::ACTIVE, __('Active'), $group, ['status', 'is active', 'enabled']),
+            ...($user->can(CatalogueItem::UPDATE_STOCK_PERMISSION)
+                ? [new ImportField(self::STOCK, __('Stock'), $group, ['stock on hand', 'on hand', 'quantity on hand', 'qty on hand', 'soh', 'stock level', 'in stock'])]
+                : []),
             ...$this->customFields->fields(CatalogueItem::ALIAS, __('Custom fields')),
         ];
     }
@@ -133,7 +141,9 @@ class ItemImporter implements Importer
             $values = $this->customFields->values(CatalogueItem::ALIAS, $row);
 
             if ($item === null) {
-                $this->saveCustomFieldValues->handle($this->createItem->handle($row->user, $this->newItem($row)), $values, $row->user);
+                $created = $this->createItem->handle($row->user, $this->newItem($row));
+                $this->saveCustomFieldValues->handle($created, $values, $row->user);
+                $this->countStock($row, $created);
 
                 return ImportRowResult::created();
             }
@@ -141,7 +151,9 @@ class ItemImporter implements Importer
             $saved = $this->updateItem->handle($row->user, $item, $this->changedItem($row, $item));
             $changedFields = $values === [] ? [] : $this->saveCustomFieldValues->handle($saved, $values, $row->user);
 
-            return $saved->wasChanged() || $changedFields !== []
+            $stockChanged = $this->countStock($row, $saved);
+
+            return $saved->wasChanged() || $changedFields !== [] || $stockChanged
                 ? ImportRowResult::updated()
                 : ImportRowResult::updated(__('Nothing to change: the item already had these details.'));
         });
@@ -221,6 +233,26 @@ class ItemImporter implements Importer
             includesCost: $row->text(self::COST_PRICE) !== null,
             costPrice: $this->price($row, self::COST_PRICE),
         );
+    }
+
+    /**
+     * Sets the quantity on hand to that of the row.
+     *
+     * @return bool Whether that changed anything
+     *
+     * @throws ValidationException
+     */
+    private function countStock(ImportRow $row, CatalogueItem $item): bool
+    {
+        $quantity = $this->price($row, self::STOCK);
+
+        if ($quantity === null || ($item->stock_quantity !== null && is_numeric($quantity) && preg_match('/^\d+(\.\d+)?$/D', $quantity) === 1 && (new Decimal($item->stock_quantity))->compare($quantity) === 0)) {
+            return false;
+        }
+
+        $this->changeStock->handle($row->user, $item, StockMovementKind::Count, $quantity, __('Import'));
+
+        return true;
     }
 
     /**

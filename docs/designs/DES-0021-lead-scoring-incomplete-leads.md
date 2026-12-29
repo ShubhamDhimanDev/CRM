@@ -6,7 +6,7 @@ status: draft
 owner: software-architect
 area: cross-cutting
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 related: [TASK-0210, TASK-0211, REQ-0001, DES-0003, DES-0007, DES-0008]
 superseded_by:
 tags: [leads, scoring, notifications, privacy]
@@ -44,6 +44,8 @@ The settings group `leads.scoring` (Admin > Lead scoring) holds the **bands** an
 - A deal is scored at once when it comes in, its fields are saved, the customer
   responds or it is reopened. All open deals are scored after the settings change and
   every night at 03:40, in jobs of 500 deals on the `reports` queue.
+- Imported leads are scored together when the import ends, not one by one
+  (amended 2026-12-29, [TASK-0142](../tasks/TASK-0142-mysql-performance-pass.md)).
 - The score, its band and what gave points are on the deal page, on the new leads of
   the dashboard (band only) and in the deals list, where one can sort and filter.
 

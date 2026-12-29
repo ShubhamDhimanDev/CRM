@@ -2,6 +2,7 @@
 
 namespace App\Modules\Leads\Automation;
 
+use App\Modules\Automation\Contracts\IgnoresEvents;
 use App\Modules\Automation\Contracts\Trigger;
 use App\Modules\Leads\Enums\SourceType;
 use App\Modules\Leads\Events\LeadCaptured;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * is the new deal. An enquiry added to an open deal and an imported lead do
  * not fire it: a file has up to 50,000 rows, often of old leads.
  */
-class LeadCapturedTrigger implements Trigger
+class LeadCapturedTrigger implements IgnoresEvents, Trigger
 {
     public function key(): string
     {
@@ -36,6 +37,11 @@ class LeadCapturedTrigger implements Trigger
     public function event(): string
     {
         return LeadCaptured::class;
+    }
+
+    public function ignores(object $event): bool
+    {
+        return $event instanceof LeadCaptured && (! $event->isNewDeal || $event->isImported);
     }
 
     public function subject(object $event): ?Model

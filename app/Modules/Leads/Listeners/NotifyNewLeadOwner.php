@@ -48,7 +48,7 @@ class NotifyNewLeadOwner implements ShouldQueueAfterCommit
 
     public function shouldQueue(LeadCaptured $event): bool
     {
-        return $event->isNewDeal;
+        return $event->isNewDeal && ! $event->isImported;
     }
 
     public function handle(LeadCaptured $event): void

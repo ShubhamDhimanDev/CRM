@@ -23,6 +23,8 @@ final readonly class TemplateDefinition
      * @param  list<string>  $namespaces  The merge fields its texts can use, for example `brand`, `contact`, `quote`
      * @param  class-string<TSubject>  $subject  What it is about
      * @param  Closure(TSubject): array<string, object>  $records  The record of each namespace, from the subject
+     * @param  bool  $isMarketing  A follow-up the customer did not ask for: it gets an unsubscribe link and never goes to somebody who unsubscribed. Email only
+     * @param  bool  $isInLibrary  False when its texts are written somewhere else, such as in an email sequence
      */
     public function __construct(
         public string $key,
@@ -32,6 +34,8 @@ final readonly class TemplateDefinition
         public array $namespaces,
         public string $subject,
         private Closure $records,
+        public bool $isMarketing = false,
+        public bool $isInLibrary = true,
     ) {}
 
     /**

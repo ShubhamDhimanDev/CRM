@@ -16,10 +16,12 @@ use App\Modules\Leads\Actions\AlertHighScore;
 use App\Modules\Leads\Actions\CaptureLead;
 use App\Modules\Leads\Actions\EscalateLead;
 use App\Modules\Leads\Actions\LeadImporter;
+use App\Modules\Leads\Automation\EnteredStageByWork;
 use App\Modules\Leads\Automation\EscalateResponseStep;
 use App\Modules\Leads\Automation\LeadCapturedTrigger;
 use App\Modules\Leads\Automation\LeadChannelIs;
 use App\Modules\Leads\Automation\LeadSentByCustomer;
+use App\Modules\Leads\Automation\SendSequenceEmailStep;
 use App\Modules\Leads\Console\Commands\RetryLeadSubmissionsCommand;
 use App\Modules\Leads\Console\Commands\TakeInUnfinishedFormsCommand;
 use App\Modules\Leads\Data\Settings\LeadAssignmentSettings;
@@ -37,6 +39,8 @@ use App\Modules\Leads\MergeFields\DealMergeFields;
 use App\Modules\Leads\MergeFields\LeadMergeFields;
 use App\Modules\Leads\Models\AssignmentRule;
 use App\Modules\Leads\Models\ChannelRule;
+use App\Modules\Leads\Models\EmailSequence;
+use App\Modules\Leads\Models\EmailSequenceEmail;
 use App\Modules\Leads\Models\LeadAttribution;
 use App\Modules\Leads\Models\LeadScore;
 use App\Modules\Leads\Models\LeadSource;
@@ -123,6 +127,8 @@ class LeadsServiceProvider extends ServiceProvider
             ChannelRule::ALIAS => ChannelRule::class,
             ServiceArea::ALIAS => ServiceArea::class,
             AssignmentRule::ALIAS => AssignmentRule::class,
+            EmailSequence::ALIAS => EmailSequence::class,
+            EmailSequenceEmail::ALIAS => EmailSequenceEmail::class,
         ]);
 
         // Pipelines does not know Leads, so Leads adds the relations its list
@@ -170,8 +176,9 @@ class LeadsServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(AutomationRegistry::class, function (AutomationRegistry $automation): void {
             $automation->addTrigger(new LeadCapturedTrigger);
-            $automation->addCondition(new LeadSentByCustomer, new LeadChannelIs);
-            $automation->addAction($this->app->make(EscalateResponseStep::class));
+            $automation->addCondition(new LeadSentByCustomer, new LeadChannelIs, new EnteredStageByWork);
+            $automation->addAction($this->app->make(EscalateResponseStep::class), $this->app->make(SendSequenceEmailStep::class));
+            $automation->manageRules(EmailSequence::RULE_PREFIX);
         });
 
         $this->callAfterResolving(TemplateRegistry::class, function (TemplateRegistry $templates): void {
@@ -183,6 +190,25 @@ class LeadsServiceProvider extends ServiceProvider
                 namespaces: ['brand', 'contact', 'deal', 'lead'],
                 subject: Deal::class,
                 records: fn (Deal $deal): array => ['contact' => $deal->contact, 'deal' => $deal, 'lead' => $deal],
+            ), new TemplateDefinition(
+                key: 'win_back',
+                label: 'Win back a lost deal',
+                module: LeadsModule::key(),
+                channels: [ChannelType::Email],
+                namespaces: ['brand', 'contact', 'deal'],
+                subject: Deal::class,
+                records: fn (Deal $deal): array => ['contact' => $deal->contact, 'deal' => $deal],
+                isMarketing: true,
+            ), new TemplateDefinition(
+                key: SendSequenceEmailStep::TEMPLATE,
+                label: 'Email of a sequence',
+                module: LeadsModule::key(),
+                channels: [ChannelType::Email],
+                namespaces: ['brand', 'contact', 'deal', 'lead'],
+                subject: Deal::class,
+                records: fn (Deal $deal): array => ['contact' => $deal->contact, 'deal' => $deal, 'lead' => $deal],
+                isMarketing: true,
+                isInLibrary: false,
             ));
         });
 
@@ -289,6 +315,17 @@ class LeadsServiceProvider extends ServiceProvider
                     area: NavigationArea::Admin,
                     group: AdminGroup::Sales->value,
                     order: 55,
+                ),
+                new NavigationItem(
+                    key: 'leads.email-sequences',
+                    label: __('Email sequences'),
+                    route: 'leads.email-sequences.index',
+                    icon: 'mails',
+                    module: LeadsModule::key(),
+                    permission: EmailSequence::PERMISSION,
+                    area: NavigationArea::Admin,
+                    group: AdminGroup::Communications->value,
+                    order: 20,
                 ),
             );
         });
@@ -410,6 +447,13 @@ class LeadsServiceProvider extends ServiceProvider
                 name: 'leads.assignment_rule.update',
                 label: 'Manage assignment rules',
                 description: 'Add, change, order and archive the rules that give new leads an owner.',
+                group: 'Leads',
+                defaultRoles: [DefaultRole::Admin->value],
+            ),
+            new PermissionDefinition(
+                name: EmailSequence::PERMISSION,
+                label: 'Manage email sequences',
+                description: 'Write the emails customers get while their deal stays in a stage, and switch them on or off.',
                 group: 'Leads',
                 defaultRoles: [DefaultRole::Admin->value],
             ),

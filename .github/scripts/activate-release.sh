@@ -99,6 +99,11 @@ if grep -q '^APP_KEY=' <<< "$(curl -fsSL --max-time 20 "$url/.env" 2> /dev/null 
     exit 1
 fi
 
+# Developer mode shows every visitor the code and settings behind an error.
+if grep -Eqi '^(APP_ENV="?local|APP_DEBUG="?(true|1))' "$app/.env"; then
+    echo "::warning::This server runs in developer mode. Set APP_ENV=staging (or production) and APP_DEBUG=false in public_html/.env, then run php artisan optimize."
+fi
+
 # Checks the database connection and the version before anything changes.
 if ! check="$(new_artisan crm:upgrade --dry-run --resume 2>&1)"; then
     echo "$check"

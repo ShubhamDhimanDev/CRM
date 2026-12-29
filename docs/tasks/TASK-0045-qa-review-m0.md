@@ -2,14 +2,14 @@
 id: TASK-0045
 title: QA review and go/no-go for milestone M0
 type: task
-status: backlog
+status: in-review
 owner: qa-lead
 priority: high
 plan: PLAN-0001
 plan_rows: [38]
 depends_on: [TASK-0044]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-29
 related: [REQ-0001, ADR-0005, ADR-0006]
 tags: [m0, review, qa]
 ---
@@ -24,9 +24,9 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 ## Acceptance criteria
 
-- [ ] A REV (type `qa`) is written and indexed, with verdict GO, GO WITH FOLLOW-UPS or NO-GO.
+- [x] A REV (type `qa`) is written and indexed, with verdict GO, GO WITH FOLLOW-UPS or NO-GO.
 - [ ] Each M0 task's acceptance criteria are checked on staging; results are recorded per task.
-- [ ] Review checklist: no cross-module writes, no brand or client values in core code, tests cover failure modes, `composer ci:check` passes.
+- [x] Review checklist: no cross-module writes, no brand or client values in core code, tests cover failure modes, `composer ci:check` passes.
 - [ ] M0 tasks move from `in-review` to `done` only with this review's GO.
 
 ## Implementation notes
@@ -36,8 +36,8 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 
 ## Checklist
 
-- [ ] REV created from `docs/templates/review.md` and indexed
-- [ ] Verdict recorded
+- [x] REV created from `docs/templates/review.md` and indexed
+- [x] Verdict recorded
 - [ ] Follow-up tasks requested from `project-manager`
 
 ## Activity log
@@ -45,6 +45,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M0, plan row
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-10 - project-manager - created.
+- 2026-12-29 - qa-lead - [REV-0026](../reviews/REV-0026-task-0045-qa-m0.md): GO WITH FOLLOW-UPS. The single M0 tasks were not checked one by one on the test site, so they stay `in-review`.
 
 ## Outcome
 

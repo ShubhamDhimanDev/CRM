@@ -28,13 +28,14 @@ class PreviewTemplate
     /**
      * @param  string  $key  A registered template
      * @param  Model|null  $record  What the template is about, for example a quote; null prints samples
+     * @param  string  $permission  Who may edit this text; a page of another module names its own
      *
      * @throws AuthorizationException when the user may not edit templates or not view the record
      * @throws ValidationException keyed `subject` or `body`
      */
-    public function handle(User $user, string $key, ChannelType $channel, ?string $subject, string $body, ?Model $record = null): RenderedMessage
+    public function handle(User $user, string $key, ChannelType $channel, ?string $subject, string $body, ?Model $record = null, string $permission = SaveMessageTemplate::PERMISSION): RenderedMessage
     {
-        Gate::forUser($user)->authorize(SaveMessageTemplate::PERMISSION);
+        Gate::forUser($user)->authorize($permission);
 
         if ($record !== null) {
             Gate::forUser($user)->authorize('view', $record);

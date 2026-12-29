@@ -7,6 +7,7 @@ use App\Modules\Activities\Data\TimelineEntry;
 use App\Modules\Communications\Contracts\TemplateRegistry;
 use App\Modules\Communications\Data\MessageAttachment;
 use App\Modules\Communications\Data\OutgoingMessage;
+use App\Modules\Communications\Data\Settings\FollowUpSettings;
 use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Enums\MessageStatus;
 use App\Modules\Communications\Jobs\SendCustomerEmail;
@@ -14,9 +15,12 @@ use App\Modules\Communications\Jobs\SendCustomerSms;
 use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Communications\Models\MessageTemplate;
 use App\Modules\Communications\Queries\ContactReachability;
+use App\Modules\Communications\Queries\MarketingConsent;
 use App\Modules\Communications\Queries\MessageRoutes;
 use App\Modules\Communications\Queries\RenderTemplate;
+use App\Modules\Platform\Contracts\Settings;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -28,8 +32,8 @@ use InvalidArgumentException;
  * template has an SMS text and the contact a phone number; by SMS alone
  * without an email address. Each is a message of its own.
  *
- * A customer who cannot be reached is no error: the returned message is
- * `skipped` and says why.
+ * A customer who cannot be reached, or who unsubscribed when the message is a
+ * follow-up, is no error: the returned message is `skipped` and says why.
  */
 class SendCustomerMessage
 {
@@ -49,11 +53,15 @@ class SendCustomerMessage
      */
     private const int KEY_MAX = 191;
 
+    private const int LINK_TOKEN_LENGTH = 40;
+
     public function __construct(
         private readonly TemplateRegistry $templates,
         private readonly MessageRoutes $routes,
         private readonly ContactReachability $reachability,
         private readonly RenderTemplate $renderTemplate,
+        private readonly MarketingConsent $marketingConsent,
+        private readonly Settings $settings,
         private readonly RecordTimelineEntry $recordTimelineEntry,
     ) {}
 
@@ -70,12 +78,13 @@ class SendCustomerMessage
             return $sent;
         }
 
-        $label = $this->templates->get($message->template)->label;
-        $texts = $this->routes->to($message->template, $message->contact);
-        $contents = array_map(fn (MessageTemplate $text): array => $this->content($message, $text), $texts);
+        $template = $this->templates->get($message->template);
+        $label = $template->label;
+        $isRefused = $template->isMarketing && ! $this->marketingConsent->allows($message->contact);
+        $contents = $isRefused ? [] : array_map(fn (MessageTemplate $text): array => $this->content($message, $text), $this->textsFor($message));
 
         if ($contents === []) {
-            $contents[] = $this->skipped($message);
+            $contents[] = $this->skipped($message, $isRefused);
         }
 
         return DB::transaction(function () use ($message, $contents, $label): CustomerMessage {
@@ -83,6 +92,20 @@ class SendCustomerMessage
 
             return $stored[array_key_last($stored)];
         });
+    }
+
+    /**
+     * @return list<MessageTemplate>
+     */
+    private function textsFor(OutgoingMessage $message): array
+    {
+        if ($message->text === null) {
+            return $this->routes->to($message->template, $message->contact);
+        }
+
+        return $this->reachability->addressFor($message->contact, ChannelType::Email) === null ? [] : [
+            new MessageTemplate(['channel' => ChannelType::Email, 'subject' => $message->text->subject, 'body' => $message->text->body]),
+        ];
     }
 
     private function sentBefore(?string $idempotencyKey): ?CustomerMessage
@@ -126,6 +149,7 @@ class SendCustomerMessage
             'about_type' => $message->subject->getMorphClass(),
             'about_id' => $message->subject->getKey(),
             'sent_by' => $message->sender?->id,
+            'is_marketing' => $this->templates->get($message->template)->isMarketing,
         ];
 
         // Two callers with the same key at once: the second gets the message of the first.
@@ -154,11 +178,14 @@ class SendCustomerMessage
      */
     private function content(OutgoingMessage $message, MessageTemplate $text): array
     {
+        $template = $this->templates->get($message->template);
+        $tracksOpens = $this->settings->get(FollowUpSettings::class)->track_opens;
+        $linkToken = $text->channel === ChannelType::Email && ($template->isMarketing || $tracksOpens) ? Str::random(self::LINK_TOKEN_LENGTH) : null;
         $rendered = $this->renderTemplate->handle($message->template, $text->channel, $text->subject, $text->body, [
-            ...$this->templates->get($message->template)->recordsFor($message->subject),
+            ...$template->recordsFor($message->subject),
             ...$message->records,
             'contact' => $message->contact,
-        ], note: $message->note);
+        ], note: $message->note, linkToken: $linkToken, tracksOpens: $tracksOpens);
 
         $content = [
             'channel' => $text->channel,
@@ -175,6 +202,7 @@ class SendCustomerMessage
             ...$content,
             'subject' => mb_substr((string) $rendered->subject, 0, MessageTemplateRules::SUBJECT_MAX),
             'html' => $rendered->html,
+            'link_token' => $linkToken,
             'attachments' => $message->attachments === [] ? null : array_map(fn (MessageAttachment $file): array => ['path' => $file->path, 'name' => $file->name], $message->attachments),
         ];
     }
@@ -182,16 +210,23 @@ class SendCustomerMessage
     /**
      * @return array{channel: ChannelType, status: MessageStatus, body: string, error: string}
      */
-    private function skipped(OutgoingMessage $message): array
+    private function skipped(OutgoingMessage $message, bool $isRefused): array
     {
         return [
             'channel' => ChannelType::Email,
             'status' => MessageStatus::Skipped,
             'body' => '',
-            'error' => $this->routes->hasText($message->template)
-                ? __('The contact has no email address.')
-                : __('The message template is switched off or has no text.'),
+            'error' => match (true) {
+                $isRefused => self::unsubscribedReason(),
+                $message->text !== null || $this->routes->hasText($message->template) => __('The contact has no email address.'),
+                default => __('The message template is switched off or has no text.'),
+            },
         ];
+    }
+
+    public static function unsubscribedReason(): string
+    {
+        return __('The customer unsubscribed from follow-up emails.');
     }
 
     /**

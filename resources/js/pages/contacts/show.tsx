@@ -1,6 +1,7 @@
 import { Head, Link, setLayoutProps, useForm, usePage } from '@inertiajs/react';
 import { Eraser, Mail, Pencil, Phone, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { show as showCompany } from '@/actions/App/Modules/Contacts/Http/Controllers/CompanyController';
 import {
     destroy,
     index,
@@ -158,6 +159,22 @@ export default function ContactShow({
                                         <ListCell type="text" value={null} />
                                     )}
                                 </Detail>
+                                {contact.company && (
+                                    <Detail label="Company">
+                                        {can.viewCompany ? (
+                                            <Link
+                                                href={showCompany(
+                                                    contact.company.id,
+                                                )}
+                                                className="font-medium underline-offset-4 hover:underline"
+                                            >
+                                                {contact.company.name}
+                                            </Link>
+                                        ) : (
+                                            contact.company.name
+                                        )}
+                                    </Detail>
+                                )}
                                 <Detail label="Team">
                                     <ListCell
                                         type="text"
@@ -227,6 +244,7 @@ export default function ContactShow({
                 <ContactFormDialog
                     contact={contact}
                     customFieldLayout={customFieldLayout}
+                    canChooseCompany={can.chooseCompany}
                     onClose={() => setDialog(null)}
                     onReturnFocus={() => editButton.current?.focus()}
                 />

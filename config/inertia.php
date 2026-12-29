@@ -67,4 +67,25 @@ return [
 
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | DevTools
+    |--------------------------------------------------------------------------
+    |
+    | Records the data of every page and serves it at `_inertia/devtools`. The
+    | package switches it on by itself while APP_ENV is `local`, and then
+    | everybody may read it without signing in. A server that was left on
+    | `local` would show its customers' data, so here it is off until a
+    | developer switches it on for their own computer.
+    |
+    */
+
+    'devtools' => [
+
+        'enabled' => (bool) env('INERTIA_DEVTOOLS_ENABLED', false),
+
+        'except' => ['_inertia/devtools*'],
+
+    ],
+
 ];

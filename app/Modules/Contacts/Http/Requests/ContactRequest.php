@@ -34,6 +34,7 @@ class ContactRequest extends FormRequest
             'region' => ['nullable', 'string', 'max:100'],
             'postcode' => ['nullable', 'string', 'max:20'],
             'country_code' => ['nullable', 'string', 'size:2', 'alpha'],
+            'company_id' => ['sometimes', 'nullable', 'integer'],
             'custom_fields' => ['sometimes', 'array'],
             'tags' => ['sometimes', 'array', 'max:50'],
             'tags.*' => ['string', 'max:50'],

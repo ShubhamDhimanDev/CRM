@@ -39,6 +39,8 @@ use Illuminate\Validation\ValidationException;
  */
 class LeadImporter implements Importer
 {
+    public const string KEY = 'leads.deals';
+
     public const string PERMISSION = 'leads.import.run';
 
     private const string VALUE = 'deal.value';
@@ -59,7 +61,7 @@ class LeadImporter implements Importer
 
     public function key(): string
     {
-        return 'leads.deals';
+        return self::KEY;
     }
 
     public function label(): string

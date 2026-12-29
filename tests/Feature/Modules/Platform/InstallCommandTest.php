@@ -256,6 +256,13 @@ it('stores the Owner email in lower case, as sign-in expects it', function () {
     expect(User::query()->sole()->email)->toBe('olive.owner@example.test');
 });
 
+it('records the creation of the Owner', function () {
+    Role::factory()->template(DefaultRole::Owner)->create();
+    $owner = app(CreateFirstOwner::class)->handle('Olivia Owner', 'olivia@example.com');
+
+    expect(AuditLog::query()->where('event', 'platform.user.created')->sole()->subject_id)->toBe($owner->id);
+});
+
 it('refuses while another install or upgrade is running, and leaves that run alone', function () {
     CrmRelease::factory()->running()->create(['version' => config('crm.version')]);
     $before = installState();

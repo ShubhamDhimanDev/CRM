@@ -47,6 +47,7 @@ use App\Modules\Scheduling\Automation\BookingCancelledTrigger;
 use App\Modules\Scheduling\Automation\BookingCreatedTrigger;
 use App\Modules\Scheduling\Automation\BookingIsScheduled;
 use App\Modules\Scheduling\Automation\BookingRescheduledTrigger;
+use App\Modules\Scheduling\Automation\JobCompletedTrigger;
 use App\Modules\Scheduling\Automation\NextDayJobsTrigger;
 use App\Modules\Scheduling\Automation\SendNextDayJobsStep;
 use App\Modules\Scheduling\Data\Settings\BookingWindowsSettings;
@@ -311,13 +312,24 @@ class SchedulingServiceProvider extends ServiceProvider
                     records: fn (Booking $booking): array => ['contact' => $booking->contact, 'deal' => $booking->deal, 'booking' => $booking],
                 ));
             }
+
+            $templates->register(new TemplateDefinition(
+                key: 'review_request',
+                label: 'Review request',
+                module: SchedulingModule::key(),
+                channels: [ChannelType::Email],
+                namespaces: ['brand', 'contact', 'deal', 'booking'],
+                subject: Booking::class,
+                records: fn (Booking $booking): array => ['contact' => $booking->contact, 'deal' => $booking->deal, 'booking' => $booking],
+                isMarketing: true,
+            ));
         });
     }
 
     private function registerAutomation(): void
     {
         $this->callAfterResolving(AutomationRegistry::class, function (AutomationRegistry $automation): void {
-            $automation->addTrigger(new BookingCreatedTrigger, new BookingRescheduledTrigger, new BookingCancelledTrigger);
+            $automation->addTrigger(new BookingCreatedTrigger, new BookingRescheduledTrigger, new BookingCancelledTrigger, new JobCompletedTrigger);
             $automation->addCondition(new BookingIsScheduled);
             $automation->addRecurringTrigger($this->app->make(NextDayJobsTrigger::class));
             $automation->addAction($this->app->make(SendNextDayJobsStep::class));

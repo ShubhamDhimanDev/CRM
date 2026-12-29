@@ -37,8 +37,18 @@ class ContactReachability
      */
     public function isReachableThrough(Model $record): bool
     {
+        $contact = $this->contactOf($record);
+
+        return $contact !== null && $this->isReachable($contact);
+    }
+
+    /**
+     * The contact a record is about, or null when it has none.
+     */
+    public function contactOf(Model $record): ?Contact
+    {
         $contact = $record instanceof Contact ? $record : ($record->isRelation('contact') ? $record->getRelationValue('contact') : null);
 
-        return $contact instanceof Contact && $this->isReachable($contact);
+        return $contact instanceof Contact ? $contact : null;
     }
 }

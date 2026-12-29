@@ -69,6 +69,15 @@ to come.
 - **Reports:** sales by owner, and leads, wins and won value by source, channel and
   campaign, as CSV and PDF, and by email every week or month once switched on.
 
+### Company accounts
+
+- **Companies:** customers that are businesses, with their contacts, their vehicles (or
+  what the settings call them) and their deals. A deal says which vehicles it is about.
+- **Terms:** a company can have its own payment terms, a credit limit and a hold with a
+  reason. The limit and the hold warn on the company and its deals and block nothing.
+- **Invoices:** for a contact of a company they carry the name, business number and
+  vehicles of the company and its due date. Issued invoices do not change.
+
 ### Credit notes and refunds
 
 - **Ad spend:** entered by hand or imported from the file of an ad platform; the source
@@ -78,6 +87,29 @@ to come.
   example to "Adjustment note" in Australia.
 - **Refunds:** give money back by hand or through Stripe, up to what the credit notes
   leave to refund. A restricted Stripe key needs write access to Refunds.
+
+### Stock and promotions
+
+- **Stock:** count how many of a product are on hand. Quotes show it to staff and warn
+  when there is not enough; an issued invoice takes its products off and a voided one
+  puts them back. Products that nobody counts work as before.
+- **Promotions:** buy a number and pay for fewer, an amount off each, or a percentage off
+  a first order, between two dates. Quotes get the best one by themselves when they are
+  saved; a discount by hand wins. Under Catalogue, Promotions.
+- New rights: `catalogue.stock.update` (Admin, Manager) and `catalogue.promotion.update` (Admin).
+
+### Follow-up emails
+
+- **Review requests:** an email the day after a job, once the review link is entered
+  under Admin, Reviews and tracking.
+- **Email sequences:** emails a customer gets while their deal stays in a stage, written
+  under Admin, Email sequences.
+- **Win-back emails:** one email 30 days after a deal was lost. On after the upgrade, for
+  deals lost from then on; switch it off under Admin, Automation rules.
+- **Unsubscribe:** every one of these emails has a link to stop them, and staff can switch
+  them off on the contact page.
+- **Opened emails:** the timeline notes when a customer first opens an email. A hint only,
+  and it can be switched off.
 
 ### Backups
 
@@ -93,12 +125,14 @@ to come.
   stands with the enquiry.
 - Security headers on every page, and the same answer to "forgot password" for
   known and unknown addresses.
+- Inertia's developer tools stay off unless `INERTIA_DEVTOOLS_ENABLED` is set.
 - Reviews REV-0021 to REV-0025 cover sign-in, leads, payments, email, bookings, the
   Claude connection and the deploy.
 
 ### Not in this release
 
 - SMS: prepared, but no provider is built in.
+- Notes about delivered and bounced emails: they need an email provider that reports them.
 
 ## Upgrade notes
 

@@ -34,6 +34,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * record who accepted it online. Only a draft can be changed, and no quote is
  * ever deleted.
  *
+ * `applies_promotions` says whether saving looks for promotions (DES-0027).
+ * With a `promotion_id` the discount comes from that first-order promotion,
+ * not from a person.
+ *
  * @property int $id
  * @property string $number
  * @property int $deal_id
@@ -49,6 +53,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property TaxRounding $tax_rounding
  * @property DiscountType|null $discount_type
  * @property numeric-string|null $discount_value
+ * @property bool $applies_promotions
+ * @property int|null $promotion_id
+ * @property string|null $promotion_name
  * @property Money $subtotal
  * @property Money $discount_total
  * @property Money $net_total
@@ -77,7 +84,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read User|null $creator
  * @property-read Collection<int, QuoteLine> $lines
  */
-#[Fillable(['number', 'deal_id', 'contact_id', 'owner_id', 'team_id', 'status', 'title', 'issue_date', 'valid_until', 'currency', 'prices_include_tax', 'tax_rounding', 'discount_type', 'discount_value', 'subtotal', 'discount_total', 'net_total', 'tax_total', 'total', 'intro', 'terms', 'pdf_path', 'revised_from_id', 'sent_at', 'accepted_at', 'superseded_at', 'cancelled_at', 'accepted_name', 'accepted_ip', 'accepted_user_agent', 'created_by'])]
+#[Fillable(['number', 'deal_id', 'contact_id', 'owner_id', 'team_id', 'status', 'title', 'issue_date', 'valid_until', 'currency', 'prices_include_tax', 'tax_rounding', 'discount_type', 'discount_value', 'applies_promotions', 'promotion_id', 'promotion_name', 'subtotal', 'discount_total', 'net_total', 'tax_total', 'total', 'intro', 'terms', 'pdf_path', 'revised_from_id', 'sent_at', 'accepted_at', 'superseded_at', 'cancelled_at', 'accepted_name', 'accepted_ip', 'accepted_user_agent', 'created_by'])]
 #[UseFactory(QuoteFactory::class)]
 class Quote extends Model implements HasVisibility
 {
@@ -111,6 +118,7 @@ class Quote extends Model implements HasVisibility
      * @var array<string, mixed>
      */
     protected $attributes = [
+        'applies_promotions' => true,
         'subtotal' => '0.0000',
         'discount_total' => '0.0000',
         'net_total' => '0.0000',
@@ -217,6 +225,8 @@ class Quote extends Model implements HasVisibility
             'tax_rounding' => TaxRounding::class,
             'discount_type' => DiscountType::class,
             'discount_value' => 'decimal:4',
+            'applies_promotions' => 'boolean',
+            'promotion_id' => 'integer',
             'subtotal' => AsMoney::rounded(),
             'discount_total' => AsMoney::rounded(),
             'net_total' => AsMoney::rounded(),

@@ -1,3 +1,4 @@
+import { StockNote } from '@/components/catalogue/stock-note';
 import { Money } from '@/components/money';
 import { shortDecimal } from '@/lib/money';
 import type { DocumentLine } from '@/types';
@@ -17,6 +18,12 @@ export function DocumentLineSummary({ lines, currency, taxLabel }: Props) {
                 There are no lines yet.
             </p>
         );
+    }
+
+    const quantities = new Map<number | null, number>();
+
+    for (const { catalogueItemId: item, quantity } of lines) {
+        quantities.set(item, (quantities.get(item) ?? 0) + Number(quantity));
     }
 
     return (
@@ -42,7 +49,7 @@ export function DocumentLineSummary({ lines, currency, taxLabel }: Props) {
                         </p>
                         {Number(line.discount) !== 0 && (
                             <p className="text-muted-foreground">
-                                Discount{' '}
+                                {line.promotion ?? 'Discount'}{' '}
                                 <Money
                                     amount={`-${line.discount}`}
                                     currency={currency}
@@ -51,6 +58,14 @@ export function DocumentLineSummary({ lines, currency, taxLabel }: Props) {
                                     line.discountValue &&
                                     ` (${shortDecimal(line.discountValue)}%)`}
                             </p>
+                        )}
+                        {line.stock && (
+                            <StockNote
+                                stock={line.stock}
+                                wanted={
+                                    quantities.get(line.catalogueItemId) ?? 0
+                                }
+                            />
                         )}
                         {line.costPrice && (
                             <p className="text-muted-foreground">

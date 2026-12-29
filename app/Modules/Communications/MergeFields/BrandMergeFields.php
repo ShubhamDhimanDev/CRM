@@ -4,6 +4,7 @@ namespace App\Modules\Communications\MergeFields;
 
 use App\Modules\Communications\Contracts\MergeFieldProvider;
 use App\Modules\Communications\Data\MergeField;
+use App\Modules\Communications\Data\Settings\FollowUpSettings;
 use App\Modules\Communications\Enums\MergeFieldType;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Data\Settings\BrandSettings;
@@ -28,6 +29,7 @@ class BrandMergeFields implements MergeFieldProvider
             new MergeField('phone', 'Business phone'),
             new MergeField('email', 'Business email'),
             new MergeField('website', 'Website', MergeFieldType::Url),
+            new MergeField('review_url', 'Review page', MergeFieldType::Url),
         ];
     }
 
@@ -45,11 +47,14 @@ class BrandMergeFields implements MergeFieldProvider
             'phone' => $business->phone,
             'email' => $business->email,
             'website' => $business->website,
+            'review_url' => $this->settings->get(FollowUpSettings::class)->review_url,
         ];
     }
 
     public function samples(): array
     {
-        return $this->values(null);
+        $values = $this->values(null);
+
+        return [...$values, 'review_url' => $values['review_url'] ?? 'https://example.com/review'];
     }
 }

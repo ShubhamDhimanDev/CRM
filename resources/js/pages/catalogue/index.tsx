@@ -1,11 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
-import { Plus, Tags } from 'lucide-react';
+import { BadgePercent, Plus, Tags } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
     index,
     show,
 } from '@/actions/App/Modules/Catalogue/Http/Controllers/ItemController';
 import exportItems from '@/actions/App/Modules/Catalogue/Http/Controllers/ItemExportController';
+import { index as promotions } from '@/actions/App/Modules/Catalogue/Http/Controllers/PromotionController';
 import { ItemFormDialog } from '@/components/catalogue/item-form-dialog';
 import { PriceChangeDialog } from '@/components/catalogue/price-change-dialog';
 import { PriceChangeProgress } from '@/components/catalogue/price-change-progress';
@@ -53,6 +54,12 @@ export default function CatalogueIndex({
                         description={`The products and services you sell. ${taxBasis(tax)}`}
                     />
                     <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={promotions()}>
+                                <BadgePercent aria-hidden="true" />
+                                Promotions
+                            </Link>
+                        </Button>
                         {importer && <ImportButton importer={importer} />}
                         {can.update && (
                             <Button

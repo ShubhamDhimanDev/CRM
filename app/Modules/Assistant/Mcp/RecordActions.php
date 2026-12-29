@@ -88,6 +88,7 @@ final class RecordActions
     {
         return [
             ...self::contacts(),
+            ...self::companies(),
             ...self::deals(),
             ...self::activities(),
             ...self::quotes(),
@@ -111,9 +112,10 @@ final class RecordActions
         return [
             self::read('contacts.index', $area, 'List the contacts. '.self::LIST_HINT, self::LIST, ['contacts.contact.view']),
             self::read('contacts.show', $area, 'Read one contact with its deals and other panels, custom fields and possible duplicates.', permissions: ['contacts.contact.view']),
-            self::change('contacts.store', $area, 'Add a contact. For a new enquiry use leads.deals.store, which adds the contact and a deal.', self::CUSTOM_FIELDS, ['contacts.contact.create']),
-            self::change('contacts.update', $area, 'Change a contact.', self::CUSTOM_FIELDS, ['contacts.contact.update']),
+            self::change('contacts.store', $area, 'Add a contact. For a new enquiry use leads.deals.store, which adds the contact and a deal.', ['company_id' => 'id of the company it works for', ...self::CUSTOM_FIELDS], ['contacts.contact.create']),
+            self::change('contacts.update', $area, 'Change a contact.', ['company_id' => 'id of the company it works for, null for none; leave out to keep it', ...self::CUSTOM_FIELDS], ['contacts.contact.update']),
             self::sensitive('contacts.destroy', $area, 'Delete a contact that has no deals.', permissions: ['contacts.contact.delete']),
+            self::sensitive('communications.contacts.marketing', $area, 'Switch follow-up emails to a contact off, or on again: review requests, email sequences and win-back emails. Switch them on only when the customer asked for it.', ['allowed' => 'required; true or false'], ['contacts.contact.update']),
             self::read('contacts.merge.show', $area, 'Compare two contacts before merging them, and see what would move.', permissions: $merge),
             self::sensitive('contacts.merge', $area, 'Merge another contact into this one. Cannot be undone.', [
                 'contact' => 'id of the contact that goes away',
@@ -124,6 +126,40 @@ final class RecordActions
             self::sensitive('contacts.erase', $area, 'Erase the personal data of a contact for good, also in its deals, emails and other records. Cannot be undone.', [
                 'name' => 'the full name of the contact, as a check',
             ], $erase),
+        ];
+    }
+
+    /**
+     * @return list<AdminAction>
+     */
+    private static function companies(): array
+    {
+        $area = 'Companies';
+        $view = ['contacts.company.view'];
+        $update = ['contacts.company.update'];
+        $asset = [
+            'identifier' => 'required; what tells it apart, such as a registration. assetLabels says what it is called',
+            'name' => 'a short description',
+            'custom_fields' => 'values by field key, as in assetFieldLayout; those left out keep their value',
+        ];
+
+        return [
+            self::read('companies.index', $area, 'List the companies. '.self::LIST_HINT, self::LIST, $view),
+            self::read('companies.show', $area, 'Read one company with its contacts, its assets such as vehicles, payment terms, unpaid invoices and deals.', permissions: $view),
+            self::change('companies.store', $area, 'Add a company. Then add its contacts with companies.contacts.store and its payment terms with companies.terms.', self::CUSTOM_FIELDS, ['contacts.company.create']),
+            self::change('companies.update', $area, 'Change the details of a company.', self::CUSTOM_FIELDS, $update),
+            self::sensitive('companies.terms', $area, 'Set the payment terms of a company. Invoices issued from now on get the new due date.', [
+                'payment_due_days' => 'days until an invoice is due; null for the general payment terms',
+                'credit_limit' => 'an amount; null for no limit. The CRM warns above it and blocks nothing',
+                'is_on_hold' => 'true to warn on its deals not to start new work',
+            ], ['contacts.company.terms']),
+            self::sensitive('companies.destroy', $area, 'Delete a company that has no contacts.', permissions: ['contacts.company.delete']),
+            self::change('companies.contacts.store', $area, 'Say that a contact works for this company. It leaves the company it worked for before.', ['contact_id' => 'required; id of the contact'], ['contacts.contact.update']),
+            self::sensitive('companies.contacts.destroy', $area, 'Take a contact out of its company. The contact stays.', permissions: ['contacts.contact.update']),
+            self::change('companies.assets.store', $area, 'Add an asset, such as a vehicle, to a company.', $asset, $update),
+            self::change('companies.assets.update', $area, 'Change an asset of a company.', $asset, $update),
+            self::sensitive('companies.assets.archive', $area, 'Take an asset of a company out of use. Its deals keep it.', permissions: $update),
+            self::change('companies.assets.unarchive', $area, 'Take an asset of a company back into use.', permissions: $update),
         ];
     }
 
@@ -141,20 +177,21 @@ final class RecordActions
             self::read('deals.show', $area, 'Read one deal with its stage history and panels: quotes, invoices, bookings and more. Ask for only ["assignment"] to see who it can be given to.', permissions: $view),
             self::read('pipelines.board.show', $area, 'Read the board of a pipeline: its stages in order and the deals in each.', permissions: $view),
             self::read('pipelines.board.column', $area, 'Read more deals of one stage of the board.', ['cursor' => 'optional; the cursor of the next page, from the board'], $view),
-            self::change('leads.deals.store', $area, 'Add a deal, as an enquiry entered by hand. Give "contact_id", or the details of a new contact. A recent open deal of the same contact may take the entry instead of a new one. Colleagues may get an alert.', [
+            self::sensitive('leads.deals.store', $area, 'Add a deal, as an enquiry entered by hand. Give "contact_id", or the details of a new contact. A recent open deal of the same contact may take the entry instead of a new one. Colleagues may get an alert, and an email sequence of the first stage may write to the customer.', [
                 ...self::CUSTOM_FIELDS,
                 'value' => 'an amount',
                 'message' => 'what the customer asked',
                 'apply_assignment_rules' => 'true to let the assignment rules choose the owner; otherwise it is yours',
             ], ['pipelines.deal.create']),
             self::change('deals.update', $area, 'Change the title, value, priority, custom fields and tags of a deal.', self::CUSTOM_FIELDS, $update),
+            self::change('deals.assets', $area, 'Say which assets of the customer\'s company, such as vehicles, a deal is about. Issued invoices name them.', ['asset_ids' => 'ids of every asset the deal should have, from the panel pipelines.deal_company'], $update),
             self::change('deals.owner', $area, 'Give a deal to another owner and team, with its quotes, invoices and bookings. Send both; null for none. You may lose sight of the deal.', permissions: ['pipelines.deal.assign']),
-            self::change('deals.stage', $area, 'Move an open deal to another open stage of its pipeline.', permissions: $update),
-            self::change('deals.pipeline', $area, 'Move an open deal to another pipeline.', permissions: $update),
+            self::sensitive('deals.stage', $area, 'Move an open deal to another open stage of its pipeline. An email sequence of the new stage may write to the customer.', permissions: $update),
+            self::sensitive('deals.pipeline', $area, 'Move an open deal to another pipeline. An email sequence of its new stage may write to the customer.', permissions: $update),
             self::sensitive('deals.won', $area, 'Close a deal as won. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer.', permissions: $update),
             self::read('deals.lost-reasons', $area, 'List the reasons to choose from for a lost deal.', permissions: $update),
-            self::sensitive('deals.lost', $area, 'Close a deal as lost. Cancels its booked jobs, and the customer may get a message about that.', permissions: $update),
-            self::change('deals.reopen', $area, 'Open a lost deal again, in one of its openStages.', permissions: ['pipelines.deal.reopen']),
+            self::sensitive('deals.lost', $area, 'Close a deal as lost. Cancels its booked jobs, and the customer may get a message about that. The customer may get a win-back email weeks later.', permissions: $update),
+            self::sensitive('deals.reopen', $area, 'Open a lost deal again, in one of its openStages. An email sequence of that stage may write to the customer.', permissions: ['pipelines.deal.reopen']),
             self::sensitive('deals.destroy', $area, 'Delete a deal. Cancels its quotes and booked jobs and discards its draft invoices; the customer may get a message.', permissions: ['pipelines.deal.delete']),
         ];
     }
@@ -202,14 +239,15 @@ final class RecordActions
         $update = ['quotes.quote.update'];
         $send = ['quotes.quote.send'];
         $message = ['message' => 'a personal text in the email'];
+        $promotions = ['applies_promotions' => 'optional; false gives no promotions. A line with a discount of its own, also 0 percent, gets none either'];
 
         return [
             self::read('quotes.index', $area, 'List the quotes. '.self::LIST_HINT, self::LIST, $view),
             self::read('quotes.show', $area, 'Read one quote with its lines, totals, versions and what can be done with it.', permissions: $view),
             self::read('quotes.edit', $area, 'Read a draft quote as its form has it, with the tax rates to choose from.', permissions: $update),
             self::change('quotes.store', $area, 'Add an empty draft quote to an open deal. Fill it with quotes.update.', permissions: ['quotes.quote.create']),
-            self::change('quotes.update', $area, 'Save a draft quote. "lines" replaces every line; keep the "id" of a line that stays.', self::lineFields(), $update),
-            self::read('quotes.calculate', $area, 'Work out the totals of a draft without saving it. Takes the fields of quotes.update.', ['quote_id' => 'required; id of the draft', ...self::lineFields()], $update),
+            self::change('quotes.update', $area, 'Save a draft quote. "lines" replaces every line; keep the "id" of a line that stays. Promotions that run today are applied by themselves.', [...$promotions, ...self::lineFields()], $update),
+            self::read('quotes.calculate', $area, 'Work out the totals of a draft without saving it. Takes the fields of quotes.update.', ['quote_id' => 'required; id of the draft', ...$promotions, ...self::lineFields()], $update),
             self::sensitive('quotes.send', $area, 'Send a draft quote to the customer by email. It can no longer be changed.', $message, $send),
             self::sensitive('quotes.resend', $area, 'Email a sent quote to the customer again.', $message, $send),
             self::change('quotes.revise', $area, 'Make a new draft version of a sent quote. The customer notices nothing until it is sent.', permissions: $update),
@@ -299,7 +337,7 @@ final class RecordActions
             self::read('scheduling.bookings.time.edit', $area, 'Read the free windows for moving a booked job.', $from, $update),
             self::sensitive('scheduling.bookings.time.update', $area, 'Move a booked job to another time or technician. The customer may get a message.', $slot, $update),
             self::sensitive('scheduling.bookings.cancel', $area, 'Cancel a booked job. The customer may get a message.', ['reason' => 'optional; text'], $update),
-            self::sensitive('scheduling.bookings.complete', $area, 'Mark a booked job done. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer.', ['note' => 'optional; text. Required when sheet.missing of the job names something: it says why that is missing'], ['scheduling.booking.complete']),
+            self::sensitive('scheduling.bookings.complete', $area, 'Mark a booked job done. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer, who may also get a review request the next day.', ['note' => 'optional; text. Required when sheet.missing of the job names something: it says why that is missing'], ['scheduling.booking.complete']),
             self::change('scheduling.bookings.checklist.update', $area, 'Tick an item of the checklist of a job, or take the tick away.', ['label' => 'required; the text of the item, from sheet.checklist of the job', 'is_done' => 'required; true or false'], ['scheduling.booking.complete']),
             new AdminAction('scheduling.bookings.photos.store', ActionKind::Upload, $area, 'Add a photo to a job that is not done yet. PNG, WebP or JPEG up to 2 MB.', permissions: ['scheduling.booking.complete']),
             self::sensitive('scheduling.bookings.photos.destroy', $area, 'Delete a photo of a job that is not done yet.', permissions: ['scheduling.booking.complete']),
@@ -315,6 +353,15 @@ final class RecordActions
         $view = ['catalogue.item.view'];
         $update = ['catalogue.item.update'];
         $fields = ['sell_price' => 'an amount', 'custom_fields' => self::CUSTOM_FIELDS['custom_fields']];
+        $promotion = [
+            'buy_quantity' => 'for buy_pay: a whole number, as text',
+            'pay_quantity' => 'for buy_pay: how many of those are paid for, as text',
+            'amount_off' => 'for amount_off: the amount off each unit',
+            'percent' => 'for first_order: a percentage, as text',
+            'scope' => 'which items it is for; first_order is always for the whole quote',
+            'item_ids' => 'for the scope items: ids of catalogue items',
+            'ends_on' => 'the last day; null for none',
+        ];
         $price = ['filters' => 'the filters of catalogue.items.index that choose the items; [] for all', 'value' => 'a number, as text'];
 
         return [
@@ -325,6 +372,16 @@ final class RecordActions
             self::change('catalogue.items.update', $area, 'Change an item. Quotes and invoices that have it stay as they are.', $fields, $update),
             self::sensitive('catalogue.items.archive', $area, 'Archive an item. It is no longer offered for new lines.', permissions: $update),
             self::change('catalogue.items.unarchive', $area, 'Restore an archived item.', permissions: $update),
+            self::change('catalogue.items.stock', $area, 'Change how many of a product are on hand. The first count starts counting its stock. Issued invoices take their products off by themselves.', [
+                'kind' => 'count (the new quantity on hand), received (adds) or removed (takes off)',
+                'quantity' => 'a number, as text',
+                'note' => 'optional; why',
+                'low_at' => 'optional; the quantity from which the stock counts as low; leave it out to keep it',
+            ], ['catalogue.stock.update']),
+            self::change('catalogue.items.stock.stop', $area, 'Stop counting the stock of a product and forget how many are on hand. Its history stays.', permissions: ['catalogue.stock.update']),
+            self::read('catalogue.promotions.index', $area, 'List the promotions with their days and whether they run today.', permissions: $view),
+            self::sensitive('catalogue.promotions.store', $area, 'Add a promotion. From its first day it lowers the price of every draft quote it fits, when that is saved.', $promotion, ['catalogue.promotion.update']),
+            self::sensitive('catalogue.promotions.update', $area, 'Change a promotion, or switch it off with is_active. Quotes that were sent keep their price.', $promotion, ['catalogue.promotion.update']),
             self::read('catalogue.price-changes.preview', $area, 'Show what a change of many prices at once would do, without doing it.', $price, $update),
             self::sensitive('catalogue.price-changes.store', $area, 'Change many prices at once. Preview it first.', $price, $update),
             self::sensitive('catalogue.price-changes.resume', $area, 'Go on with a price change that stopped halfway.', permissions: $update),

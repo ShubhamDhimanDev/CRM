@@ -1,3 +1,4 @@
+import type { ItemStock } from './catalogue';
 import type { TaxRate } from './platform';
 
 /**
@@ -11,6 +12,8 @@ export type DiscountType = 'percent' | 'amount';
 export type DocumentLineTotals = {
     subtotal: string;
     discount: string;
+    /** The promotion the discount comes from; quotes only. */
+    promotion?: string | null;
     net: string;
     tax: string;
     total: string;
@@ -31,6 +34,8 @@ export type DocumentLine = DocumentLineTotals & {
     taxRateKey: string;
     taxName: string;
     taxPercent: string;
+    /** On hand now; null when it is not counted. Unfinished quotes only. */
+    stock?: ItemStock | null;
 };
 
 export type DocumentMargin = {
@@ -44,6 +49,8 @@ export type DocumentMargin = {
 export type DocumentTotals = {
     subtotal: string;
     discountTotal: string;
+    /** The promotion on the whole quote; quotes only. */
+    promotion?: string | null;
     netTotal: string;
     taxTotal: string;
     total: string;
@@ -84,6 +91,8 @@ export type CustomerDocument = {
     totals: {
         subtotal: string;
         discount: string | null;
+        /** The name of the promotion on the whole document. */
+        promotion: string | null;
         /** Without tax; only when it differs from the subtotal. */
         net: string | null;
         total: string;
@@ -101,4 +110,6 @@ export type CustomerDocumentLine = {
     tax: string;
     amount: string;
     discount: string | null;
+    /** The name of the promotion the discount comes from. */
+    promotion: string | null;
 };

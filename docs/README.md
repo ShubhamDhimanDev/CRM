@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-28_
+_Last updated: 2026-12-29_
 
 - **Phase:** M0 and M1 (lead capture and pipeline) are built except the
   staging server, M2 (quotes, invoices, payments) is built, and M3 (automation, bookings,
@@ -40,6 +40,9 @@ _Last updated: 2026-12-28_
   2026-12-28); a client install needs copies off it.
 - **Lead scoring and incomplete leads (2026-12-28):** built, in review (TASK-0210,
   TASK-0211). [DES-0021](designs/DES-0021-lead-scoring-incomplete-leads.md) waits for the user.
+- **Follow-up emails (2026-12-29):** review requests, email sequences, win-back emails
+  and unsubscribe built, in review (TASK-0250 to TASK-0253).
+  [DES-0025](designs/DES-0025-follow-up-emails.md) waits for the user.
 - **Requirements:**
   [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
   baseline (70 capabilities), approved 2026-12-10.
@@ -240,11 +243,19 @@ _Last updated: 2026-12-28_
 - **Security reviews (2026-12-28):** M0 to M3, the Claude connection and the deploy
   (REV-0021 to REV-0025, tasks in review). One design choice and the
   new deploy key on the server wait for the user.
+- **Phase 1 checks (2026-12-29):** speed, the whole suite on MariaDB and MySQL, and QA
+  reviews of M0 to M3 (REV-0026 to REV-0029). M0 and M1: go with follow-ups. M2 and M3
+  wait for real Stripe, mail and a Google mailbox (TASK-0161, TASK-0147).
 - **Credit notes and refunds (2026-12-28):** built (TASK-0230, TASK-0231, in review);
-  [DES-0023](designs/DES-0023-credit-notes-refunds.md) waits for the user.
+  [DES-0023](designs/DES-0023-credit-notes-refunds.md) approved.
 - **Ad spend (2026-12-29):** entered by hand or imported, with the cost per lead and the
   return in the source report (TASK-0280, in review). [DES-0024](designs/DES-0024-reports-exports-email.md)
   waits for the user.
+- **Stock levels and promotions (2026-12-29):** built (TASK-0270, TASK-0271, in review);
+  [DES-0027](designs/DES-0027-stock-levels-promotions.md) waits for the user.
+- **Company accounts (2026-12-29):** companies with vehicles, payment terms and a credit
+  limit (#23, TASK-0260, TASK-0261, in review);
+  [DES-0026](designs/DES-0026-company-accounts-assets-credit-terms.md) waits for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none

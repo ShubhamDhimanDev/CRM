@@ -37,6 +37,13 @@ class DealList
                 ListColumn::attribute('title', __('Title')),
                 ListColumn::relation('contact', __('Contact'), ListFieldType::Text, 'contact', 'display_name'),
                 ListColumn::relation('pipeline', __('Pipeline'), ListFieldType::Select, 'pipeline'),
+                new ListColumn(
+                    key: 'company',
+                    label: __('Company'),
+                    type: ListFieldType::Text,
+                    value: fn (Model $deal): ?string => $deal instanceof Deal ? $deal->contact->company?->name : null,
+                    with: ['contact.company'],
+                ),
                 ListColumn::relation('stage', __('Stage'), ListFieldType::Select, 'stage'),
                 $this->labelColumn('status', __('Status'), fn (Deal $deal): string => $deal->status->label()),
                 ListColumn::attribute('value', __('Value'), ListFieldType::Money, nullable: true),

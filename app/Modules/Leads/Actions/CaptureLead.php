@@ -13,6 +13,7 @@ use App\Modules\Contacts\Queries\ContactMatches;
 use App\Modules\Leads\Data\CapturedLead;
 use App\Modules\Leads\Data\LeadData;
 use App\Modules\Leads\Data\Settings\LeadCaptureSettings;
+use App\Modules\Leads\Enums\SourceType;
 use App\Modules\Leads\Enums\SubmissionStatus;
 use App\Modules\Leads\Events\LeadCaptured;
 use App\Modules\Leads\Models\LeadAttribution;
@@ -123,7 +124,7 @@ class CaptureLead
                 stageId: $lead->stageId,
                 value: $lead->value,
                 priority: $lead->priority,
-            ), $owner)
+            ), $owner, isImported: $source->type === SourceType::Import)
             : $this->fillValue($deal, $lead, $actor);
 
         if ($isNewDeal) {
@@ -177,7 +178,7 @@ class CaptureLead
             'processed_at' => now(),
         ])->save();
 
-        DB::afterCommit(fn () => LeadCaptured::dispatch($deal->id, $submission->id, $isNewDeal));
+        DB::afterCommit(fn () => LeadCaptured::dispatch($deal->id, $submission->id, $isNewDeal, isImported: $source->type === SourceType::Import));
 
         return new CapturedLead($deal, $submission, $isNewDeal);
     }

@@ -1,6 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { GripVertical, Trash2 } from 'lucide-react';
 import { FormField } from '@/components/admin/form-field';
+import { StockNote } from '@/components/catalogue/stock-note';
 import InputError from '@/components/input-error';
 import { Money } from '@/components/money';
 import { MoneyField } from '@/components/money-field';
@@ -30,6 +31,8 @@ type Props = {
     totals: DocumentLineTotals | undefined;
     isUpdating: boolean;
     seesCost: boolean;
+    /** How many the whole document has of the item; without it no stock shows. */
+    wanted?: number;
     canMove: boolean;
     /** By the key of the line, such as `new-3.quantity`. */
     errors: Record<string, string>;
@@ -50,6 +53,7 @@ export function DocumentLineCard({
     totals,
     isUpdating,
     seesCost,
+    wanted,
     canMove,
     errors,
     onChange,
@@ -152,6 +156,9 @@ export function DocumentLineCard({
                             onChange({ quantity: event.target.value })
                         }
                     />
+                    {line.stock && wanted !== undefined && (
+                        <StockNote stock={line.stock} wanted={wanted} />
+                    )}
                 </FormField>
                 <FormField {...field('unit')} label="Unit">
                     <Input
@@ -212,6 +219,14 @@ export function DocumentLineCard({
                     onChange={onChange}
                 />
             </div>
+
+            {totals?.promotion && (
+                <p className={cn('text-sm', isUpdating && 'opacity-60')}>
+                    <span className="text-muted-foreground">Promotion: </span>
+                    {totals.promotion}{' '}
+                    <Money amount={`-${totals.discount}`} currency={currency} />
+                </p>
+            )}
 
             {totals && (
                 <p

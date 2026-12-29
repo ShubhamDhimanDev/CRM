@@ -29,9 +29,10 @@ class DocumentFormatter
 
     /**
      * @param  list<PrintableLine>  $lines
-     * @return array{lines: list<array{description: string, sku: string|null, quantity: string, unitPrice: string, tax: string, amount: string, discount: string|null}>, totals: array{subtotal: string, discount: string|null, net: string|null, total: string}, taxes: list<array{label: string, amount: string}>, pricesIncludeTax: bool}
+     * @param  string|null  $promotion  The promotion the discount on the whole document comes from
+     * @return array{lines: list<array{description: string, sku: string|null, quantity: string, unitPrice: string, tax: string, amount: string, discount: string|null, promotion: string|null}>, totals: array{subtotal: string, discount: string|null, promotion: string|null, net: string|null, total: string}, taxes: list<array{label: string, amount: string}>, pricesIncludeTax: bool}
      */
-    public function content(array $lines, Currency $currency, bool $pricesIncludeTax, Money $subtotal, Money $discountTotal, Money $netTotal, Money $total): array
+    public function content(array $lines, Currency $currency, bool $pricesIncludeTax, Money $subtotal, Money $discountTotal, Money $netTotal, Money $total, ?string $promotion = null): array
     {
         $regional = $this->settings->get(RegionalSettings::class);
         $hasDiscount = ! $discountTotal->isZero();
@@ -41,6 +42,7 @@ class DocumentFormatter
             'totals' => [
                 'subtotal' => $this->money->format($subtotal),
                 'discount' => $hasDiscount ? $this->money->format(Money::zero()->minus($discountTotal)) : null,
+                'promotion' => $hasDiscount ? $promotion : null,
                 'net' => $hasDiscount && ! $pricesIncludeTax ? $this->money->format($netTotal) : null,
                 'total' => $this->money->format($total),
             ],
@@ -94,7 +96,7 @@ class DocumentFormatter
     /**
      * Name, address, email and phone of the customer, one line each.
      *
-     * @param  array<array-key, mixed>  $customer  With the keys of a contact: `display_name`, `address_line1`, `address_line2`, `locality`, `region`, `postcode`, `country_code`, `email` and `phone`
+     * @param  array<array-key, mixed>  $customer  With the keys of a contact: `display_name`, `address_line1`, `address_line2`, `locality`, `region`, `postcode`, `country_code`, `email` and `phone`; for a company also `attention`, the person it is for
      * @return list<string>
      */
     public function addressee(array $customer): array
@@ -104,6 +106,7 @@ class DocumentFormatter
 
         return array_values(array_filter([
             $text('display_name'),
+            $text('attention') === '' ? '' : __('Attention: :name', ['name' => $text('attention')]),
             $text('address_line1'),
             $text('address_line2'),
             implode(' ', array_filter([$text('locality'), $text('region'), $text('postcode')], fn (string $part): bool => $part !== '')),
@@ -114,7 +117,7 @@ class DocumentFormatter
     }
 
     /**
-     * @return array{description: string, sku: string|null, quantity: string, unitPrice: string, tax: string, amount: string, discount: string|null}
+     * @return array{description: string, sku: string|null, quantity: string, unitPrice: string, tax: string, amount: string, discount: string|null, promotion: string|null}
      */
     private function line(PrintableLine $line, Currency $currency, RegionalSettings $regional): array
     {
@@ -126,6 +129,7 @@ class DocumentFormatter
             'tax' => $this->number($line->taxRate->percent, $regional).'%',
             'amount' => $this->money->format($line->subtotal),
             'discount' => $line->discount->isZero() ? null : $this->money->format(Money::zero()->minus($line->discount)),
+            'promotion' => $line->discount->isZero() ? null : $line->promotion,
         ];
     }
 

@@ -3,10 +3,13 @@
 use App\Modules\Communications\Actions\ConnectMailbox;
 use App\Modules\Communications\Actions\SaveMessageTemplate;
 use App\Modules\Communications\Http\Controllers\Admin\TemplateController;
+use App\Modules\Communications\Http\Controllers\ContactMarketingController;
 use App\Modules\Communications\Http\Controllers\EmailContentController;
 use App\Modules\Communications\Http\Controllers\EmailThreadController;
 use App\Modules\Communications\Http\Controllers\MailboxController;
+use App\Modules\Communications\Http\Controllers\MessageLinkController;
 use App\Modules\Communications\Http\Controllers\RecordEmailController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'can:'.SaveMessageTemplate::PERMISSION, 'admin.navigation'])
@@ -19,6 +22,21 @@ Route::middleware(['auth', 'verified', 'can:'.SaveMessageTemplate::PERMISSION, '
         Route::put('{template}/{channel}/active', [TemplateController::class, 'setActive'])->name('active');
         Route::post('{template}/{channel}/preview', [TemplateController::class, 'preview'])->name('preview');
     });
+
+/*
+ * The page behind the unsubscribe link of an email (DES-0025). The token is the
+ * key: a mail program that unsubscribes for the customer has no session, so no
+ * CSRF token either.
+ */
+Route::prefix('m/{token}')->where(['token' => '[A-Za-z0-9]{40}'])->middleware('throttle:public-links')->name('communications.unsubscribe.')->group(function (): void {
+    Route::get('/', [MessageLinkController::class, 'show'])->name('show');
+    Route::post('/', [MessageLinkController::class, 'unsubscribe'])->withoutMiddleware(PreventRequestForgery::class)->name('store');
+});
+
+Route::put('contacts/{contact}/follow-up-emails', [ContactMarketingController::class, 'update'])
+    ->middleware(['auth', 'verified'])
+    ->whereNumber('contact')
+    ->name('communications.contacts.marketing');
 
 /*
  * The mailbox of the signed-in user and the emails logged from mailboxes

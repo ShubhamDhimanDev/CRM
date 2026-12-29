@@ -26,6 +26,7 @@ class ItemDetails
 
         return [
             ...$this->forLine($item, $user),
+            'stockLowAt' => $item->stock_low_at,
             'status' => $item->availability()->value,
             'isActive' => $item->is_active,
             'archivedAt' => $item->archived_at?->toIso8601String(),
@@ -53,7 +54,18 @@ class ItemDetails
             'sellPrice' => $item->sell_price->storageValue(),
             ...($user->can(CatalogueItem::VIEW_COST_PERMISSION) ? ['costPrice' => $item->cost_price?->storageValue()] : []),
             'taxRateKey' => $item->tax_rate_key,
+            'stock' => self::stock($item),
         ];
+    }
+
+    /**
+     * How many there are, or null when nobody counts them.
+     *
+     * @return array{onHand: string, level: string}|null
+     */
+    public static function stock(?CatalogueItem $item): ?array
+    {
+        return $item?->stock_quantity === null ? null : ['onHand' => $item->stock_quantity, 'level' => $item->stockLevel()->value];
     }
 
     /**

@@ -2,7 +2,8 @@
 
 /**
  * Custom field definitions (DES-0006 "First pack", DES-0005), record key
- * `<entity>:<key>`: deals of Pipelines and items of Catalogue.
+ * `<entity>:<key>`: deals of Pipelines, items of Catalogue and the vehicles of
+ * companies.
  */
 $vehicleText = fn (string $key, string $label): array => [
     'key' => $key,
@@ -18,6 +19,14 @@ $itemText = fn (string $key, string $label): array => [
     'entity' => 'catalogue.item',
     'label' => $label,
     'type' => 'text',
+];
+
+$fleetText = fn (string $key, string $label): array => [
+    'key' => $key,
+    'entity' => 'contacts.company_asset',
+    'label' => $label,
+    'type' => 'text',
+    'show_on_documents' => true,
 ];
 
 return [
@@ -45,6 +54,9 @@ return [
         ],
         'group' => 'Vehicle',
     ],
+    $fleetText('make', 'Make'),
+    $fleetText('model', 'Model'),
+    [...$fleetText('tyre_size', 'Tyre size'), 'show_on_documents' => false],
     $itemText('brand', 'Brand'),
     $itemText('model', 'Model'),
     [...$itemText('tyre_size', 'Tyre size'), 'config' => ['searchable' => true]],

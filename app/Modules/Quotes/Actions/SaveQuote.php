@@ -14,8 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Stores what the quote builder holds (DES-0009 "Quotes", T7): texts,
- * discount and lines of a draft, with the totals of the calculator. Lines
- * left out are removed. The caller authorises `update` on the quote.
+ * discount and lines of a draft, with the totals of the calculator and the
+ * promotions of today (DES-0027). Lines left out are removed. The caller authorises `update` on the quote.
  */
 class SaveQuote
 {
@@ -52,8 +52,11 @@ class SaveQuote
 
             $quote->fill([
                 ...$texts,
-                'discount_type' => $content->discount?->type,
-                'discount_value' => $content->discount?->value,
+                'discount_type' => $priced->discount?->type,
+                'discount_value' => $priced->discount?->value,
+                'applies_promotions' => $content->appliesPromotions ?? $quote->applies_promotions,
+                'promotion_id' => $priced->promotion?->id,
+                'promotion_name' => $priced->promotion?->name,
                 'subtotal' => $priced->totals->subtotal,
                 'discount_total' => $priced->totals->discountTotal,
                 'net_total' => $priced->totals->netTotal,

@@ -92,7 +92,7 @@ test('work on a deal runs from enquiry to payment, and customers only hear from 
     $change = fn (string $action, array $rest = []): array => toolData(callTool($owner, 'change-admin', ['action' => $action, ...$rest]));
     $confirm = fn (string $action, array $rest = []): array => toolData(callTool($owner, 'run-sensitive-admin-action', ['action' => $action, 'confirmed' => true, ...$rest]));
 
-    $deal = idOfPage($change('leads.deals.store', ['fields' => ['first_name' => 'Dummy', 'email' => 'dummy@example.com', 'title' => 'Dummy deal', 'value' => '100.00']]));
+    $deal = idOfPage($confirm('leads.deals.store', ['fields' => ['first_name' => 'Dummy', 'email' => 'dummy@example.com', 'title' => 'Dummy deal', 'value' => '100.00']]));
 
     $quote = ['parameters' => ['quote' => idOfPage($change('quotes.store', ['parameters' => ['deal' => $deal]]))]];
     $lines = ['lines' => [['description' => 'Dummy work', 'quantity' => '2', 'unit_price' => '50.00']]];
@@ -174,4 +174,29 @@ test('a csv file is uploaded for an import with the other values of the form', f
 
     expect($answer['page'])->toBe('/imports/'.ImportRun::query()->sole()->id)
         ->and(Contact::query()->count())->toBe(0);
+});
+
+test('a company gets its vehicles, terms and people, and its deal says which vehicle', function () {
+    $owner = installForRecords();
+    $contact = Contact::factory()->create();
+    $deal = Deal::factory()->for($contact)->create();
+    $change = fn (string $action, array $parameters, array $fields): array => toolData(callTool($owner, 'change-admin', ['action' => $action, 'parameters' => $parameters, 'fields' => $fields]));
+
+    $company = idOfPage($change('companies.store', [], ['name' => 'Dummy Fleet']));
+    $about = ['company' => $company];
+    toolData(callTool($owner, 'run-sensitive-admin-action', ['action' => 'companies.terms', 'confirmed' => true, 'parameters' => $about, 'fields' => ['payment_due_days' => 30, 'credit_limit' => '5000.00', 'is_on_hold' => false]]));
+    $change('companies.contacts.store', $about, ['contact_id' => $contact->id]);
+    $change('companies.assets.store', $about, ['identifier' => 'ABC123', 'custom_fields' => ['make' => 'Toyota']]);
+
+    $page = toolData(callTool($owner, 'read-admin', ['action' => 'companies.show', 'parameters' => $about]));
+
+    expect($page)->toHaveKey('company.terms.creditLimit', '5000.0000')
+        ->toHaveKey('contacts.total', 1)
+        ->toHaveKey('assetLabels.plural', 'Vehicles')
+        ->toHaveKey('assets.0.identifier', 'ABC123')
+        ->toHaveKey('assets.0.customFields.make', 'Toyota');
+
+    $change('deals.assets', ['deal' => $deal->id], ['asset_ids' => [$page['assets'][0]['id']]]);
+
+    expect($deal->assets()->sole()->identifier)->toBe('ABC123');
 });

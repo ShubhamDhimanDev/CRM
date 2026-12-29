@@ -9,6 +9,7 @@ import {
 } from '@/actions/App/Modules/Catalogue/Http/Controllers/ItemController';
 import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
 import { ItemFormDialog } from '@/components/catalogue/item-form-dialog';
+import { ItemStockSection } from '@/components/catalogue/item-stock-section';
 import { CustomFieldValues } from '@/components/custom-fields/custom-field-values';
 import { ListCell } from '@/components/data-table/list-cell';
 import Heading from '@/components/heading';
@@ -32,6 +33,7 @@ const statusLabels = {
 
 export default function CatalogueShow({
     item,
+    stockHistory,
     customFieldLayout,
     tax,
     can,
@@ -118,6 +120,14 @@ export default function CatalogueShow({
                         {taxBasis(tax)}
                     </p>
                 </Section>
+
+                {(item.type === 'product' || item.stock) && (
+                    <ItemStockSection
+                        item={item}
+                        history={stockHistory}
+                        canUpdate={can.updateStock}
+                    />
+                )}
 
                 <Section id="item-details" title="Details">
                     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">

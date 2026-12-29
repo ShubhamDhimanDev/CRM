@@ -41,10 +41,11 @@ class RunImport implements ShouldQueue
     public const int CHUNK = 500;
 
     /**
-     * Seconds after which a job leaves the rest to the next one, below the
-     * 60 seconds a worker gives a job.
+     * Seconds after which a job leaves the rest to the next one. A small install
+     * has one worker for every queue, so this is how long an alert about a new
+     * lead may have to wait; it has 10 seconds in all (REQ-0001 #24).
      */
-    private const int TIME_BUDGET = 30;
+    private const int TIME_BUDGET = 5;
 
     public int $tries = 3;
 

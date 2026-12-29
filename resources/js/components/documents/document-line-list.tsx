@@ -15,6 +15,7 @@ import {
 import type { ComponentProps } from 'react';
 import { DocumentLineCard } from '@/components/documents/document-line-card';
 import { moveItem } from '@/lib/move-item';
+import { quantitiesByItem } from '@/lib/document-builder';
 import type { DocumentLineValues } from '@/lib/document-builder';
 import type { DocumentLineTotals } from '@/types';
 
@@ -23,6 +24,7 @@ type Props = Pick<
     'currency' | 'tax' | 'isUpdating' | 'seesCost' | 'errors'
 > & {
     lines: DocumentLineValues[];
+    showsStock: boolean;
     /** By the key of the line. */
     lineTotals: Partial<Record<string, DocumentLineTotals>>;
     onChange: (
@@ -39,6 +41,7 @@ type Props = Pick<
  */
 export function DocumentLineList({
     lines,
+    showsStock,
     lineTotals,
     onChange,
     onReorder,
@@ -51,6 +54,7 @@ export function DocumentLineList({
             coordinateGetter: sortableKeyboardCoordinates,
         }),
     );
+    const quantities = quantitiesByItem(lines);
     const numberOf = (key: string | number) =>
         lines.findIndex((line) => line.key === key) + 1;
 
@@ -95,6 +99,11 @@ export function DocumentLineList({
                             line={line}
                             number={index + 1}
                             totals={lineTotals[line.key]}
+                            wanted={
+                                showsStock && line.catalogue_item_id !== null
+                                    ? quantities.get(line.catalogue_item_id)
+                                    : undefined
+                            }
                             canMove={lines.length > 1}
                             onChange={(changes) => onChange(line, changes)}
                             onRemove={() => onRemove(line)}

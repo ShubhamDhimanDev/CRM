@@ -41,7 +41,7 @@ class ReviseQuote
             }
 
             $revision = Quote::query()->create([
-                ...$quote->only(['title', 'currency', 'prices_include_tax', 'tax_rounding', 'discount_type', 'discount_value', 'subtotal', 'discount_total', 'net_total', 'tax_total', 'total', 'intro', 'terms']),
+                ...$quote->only(['title', 'currency', 'prices_include_tax', 'tax_rounding', 'discount_type', 'discount_value', 'applies_promotions', 'promotion_id', 'promotion_name', 'subtotal', 'discount_total', 'net_total', 'tax_total', 'total', 'intro', 'terms']),
                 'deal_id' => $deal->id,
                 'contact_id' => $deal->contact_id,
                 'owner_id' => $deal->owner_id,
