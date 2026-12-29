@@ -13,6 +13,7 @@ use App\Modules\Catalogue\Models\CatalogueItem;
 use App\Modules\Catalogue\Queries\ItemDetails;
 use App\Modules\Catalogue\Queries\ItemList;
 use App\Modules\Catalogue\Queries\LatestPriceChange;
+use App\Modules\Catalogue\Queries\StockHistory;
 use App\Modules\Platform\Contracts\CustomFields;
 use App\Modules\Platform\Contracts\ImporterRegistry;
 use App\Modules\Platform\Queries\ListExport;
@@ -48,13 +49,14 @@ class ItemController extends Controller
         ]);
     }
 
-    public function show(Request $request, CatalogueItem $item, CustomFields $customFields, ItemDetails $details): Response
+    public function show(Request $request, CatalogueItem $item, CustomFields $customFields, ItemDetails $details, StockHistory $stockHistory): Response
     {
         Gate::authorize(CatalogueItem::VIEW_PERMISSION);
         $user = $this->actor($request);
 
         return Inertia::render('catalogue/show', [
             'item' => $details->handle($item, $user),
+            'stockHistory' => $stockHistory->handle($item),
             'customFieldLayout' => $customFields->layoutFor(CatalogueItem::ALIAS, $item),
             'tax' => $details->tax($item),
             'can' => $this->abilities($user),
@@ -118,12 +120,13 @@ class ItemController extends Controller
     }
 
     /**
-     * @return array{update: bool, viewCost: bool}
+     * @return array{update: bool, updateStock: bool, viewCost: bool}
      */
     private function abilities(User $user): array
     {
         return [
             'update' => $user->can(CatalogueItem::UPDATE_PERMISSION),
+            'updateStock' => $user->can(CatalogueItem::UPDATE_STOCK_PERMISSION),
             'viewCost' => $user->can(CatalogueItem::VIEW_COST_PERMISSION),
         ];
     }

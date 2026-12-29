@@ -3,6 +3,7 @@
 namespace App\Modules\Quotes\Actions;
 
 use App\Models\User;
+use App\Modules\Catalogue\Queries\RunningPromotions;
 use App\Modules\Pipelines\Actions\AdvanceDealToPurpose;
 use App\Modules\Platform\Actions\StoreDocument;
 use App\Modules\Platform\Data\RenderedDocument;
@@ -11,6 +12,7 @@ use App\Modules\Quotes\Enums\QuoteStatus;
 use App\Modules\Quotes\Events\QuoteSent;
 use App\Modules\Quotes\Models\Quote;
 use App\Modules\Quotes\Models\QuoteLine;
+use App\Modules\Quotes\Queries\FirstOrder;
 use App\Modules\Quotes\Queries\QuotePdf;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -40,6 +42,8 @@ class SendQuote
         private readonly SupersedeQuote $supersedeQuote,
         private readonly AdvanceDealToPurpose $advanceDealToPurpose,
         private readonly QuoteTimeline $timeline,
+        private readonly RunningPromotions $runningPromotions,
+        private readonly FirstOrder $firstOrder,
     ) {}
 
     /**
@@ -108,6 +112,37 @@ class SendQuote
 
         if ($quote->lines->isEmpty()) {
             throw ValidationException::withMessages(['lines' => __('Add at least one line before you send the quote.')]);
+        }
+
+        $this->ensurePromotionsCount($quote);
+    }
+
+    /**
+     * A draft can wait until a promotion is over (DES-0027). Saving it again
+     * works its prices out anew, which a person should see before the customer.
+     *
+     * @throws ValidationException
+     */
+    private function ensurePromotionsCount(Quote $quote): void
+    {
+        $names = $quote->lines->whereNotNull('promotion_id')->pluck('promotion_name', 'promotion_id')->all();
+
+        if ($quote->promotion_id !== null) {
+            $names[$quote->promotion_id] = $quote->promotion_name;
+        }
+
+        if ($names === []) {
+            return;
+        }
+
+        $over = array_diff_key($names, array_flip($this->runningPromotions->get()->modelKeys()));
+
+        if ($over === [] && $quote->promotion_id !== null && ! $this->firstOrder->isFirst($quote)) {
+            $over = [$quote->promotion_name];
+        }
+
+        if ($over !== []) {
+            throw ValidationException::withMessages(['quote' => __('The promotion ":name" no longer applies to this quote. Edit the quote, save it to get the new prices and send it again.', ['name' => (string) reset($over)])]);
         }
     }
 

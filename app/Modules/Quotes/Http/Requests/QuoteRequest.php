@@ -29,6 +29,7 @@ class QuoteRequest extends FormRequest
             'title' => ['nullable', 'string'],
             'intro' => ['nullable', 'string'],
             'terms' => ['nullable', 'string'],
+            'applies_promotions' => ['sometimes', 'boolean'],
             ...$this->documentLineRules(),
         ];
     }
@@ -44,6 +45,7 @@ class QuoteRequest extends FormRequest
             title: $this->text($document, 'title'),
             intro: $this->text($document, 'intro'),
             terms: $this->text($document, 'terms'),
+            appliesPromotions: array_key_exists('applies_promotions', $document) ? $this->boolean('applies_promotions') : null,
         );
     }
 }

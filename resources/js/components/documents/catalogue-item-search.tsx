@@ -3,6 +3,7 @@ import { FormField } from '@/components/admin/form-field';
 import { SearchCombobox } from '@/components/search-combobox';
 import { useCurrency } from '@/hooks/use-currency';
 import { useTypedSearch } from '@/hooks/use-typed-search';
+import { stockText } from '@/lib/catalogue';
 import { formatMoney } from '@/lib/money';
 import type { CatalogueLineItem } from '@/types';
 
@@ -22,7 +23,11 @@ export function CatalogueItemSearch({
     const options = (response?.items ?? []).map((item) => ({
         key: String(item.id),
         title: item.name,
-        detail: [item.sku, formatMoney(item.sellPrice, currency)]
+        detail: [
+            item.sku,
+            formatMoney(item.sellPrice, currency),
+            item.stock && stockText(item.stock),
+        ]
             .filter(Boolean)
             .join(' · '),
         item,

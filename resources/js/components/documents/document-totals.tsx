@@ -61,7 +61,13 @@ export function DocumentTotals({
             <dl className="space-y-2">
                 <TotalRow label="Subtotal">{amount(totals.subtotal)}</TotalRow>
                 {Number(totals.discountTotal) !== 0 && (
-                    <TotalRow label="Discount">
+                    <TotalRow
+                        label={
+                            totals.promotion
+                                ? `Discount (${totals.promotion})`
+                                : 'Discount'
+                        }
+                    >
                         {amount(`-${totals.discountTotal}`)}
                     </TotalRow>
                 )}

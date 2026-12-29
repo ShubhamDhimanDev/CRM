@@ -97,6 +97,7 @@ function QuoteBuilder({ quote, tax, can }: QuoteEditPageProps) {
                     tax={tax}
                     pricesIncludeTax={quote.pricesIncludeTax}
                     canSearchCatalogue={can.searchCatalogue}
+                    showsStock
                 />
 
                 <DocumentDiscountTotals

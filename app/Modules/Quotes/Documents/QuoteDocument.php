@@ -55,6 +55,7 @@ class QuoteDocument implements DocumentBuilder
                     discountTotal: $record->discount_total,
                     netTotal: $record->net_total,
                     total: $record->total,
+                    promotion: $record->promotion_name,
                 ),
                 'terms' => $record->terms,
             ],

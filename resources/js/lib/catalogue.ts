@@ -3,7 +3,9 @@ import type {
     CatalogueItemType,
     CatalogueTax,
     InstallCurrency,
+    ItemStock,
     PriceOperation,
+    Promotion,
     TaxRate,
 } from '@/types';
 
@@ -28,6 +30,30 @@ export function defaultRateName(tax: CatalogueTax): string {
     const rate = tax.rates.find(({ key }) => key === tax.defaultRateKey);
 
     return rate ? `Default rate: ${taxRateName(rate)}` : 'Default rate';
+}
+
+/** How many are on hand, in words: "3 in stock". */
+export function stockText({ onHand }: ItemStock): string {
+    const quantity = shortDecimal(onHand);
+
+    return Number(onHand) < 0
+        ? `${quantity} in stock (more sold than counted)`
+        : `${quantity} in stock`;
+}
+
+/** What a promotion gives: "Buy 4, pay for 3". */
+export function describePromotion(
+    promotion: Promotion,
+    currency: InstallCurrency | null,
+): string {
+    switch (promotion.kind) {
+        case 'buy_pay':
+            return `Buy ${promotion.buyQuantity}, pay for ${promotion.payQuantity}`;
+        case 'amount_off':
+            return `${formatMoney(promotion.amountOff ?? '0', currency)} off each`;
+        case 'first_order':
+            return `${shortDecimal(promotion.percent ?? '0')}% off a first order`;
+    }
 }
 
 /** A bulk price change in words: "Sell price: lower by 5%". */

@@ -298,3 +298,13 @@ it('refuses the import to a role that may not import files', function (DefaultRo
 
     expect(ImportRun::query()->count())->toBe(0);
 })->with([[DefaultRole::Manager], [DefaultRole::Agent], [DefaultRole::FieldTechnician], [DefaultRole::Accounts]]);
+
+it('sets the quantity on hand from the file, for those who may', function () {
+    $item = CatalogueItem::factory()->create(['sku' => 'BP-1', 'name' => 'Brake pad', 'sell_price' => '11.0000', 'stock_quantity' => '3']);
+    $run = importItems("Name,SKU,Price,Stock\nBrake pad,BP-1,11,\"1,250\"\nWiper,W-1,5,0\nBulb,B-1,5,many\n", ['item.name', 'item.sku', 'item.sell_price', 'item.stock']);
+
+    expect(importCounts($run))->toMatchArray(['created' => 1, 'updated' => 1, 'rejected' => 1])
+        ->and($item->refresh()->stock_quantity)->toBe('1250.0000')
+        ->and(CatalogueItem::query()->where('sku', 'W-1')->sole()->stock_quantity)->toBe('0.0000')
+        ->and(CatalogueItem::query()->where('sku', 'B-1')->exists())->toBeFalse();
+});

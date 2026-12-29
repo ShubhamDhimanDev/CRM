@@ -242,6 +242,8 @@ _Last updated: 2026-12-28_
   new deploy key on the server wait for the user.
 - **Credit notes and refunds (2026-12-28):** built (TASK-0230, TASK-0231, in review);
   [DES-0023](designs/DES-0023-credit-notes-refunds.md) waits for the user.
+- **Stock levels and promotions (2026-12-29):** built (TASK-0270, TASK-0271, in review);
+  [DES-0027](designs/DES-0027-stock-levels-promotions.md) waits for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none

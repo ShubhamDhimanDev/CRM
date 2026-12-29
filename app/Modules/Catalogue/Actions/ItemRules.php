@@ -3,6 +3,7 @@
 namespace App\Modules\Catalogue\Actions;
 
 use App\Modules\Catalogue\Data\ItemData;
+use App\Modules\Catalogue\Enums\ItemType;
 use App\Modules\Catalogue\Models\CatalogueItem;
 use App\Modules\Platform\Contracts\Concerns\MoneyRules;
 use App\Modules\Platform\Contracts\Settings;
@@ -53,6 +54,7 @@ class ItemRules
         ];
 
         Validator::make($attributes, [
+            'type' => [$this->keepsStock($item)],
             'name' => ['required', 'string', 'max:'.self::NAME_MAX],
             'sku' => ['nullable', 'string', 'max:'.self::SKU_MAX, $this->freeSku($item)],
             'description' => ['nullable', 'string', 'max:'.self::DESCRIPTION_MAX],
@@ -94,6 +96,20 @@ class ItemRules
                 $fail($other->isArchived()
                     ? __('The archived item ":name" already has this SKU.', ['name' => $other->name])
                     : __('The item ":name" already has this SKU.', ['name' => $other->name]));
+            }
+        };
+    }
+
+    /**
+     * Services have no stock.
+     *
+     * @return Closure(string, mixed, Closure(string): mixed): void
+     */
+    private function keepsStock(?CatalogueItem $item): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($item): void {
+            if ($value === ItemType::Service && $item?->stock_quantity !== null) {
+                $fail(__('The stock of this product is counted. Stop counting it before you make it a service.'));
             }
         };
     }
