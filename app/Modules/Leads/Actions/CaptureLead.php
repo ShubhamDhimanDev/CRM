@@ -124,7 +124,7 @@ class CaptureLead
                 stageId: $lead->stageId,
                 value: $lead->value,
                 priority: $lead->priority,
-            ), $owner)
+            ), $owner, isImported: $source->type === SourceType::Import)
             : $this->fillValue($deal, $lead, $actor);
 
         if ($isNewDeal) {

@@ -101,4 +101,21 @@ return [
             {{ brand.name }}
             MARKDOWN,
     ],
+    [
+        'key' => 'win_back',
+        'channel' => 'email',
+        'name' => 'Win back a lost deal',
+        'subject' => 'Can we still help you?',
+        'body' => <<<'MARKDOWN'
+            Hi {{ contact.first_name | "there" }},
+
+            A while ago you asked us about {{ deal.title }}, and it did not work out then.
+
+            If you still need it, or something new came up, we would be glad to take another look. Just reply to this email and we will get back to you.
+
+            Kind regards,
+            {{ deal.owner_name | "Your team" }}
+            {{ brand.name }}
+            MARKDOWN,
+    ],
 ];

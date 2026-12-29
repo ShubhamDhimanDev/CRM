@@ -115,6 +115,7 @@ final class RecordActions
             self::change('contacts.store', $area, 'Add a contact. For a new enquiry use leads.deals.store, which adds the contact and a deal.', ['company_id' => 'id of the company it works for', ...self::CUSTOM_FIELDS], ['contacts.contact.create']),
             self::change('contacts.update', $area, 'Change a contact.', ['company_id' => 'id of the company it works for, null for none; leave out to keep it', ...self::CUSTOM_FIELDS], ['contacts.contact.update']),
             self::sensitive('contacts.destroy', $area, 'Delete a contact that has no deals.', permissions: ['contacts.contact.delete']),
+            self::sensitive('communications.contacts.marketing', $area, 'Switch follow-up emails to a contact off, or on again: review requests, email sequences and win-back emails. Switch them on only when the customer asked for it.', ['allowed' => 'required; true or false'], ['contacts.contact.update']),
             self::read('contacts.merge.show', $area, 'Compare two contacts before merging them, and see what would move.', permissions: $merge),
             self::sensitive('contacts.merge', $area, 'Merge another contact into this one. Cannot be undone.', [
                 'contact' => 'id of the contact that goes away',
@@ -176,7 +177,7 @@ final class RecordActions
             self::read('deals.show', $area, 'Read one deal with its stage history and panels: quotes, invoices, bookings and more. Ask for only ["assignment"] to see who it can be given to.', permissions: $view),
             self::read('pipelines.board.show', $area, 'Read the board of a pipeline: its stages in order and the deals in each.', permissions: $view),
             self::read('pipelines.board.column', $area, 'Read more deals of one stage of the board.', ['cursor' => 'optional; the cursor of the next page, from the board'], $view),
-            self::change('leads.deals.store', $area, 'Add a deal, as an enquiry entered by hand. Give "contact_id", or the details of a new contact. A recent open deal of the same contact may take the entry instead of a new one. Colleagues may get an alert.', [
+            self::sensitive('leads.deals.store', $area, 'Add a deal, as an enquiry entered by hand. Give "contact_id", or the details of a new contact. A recent open deal of the same contact may take the entry instead of a new one. Colleagues may get an alert, and an email sequence of the first stage may write to the customer.', [
                 ...self::CUSTOM_FIELDS,
                 'value' => 'an amount',
                 'message' => 'what the customer asked',
@@ -185,12 +186,12 @@ final class RecordActions
             self::change('deals.update', $area, 'Change the title, value, priority, custom fields and tags of a deal.', self::CUSTOM_FIELDS, $update),
             self::change('deals.assets', $area, 'Say which assets of the customer\'s company, such as vehicles, a deal is about. Issued invoices name them.', ['asset_ids' => 'ids of every asset the deal should have, from the panel pipelines.deal_company'], $update),
             self::change('deals.owner', $area, 'Give a deal to another owner and team, with its quotes, invoices and bookings. Send both; null for none. You may lose sight of the deal.', permissions: ['pipelines.deal.assign']),
-            self::change('deals.stage', $area, 'Move an open deal to another open stage of its pipeline.', permissions: $update),
-            self::change('deals.pipeline', $area, 'Move an open deal to another pipeline.', permissions: $update),
+            self::sensitive('deals.stage', $area, 'Move an open deal to another open stage of its pipeline. An email sequence of the new stage may write to the customer.', permissions: $update),
+            self::sensitive('deals.pipeline', $area, 'Move an open deal to another pipeline. An email sequence of its new stage may write to the customer.', permissions: $update),
             self::sensitive('deals.won', $area, 'Close a deal as won. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer.', permissions: $update),
             self::read('deals.lost-reasons', $area, 'List the reasons to choose from for a lost deal.', permissions: $update),
-            self::sensitive('deals.lost', $area, 'Close a deal as lost. Cancels its booked jobs, and the customer may get a message about that.', permissions: $update),
-            self::change('deals.reopen', $area, 'Open a lost deal again, in one of its openStages.', permissions: ['pipelines.deal.reopen']),
+            self::sensitive('deals.lost', $area, 'Close a deal as lost. Cancels its booked jobs, and the customer may get a message about that. The customer may get a win-back email weeks later.', permissions: $update),
+            self::sensitive('deals.reopen', $area, 'Open a lost deal again, in one of its openStages. An email sequence of that stage may write to the customer.', permissions: ['pipelines.deal.reopen']),
             self::sensitive('deals.destroy', $area, 'Delete a deal. Cancels its quotes and booked jobs and discards its draft invoices; the customer may get a message.', permissions: ['pipelines.deal.delete']),
         ];
     }
@@ -336,7 +337,7 @@ final class RecordActions
             self::read('scheduling.bookings.time.edit', $area, 'Read the free windows for moving a booked job.', $from, $update),
             self::sensitive('scheduling.bookings.time.update', $area, 'Move a booked job to another time or technician. The customer may get a message.', $slot, $update),
             self::sensitive('scheduling.bookings.cancel', $area, 'Cancel a booked job. The customer may get a message.', ['reason' => 'optional; text'], $update),
-            self::sensitive('scheduling.bookings.complete', $area, 'Mark a booked job done. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer.', ['note' => 'optional; text. Required when sheet.missing of the job names something: it says why that is missing'], ['scheduling.booking.complete']),
+            self::sensitive('scheduling.bookings.complete', $area, 'Mark a booked job done. Cannot be undone. Depending on the settings, an invoice is made and emailed to the customer, who may also get a review request the next day.', ['note' => 'optional; text. Required when sheet.missing of the job names something: it says why that is missing'], ['scheduling.booking.complete']),
             self::change('scheduling.bookings.checklist.update', $area, 'Tick an item of the checklist of a job, or take the tick away.', ['label' => 'required; the text of the item, from sheet.checklist of the job', 'is_done' => 'required; true or false'], ['scheduling.booking.complete']),
             new AdminAction('scheduling.bookings.photos.store', ActionKind::Upload, $area, 'Add a photo to a job that is not done yet. PNG, WebP or JPEG up to 2 MB.', permissions: ['scheduling.booking.complete']),
             self::sensitive('scheduling.bookings.photos.destroy', $area, 'Delete a photo of a job that is not done yet.', permissions: ['scheduling.booking.complete']),

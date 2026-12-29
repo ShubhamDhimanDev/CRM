@@ -26,7 +26,13 @@ use App\Modules\Pipelines\Access\DealCompanyPanel;
 use App\Modules\Pipelines\Access\DealsOfErasedContact;
 use App\Modules\Pipelines\Access\DealsOfMergedContact;
 use App\Modules\Pipelines\Actions\DealTimeline;
+use App\Modules\Pipelines\Automation\CustomerHasNoLaterDeal;
+use App\Modules\Pipelines\Automation\DealEnteredStageTrigger;
+use App\Modules\Pipelines\Automation\DealIsInStage;
+use App\Modules\Pipelines\Automation\DealIsLost;
 use App\Modules\Pipelines\Automation\DealIsOpen;
+use App\Modules\Pipelines\Automation\DealLostTrigger;
+use App\Modules\Pipelines\Automation\LostReasonIsNot;
 use App\Modules\Pipelines\Contracts\DealDeletionGuards;
 use App\Modules\Pipelines\Contracts\DealPanelRegistry;
 use App\Modules\Pipelines\Contracts\StagePurposeRegistry;
@@ -136,7 +142,8 @@ class PipelinesServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(AutomationRegistry::class, function (AutomationRegistry $automation): void {
-            $automation->addCondition($this->app->make(DealIsOpen::class));
+            $automation->addTrigger(new DealEnteredStageTrigger, new DealLostTrigger);
+            $automation->addCondition($this->app->make(DealIsOpen::class), new DealIsInStage, new DealIsLost, new LostReasonIsNot, new CustomerHasNoLaterDeal);
         });
 
         $this->callAfterResolving(DealPanelRegistry::class, function (DealPanelRegistry $panels): void {

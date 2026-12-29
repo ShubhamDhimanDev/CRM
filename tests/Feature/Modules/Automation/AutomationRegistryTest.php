@@ -26,8 +26,8 @@ test('modules, packs and extensions register triggers, conditions and actions by
         ->and($registry->condition('ext-acme.is_vip'))->toBe($condition)
         ->and($registry->action('ledger.record_entry'))->toBe($action)
         ->and($registry->action('ledger.unknown'))->toBeNull()
-        ->and($registry->triggersFor(new EntryPosted(1)))->toBe([$trigger])
-        ->and($registry->triggersFor(new stdClass))->toBe([]);
+        ->and($registry->triggersOf(EntryPosted::class))->toBe([$trigger])
+        ->and($registry->triggersOf(stdClass::class))->toBe([]);
 });
 
 it('refuses an entry whose key is malformed, belongs to another module or is taken', function (Closure $register, string $message) {

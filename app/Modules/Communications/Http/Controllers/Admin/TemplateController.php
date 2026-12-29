@@ -137,7 +137,7 @@ class TemplateController extends Controller
      */
     private function definition(string $key, ChannelType $channel): TemplateDefinition
     {
-        $definition = $this->templates->available()[$key] ?? null;
+        $definition = $this->templates->library()[$key] ?? null;
         abort_if($definition === null || ! in_array($channel, $definition->channels, true), 404);
 
         return $definition;

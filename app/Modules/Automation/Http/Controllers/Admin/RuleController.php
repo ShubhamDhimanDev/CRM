@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Automation\Actions\ChangeAutomationRule;
 use App\Modules\Automation\Actions\SetAutomationRuleActive;
+use App\Modules\Automation\Contracts\AutomationRegistry;
 use App\Modules\Automation\Http\Requests\ChangeRuleRequest;
 use App\Modules\Automation\Models\AutomationRule;
 use App\Modules\Automation\Queries\AutomationLog;
@@ -23,6 +24,8 @@ use Inertia\Response;
  */
 class RuleController extends Controller
 {
+    public function __construct(private readonly AutomationRegistry $registry) {}
+
     public function index(Request $request, AutomationRules $rules, Settings $settings): Response
     {
         return Inertia::render('automation/admin/rules', [
@@ -34,6 +37,7 @@ class RuleController extends Controller
 
     public function update(ChangeRuleRequest $request, AutomationRule $rule, ChangeAutomationRule $changeAutomationRule): RedirectResponse
     {
+        abort_if($this->registry->isManaged($rule), 404);
         $rule = $changeAutomationRule->handle($this->actor($request), $rule, $request->steps());
 
         return $this->saved(__(':rule saved.', ['rule' => $rule->name]));
@@ -41,6 +45,7 @@ class RuleController extends Controller
 
     public function setActive(Request $request, AutomationRule $rule, SetAutomationRuleActive $setAutomationRuleActive): RedirectResponse
     {
+        abort_if($this->registry->isManaged($rule), 404);
         $request->validate(['active' => ['required', 'boolean']]);
         $rule = $setAutomationRuleActive->handle($this->actor($request), $rule, $request->boolean('active'));
 

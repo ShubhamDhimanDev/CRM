@@ -62,4 +62,23 @@ return [
         'conditions' => [['condition' => 'billing.invoice_is_unpaid']],
         'steps' => $steps,
     ],
+    [
+        'key' => 'leads.win_back',
+        'name' => 'Win back lost deals',
+        'description' => 'Emails the customer 30 days after a deal was lost, unless it was spam or out of the area, or the customer has a newer deal.',
+        'trigger' => 'pipelines.deal_lost',
+        'conditions' => [
+            ['condition' => 'pipelines.deal_is_lost'],
+            ['condition' => 'pipelines.lost_reason_is_not', 'params' => ['reasons' => ['spam', 'out_of_area']]],
+            ['condition' => 'pipelines.customer_has_no_later_deal'],
+            ['condition' => 'communications.contact_reachable'],
+            ['condition' => 'communications.marketing_allowed'],
+        ],
+        'steps' => [[
+            'key' => 'win_back',
+            'action' => 'communications.send_customer_message',
+            'params' => ['template' => 'win_back'],
+            'offset' => ['value' => 30, 'unit' => 'days', 'direction' => 'after', 'anchor' => 'trigger', 'at' => '10:00'],
+        ]],
+    ],
 ];

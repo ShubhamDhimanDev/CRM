@@ -27,9 +27,12 @@ final class QueueTriggerEvaluation implements ShouldBeDiscovered
         return false;
     }
 
-    public function handle(object $event): void
+    /**
+     * @param  class-string  $listenedTo  The class or interface of the event this call is for
+     */
+    public function handle(object $event, string $listenedTo): void
     {
-        foreach ($this->registry->triggersFor($event) as $trigger) {
+        foreach ($this->registry->triggersOf($listenedTo) as $trigger) {
             if ($trigger instanceof IgnoresEvents && $trigger->ignores($event)) {
                 continue;
             }

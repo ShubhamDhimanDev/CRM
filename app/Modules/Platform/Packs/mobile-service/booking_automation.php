@@ -56,6 +56,21 @@ return [
         'steps' => [$message('tell_customer', 'booking_cancelled')],
     ],
     [
+        'key' => 'scheduling.review_request',
+        'name' => 'Ask for a review',
+        'description' => 'Emails the customer a link to your review page the morning after a job is done. Starts once the link is set under Reviews and tracking.',
+        'trigger' => 'scheduling.job_completed',
+        'conditions' => [
+            $reachable,
+            ['condition' => 'communications.marketing_allowed'],
+            ['condition' => 'communications.review_can_be_asked'],
+        ],
+        'steps' => [[
+            ...$message('ask_review', 'review_request'),
+            'offset' => ['value' => 1, 'unit' => 'days', 'direction' => 'after', 'anchor' => 'trigger', 'at' => '10:00'],
+        ]],
+    ],
+    [
         'key' => 'scheduling.technician_next_day_jobs',
         'name' => 'Send technicians their jobs',
         'description' => 'Sends every technician the list of their jobs on the evening before.',

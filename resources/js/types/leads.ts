@@ -1,4 +1,5 @@
 import type { ListOption, ListPageProps } from './lists';
+import type { MergeFieldGroup, TemplatePreview } from './templates';
 
 export type LeadSourceType = 'form' | 'ad_platform' | 'manual' | 'import';
 
@@ -223,4 +224,50 @@ export type ScoringChoices = {
     sources: ListOption[];
     responses: ListOption[];
     fields: ScoringField[];
+};
+
+export type EmailSequenceSummary = {
+    id: number;
+    name: string;
+    /** With its pipeline, such as `Sales: Proposal sent`. */
+    stage: string;
+    /** Archived, so no deal enters it any more. */
+    isStageGone: boolean;
+    isActive: boolean;
+    stopsOnReply: boolean;
+    emails: number;
+    sent: number;
+    opened: number;
+};
+
+export type SequenceEmail = {
+    id: number;
+    wait_value: number;
+    wait_unit: 'hours' | 'days';
+    /** Local time of day, for a wait in days. */
+    send_at: string | null;
+    subject: string;
+    body: string;
+    sent: number;
+    opened: number;
+};
+
+export type EmailSequencePageProps = {
+    /** Null for a new one. */
+    sequence: {
+        id: number;
+        name: string;
+        stage_id: string;
+        stops_on_reply: boolean;
+        isActive: boolean;
+        emails: SequenceEmail[];
+    } | null;
+    stages: ListOption[];
+    mergeFields: MergeFieldGroup[];
+    /** The newest deals an email can be previewed with. */
+    records: ListOption[];
+    /** The first saved email with sample values. */
+    preview: TemplatePreview | null;
+    timezone: string;
+    emailsMax: number;
 };

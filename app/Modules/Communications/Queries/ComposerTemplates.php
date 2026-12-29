@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The templates an email to a customer can start from: those with an email
- * text that are about this kind of record.
+ * text that are about this kind of record. Follow-ups are left out: an email
+ * from a mailbox has no unsubscribe link.
  */
 class ComposerTemplates
 {
@@ -27,8 +28,8 @@ class ComposerTemplates
     {
         $choices = [];
 
-        foreach ($this->templates->available() as $key => $template) {
-            if ($record instanceof $template->subject && $this->activeTemplate->find($key, ChannelType::Email) !== null) {
+        foreach ($this->templates->library() as $key => $template) {
+            if (! $template->isMarketing && $record instanceof $template->subject && $this->activeTemplate->find($key, ChannelType::Email) !== null) {
                 $choices[] = ['value' => $key, 'label' => __($template->label)];
             }
         }
@@ -41,10 +42,10 @@ class ComposerTemplates
      */
     public function render(string $key, Model $record, Contact $contact): ?RenderedMessage
     {
-        $template = $this->templates->available()[$key] ?? null;
+        $template = $this->templates->library()[$key] ?? null;
         $text = $this->activeTemplate->find($key, ChannelType::Email);
 
-        if ($template === null || $text === null || ! $record instanceof $template->subject) {
+        if ($template === null || $template->isMarketing || $text === null || ! $record instanceof $template->subject) {
             return null;
         }
 

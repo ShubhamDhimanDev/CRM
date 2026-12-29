@@ -27,6 +27,7 @@ class RenderTemplate
         private readonly MergeValueFormatter $formatter,
         private readonly EmailBody $emailBody,
         private readonly MailBrandingQuery $branding,
+        private readonly MarketingFooterQuery $marketingFooter,
     ) {}
 
     /**
@@ -35,13 +36,16 @@ class RenderTemplate
      * @param  array<string, object>  $records  By namespace: `TemplateDefinition::recordsFor()`, plus any the sender adds
      * @param  bool  $withSamples  Print sample values where a record is missing, for a preview
      * @param  string|null  $note  Email only: plain text of the sender, above the text of the template
+     * @param  string|null  $linkToken  Email only: names the email in its unsubscribe link and its picture; null for a preview
+     * @param  bool  $tracksOpens  Email only: add the picture that tells when the email is opened
      *
      * @throws MalformedMergeTag when a tag is broken
      * @throws InvalidArgumentException when the template cannot use a field, or a record is missing
      */
-    public function handle(string $key, ChannelType $channel, ?string $subject, string $body, array $records, bool $withSamples = false, ?string $note = null): RenderedMessage
+    public function handle(string $key, ChannelType $channel, ?string $subject, string $body, array $records, bool $withSamples = false, ?string $note = null, ?string $linkToken = null, bool $tracksOpens = false): RenderedMessage
     {
-        $namespaces = $this->templates->get($key)->namespaces;
+        $template = $this->templates->get($key);
+        $namespaces = $template->namespaces;
         $values = [];
 
         $value = function (MergeTag $tag) use ($namespaces, $records, $withSamples, &$values): string {
@@ -66,6 +70,7 @@ class RenderTemplate
         $title = Str::squish(MergeText::parse((string) $subject)->fill($value));
         $branding = $this->branding->current();
         $note = trim((string) $note);
+        $footer = $template->isMarketing ? $this->marketingFooter->handle($linkToken) : null;
 
         return new RenderedMessage(
             subject: $title,
@@ -73,11 +78,14 @@ class RenderTemplate
                 'title' => $title,
                 'branding' => $branding,
                 'note' => $note,
+                'footer' => $footer,
+                'openedUrl' => $tracksOpens && $linkToken !== null ? route('communications.opened', ['token' => $linkToken]) : null,
                 'html' => $this->emailBody->html($content, $value, fn (MergeTag $tag): MergeFieldType => $this->fields->field($tag->namespace, $tag->field)->type ?? MergeFieldType::Text),
             ])->render(),
             text: implode("\n\n-- \n", array_filter([
                 implode("\n\n", array_filter([$note, $this->emailBody->text($content, $value)], fn (string $part): bool => $part !== '')),
                 (string) $branding->footerText,
+                $footer === null ? '' : $footer->sender."\n".__('Unsubscribe from emails like this: :url', ['url' => $footer->unsubscribeUrl]),
             ], fn (string $part): bool => $part !== '')),
         );
     }

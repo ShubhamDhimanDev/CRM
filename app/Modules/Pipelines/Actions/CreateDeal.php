@@ -32,10 +32,11 @@ class CreateDeal
 
     /**
      * @param  User|null  $owner  Null means the actor
+     * @param  bool  $isImported  Whether the deal is a row of an imported file
      *
      * @throws ValidationException keyed `contact_id`, `pipeline_id`, `stage_id`, `title`, `value`, `owner_id` or `team_id`
      */
-    public function handle(?User $actor, DealData $data, ?User $owner = null, ?Team $team = null): Deal
+    public function handle(?User $actor, DealData $data, ?User $owner = null, ?Team $team = null, bool $isImported = false): Deal
     {
         $contact = Contact::query()->find($data->contactId);
 
@@ -47,7 +48,7 @@ class CreateDeal
         $value = $this->rules->value($data->value);
         $ownership = $this->rules->ownership($owner ?? $actor, $team);
 
-        return DB::transaction(function () use ($actor, $data, $contact, $title, $value, $ownership): Deal {
+        return DB::transaction(function () use ($actor, $data, $contact, $title, $value, $ownership, $isImported): Deal {
             // The contact may have been merged or deleted since it was read.
             if (Contact::query()->whereKey($contact->id)->whereNull('erased_at')->sharedLock()->first(['id']) === null) {
                 throw ValidationException::withMessages(['contact_id' => __('Choose a contact.')]);
@@ -79,7 +80,7 @@ class CreateDeal
                 'changed_at' => $now,
             ]);
 
-            DB::afterCommit(fn () => DealCreated::dispatch($deal->id));
+            DB::afterCommit(fn () => DealCreated::dispatch($deal->id, $isImported));
 
             return $deal;
         });

@@ -2,7 +2,8 @@
     The branded HTML mail layout (DES-0008 "Staff notifications"): brand name,
     logo, primary colour (header) and accent colour (buttons) from the brand
     settings, the footer line from the email settings. Expects `$branding`
-    (App\Modules\Notifications\Data\MailBranding) and a `content` section.
+    (App\Modules\Notifications\Data\MailBranding) and a `content` section; a
+    `footer` section adds lines at the end.
     Styles are inline because mail clients drop style sheets.
 --}}
 <!DOCTYPE html>
@@ -39,6 +40,7 @@
 @if ($branding->footerText !== null)
 <p style="margin: 0 0 8px; white-space: pre-line;">{{ $branding->footerText }}</p>
 @endif
+@yield('footer')
 <p style="margin: 0;">&copy; {{ date('Y') }} {{ $branding->name }}</p>
 </td>
 </tr>

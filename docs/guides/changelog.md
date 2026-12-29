@@ -98,6 +98,19 @@ to come.
   saved; a discount by hand wins. Under Catalogue, Promotions.
 - New rights: `catalogue.stock.update` (Admin, Manager) and `catalogue.promotion.update` (Admin).
 
+### Follow-up emails
+
+- **Review requests:** an email the day after a job, once the review link is entered
+  under Admin, Reviews and tracking.
+- **Email sequences:** emails a customer gets while their deal stays in a stage, written
+  under Admin, Email sequences.
+- **Win-back emails:** one email 30 days after a deal was lost. On after the upgrade, for
+  deals lost from then on; switch it off under Admin, Automation rules.
+- **Unsubscribe:** every one of these emails has a link to stop them, and staff can switch
+  them off on the contact page.
+- **Opened emails:** the timeline notes when a customer first opens an email. A hint only,
+  and it can be switched off.
+
 ### Backups
 
 - Every day the database, the uploaded files and the settings of the server are backed
@@ -119,6 +132,7 @@ to come.
 ### Not in this release
 
 - SMS: prepared, but no provider is built in.
+- Notes about delivered and bounced emails: they need an email provider that reports them.
 
 ## Upgrade notes
 

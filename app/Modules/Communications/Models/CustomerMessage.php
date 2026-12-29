@@ -9,6 +9,7 @@ use App\Modules\Communications\Enums\MessageStatus;
 use App\Modules\Contacts\Models\Contact;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,10 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * automation sent it; `to_address` is null when the contact could not be
  * reached. `body` is the plain text and `html` the finished email. Both are
  * encrypted, because they hold the address of the customer's public link.
+ *
+ * `is_marketing` marks a follow-up, which customers can unsubscribe from with
+ * the `link_token` in it. `opened_at` is when a mail program first loaded the
+ * picture in it, which is a hint and no proof (DES-0025).
  *
  * @property int $id
  * @property string|null $idempotency_key
@@ -44,6 +49,10 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property string|null $provider_message_id
  * @property string|null $error
  * @property int|null $sent_by
+ * @property string|null $link_token
+ * @property bool $is_marketing
+ * @property CarbonImmutable|null $opened_at
+ * @property int $open_count
  * @property CarbonImmutable|null $sent_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -51,7 +60,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property-read Model|null $context
  * @property-read User|null $sender
  */
-#[Fillable(['idempotency_key', 'template_key', 'channel', 'contact_id', 'context_type', 'context_id', 'about_type', 'about_id', 'to_address', 'subject', 'body', 'html', 'attachments', 'status', 'provider_message_id', 'error', 'sent_by', 'sent_at'])]
+#[Fillable(['idempotency_key', 'template_key', 'channel', 'contact_id', 'context_type', 'context_id', 'about_type', 'about_id', 'to_address', 'subject', 'body', 'html', 'attachments', 'status', 'provider_message_id', 'error', 'sent_by', 'sent_at', 'link_token', 'is_marketing', 'opened_at', 'open_count'])]
+#[Hidden(['link_token'])]
 #[UseFactory(CustomerMessageFactory::class)]
 class CustomerMessage extends Model
 {
@@ -107,6 +117,9 @@ class CustomerMessage extends Model
             'status' => MessageStatus::class,
             'sent_by' => 'integer',
             'sent_at' => 'immutable_datetime',
+            'is_marketing' => 'boolean',
+            'opened_at' => 'immutable_datetime',
+            'open_count' => 'integer',
         ];
     }
 }

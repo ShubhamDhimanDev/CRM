@@ -46,3 +46,11 @@ export type TemplatePageProps = {
     /** The saved text with sample values. */
     preview: TemplatePreview | null;
 };
+
+/** `App\Modules\Communications\Data\Settings\FollowUpSettings`. */
+export type FollowUpSettingsValues = {
+    /** Null asks nobody for a review. */
+    review_url: string | null;
+    review_interval_days: number;
+    track_opens: boolean;
+};
