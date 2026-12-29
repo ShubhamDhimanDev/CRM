@@ -21,6 +21,7 @@ use App\Modules\Platform\Models\Team;
 use App\Modules\Quotes\Models\Quote;
 use App\Modules\Scheduling\Models\Booking;
 use App\Modules\Scheduling\Models\BookingPhoto;
+use App\Modules\Scheduling\Models\ServiceReminder;
 use App\Modules\Scheduling\Models\Technician;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Seeder;
@@ -146,6 +147,7 @@ class RemoveDemoDataSeeder extends Seeder
             DB::table('quotes')->whereIn('id', $quotes)->update(['revised_from_id' => null]);
             $this->delete('quotes', Quote::ALIAS, $quotes);
             $this->delete('booking_photos', BookingPhoto::ALIAS, $this->ids(DB::table('booking_photos')->whereIn('booking_id', $bookings)));
+            $this->delete('service_reminders', ServiceReminder::ALIAS, $this->ids(DB::table('service_reminders')->whereIn('booking_id', $bookings)->orWhereIn('contact_id', $contacts)));
             $this->delete('bookings', Booking::ALIAS, $bookings);
             $this->delete('tasks', Task::ALIAS, $tasks);
             $this->delete('customer_messages', CustomerMessage::ALIAS, $messages);

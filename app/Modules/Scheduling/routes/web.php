@@ -6,6 +6,7 @@ use App\Modules\Scheduling\Http\Controllers\BookingController;
 use App\Modules\Scheduling\Http\Controllers\CalendarController;
 use App\Modules\Scheduling\Http\Controllers\DispatchController;
 use App\Modules\Scheduling\Http\Controllers\JobSheetController;
+use App\Modules\Scheduling\Http\Controllers\ServiceReminderController;
 use App\Modules\Scheduling\Models\Technician;
 use App\Modules\Scheduling\SchedulingModule;
 use Illuminate\Support\Facades\Route;
@@ -27,7 +28,15 @@ Route::middleware(['auth', 'verified', 'module:'.SchedulingModule::key()])->name
         Route::post('/', [BookingController::class, 'store'])->name('store');
     });
 
+    Route::post('contacts/{contact}/service-reminders', [ServiceReminderController::class, 'store'])->whereNumber('contact')->name('service-reminders.store');
+
     Route::prefix('scheduling')->group(function (): void {
+        Route::prefix('service-reminders')->whereNumber('reminder')->name('service-reminders.')->group(function (): void {
+            Route::get('/', [ServiceReminderController::class, 'index'])->name('index');
+            Route::put('{reminder}', [ServiceReminderController::class, 'update'])->name('update');
+            Route::post('{reminder}/dismiss', [ServiceReminderController::class, 'dismiss'])->name('dismiss');
+        });
+
         Route::get('calendar', [CalendarController::class, 'index'])->name('calendar');
         Route::get('dispatch', [DispatchController::class, 'index'])->name('dispatch');
         Route::get('my-jobs', [CalendarController::class, 'myJobs'])->name('my-jobs');

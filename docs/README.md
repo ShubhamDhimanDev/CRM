@@ -256,6 +256,9 @@ _Last updated: 2026-12-29_
 - **Company accounts (2026-12-29):** companies with vehicles, payment terms and a credit
   limit (#23, TASK-0260, TASK-0261, in review);
   [DES-0026](designs/DES-0026-company-accounts-assets-credit-terms.md) waits for the user.
+- **Service reminders (2026-12-29):** an email and a task before and after the next service
+  of a vehicle is due (#33, TASK-0291, TASK-0292, in review);
+  [DES-0028](designs/DES-0028-service-reminders.md) waits for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none

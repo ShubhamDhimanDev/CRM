@@ -112,6 +112,10 @@ to come.
   under Admin, Email sequences.
 - **Win-back emails:** one email 30 days after a deal was lost. On after the upgrade, for
   deals lost from then on; switch it off under Admin, Automation rules.
+- **Service reminders:** after a job the next service of the vehicle is planned, 6 months
+  later. The customer gets an email two weeks before, and a colleague a task to call a week
+  after, unless a job is booked. On after the upgrade, for jobs marked done from then on;
+  change it under Admin, Service reminders. The list is in the menu.
 - **Unsubscribe:** every one of these emails has a link to stop them, and staff can switch
   them off on the contact page.
 - **Opened emails:** the timeline notes when a customer first opens an email. A hint only,

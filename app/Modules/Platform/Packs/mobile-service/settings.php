@@ -6,7 +6,8 @@
  * Saturday. The response escalation (15 minutes), the daily agenda (07:00)
  * and the invoice trigger ("deal won") are the defaults of their groups, as
  * is the booking window of 2 hours. Jobs can be booked Monday to Saturday
- * from 07:00 to 18:00. The job sheet starts with a short checklist.
+ * from 07:00 to 18:00. The job sheet starts with a short checklist, and the
+ * next service is due 6 months after a job (DES-0028).
  *
  * A lead scores by urgency and quantity too (DES-0021): today for a full set
  * is hot, wherever it came from.
@@ -25,6 +26,8 @@ return [
     ['key' => 'contacts.company_assets.identifier', 'value' => 'Registration'],
     ['key' => 'platform.regional.business_days', 'value' => [1, 2, 3, 4, 5, 6]],
     ['key' => 'scheduling.hours.days', 'value' => $hours],
+    ['key' => 'scheduling.service_reminders.enabled', 'value' => true],
+    ['key' => 'scheduling.service_reminders.vehicle_field', 'value' => 'vehicle_registration'],
     ['key' => 'leads.scoring.rules', 'value' => [
         $answer('urgency', 'today', 40),
         $answer('urgency', 'this_week', 20),

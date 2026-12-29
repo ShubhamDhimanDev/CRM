@@ -1,3 +1,4 @@
+import type { CursorPaginated } from './access';
 import type {
     CustomFieldFormValues,
     CustomFieldLayoutItem,
@@ -317,3 +318,35 @@ export type JobSheetValues = {
 };
 
 export type TechnicianDigestValues = { enabled: boolean; send_at: string };
+
+/** When something of a customer is due for its next service (DES-0028). */
+export type ServiceReminder = {
+    id: number;
+    contact: { id: number; name: string };
+    /** Null when nobody wrote down what the job was done on. */
+    vehicle: string | null;
+    dueOn: string;
+    isOverdue: boolean;
+    servicedOn: string | null;
+    status: 'open' | 'done' | 'dismissed';
+    remindedAt: string | null;
+    callPlannedAt: string | null;
+    /** The next job, when one is booked already. */
+    booking: { id: number; time: string; canView: boolean } | null;
+    canUpdate: boolean;
+};
+
+export type ServiceRemindersPageProps = {
+    show: 'due' | 'later' | 'closed';
+    dueWithinDays: number;
+    reminders: CursorPaginated<ServiceReminder>;
+};
+
+export type ServiceRemindersValues = {
+    enabled: boolean;
+    months: number;
+    vehicle_field: string | null;
+    email_days_before: number;
+    call_days_after: number;
+    send_at: string;
+};

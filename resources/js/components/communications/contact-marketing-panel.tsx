@@ -47,7 +47,7 @@ export function ContactMarketingPanel({
                 className="text-muted-foreground"
             >
                 {since === null
-                    ? 'Review requests, email sequences and win-back emails. Quotes, invoices and bookings are always sent.'
+                    ? 'Review requests, service reminders, email sequences and win-back emails. Quotes, invoices and bookings are always sent.'
                     : `${by ?? 'The customer'} switched them off on ${new Date(since).toLocaleDateString()}. Switch them on again only when the customer asks for it.`}
             </p>
             <InputError role="alert" message={error} />

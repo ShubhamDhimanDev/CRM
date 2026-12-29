@@ -34,6 +34,8 @@ const CONTACTS_LINK = ['key' => 'contacts.contacts', 'label' => 'Contacts', 'hre
 
 const COMPANIES_LINK = ['key' => 'contacts.companies', 'label' => 'Companies', 'href' => '/companies', 'icon' => 'building-2'];
 
+const SERVICE_REMINDERS_LINK = ['key' => 'scheduling.service-reminders', 'label' => 'Service reminders', 'href' => '/scheduling/service-reminders', 'icon' => 'calendar-clock'];
+
 const CATALOGUE_LINK = ['key' => 'catalogue.items', 'label' => 'Catalogue', 'href' => '/catalogue', 'icon' => 'package'];
 
 const TASKS_LINK = ['key' => 'activities.tasks', 'label' => 'Tasks', 'href' => '/tasks', 'icon' => 'list-checks'];
@@ -134,7 +136,7 @@ it('leaves out items of disabled modules, even for the Owner', function () {
     $this->actingAs(userWithRole(DefaultRole::Owner))->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('navigation.main', [
-                ['label' => null, 'items' => [...DASHBOARD_GROUP['items'], BOARD_LINK, DEALS_LINK, QUOTES_LINK, CALENDAR_LINK, DISPATCH_LINK, BILLING_LINK, CREDIT_NOTES_LINK, MY_JOBS_LINK, CONTACTS_LINK, COMPANIES_LINK, CATALOGUE_LINK, TASKS_LINK, REPORTS_LINK]],
+                ['label' => null, 'items' => [...DASHBOARD_GROUP['items'], BOARD_LINK, DEALS_LINK, QUOTES_LINK, CALENDAR_LINK, DISPATCH_LINK, BILLING_LINK, CREDIT_NOTES_LINK, MY_JOBS_LINK, CONTACTS_LINK, COMPANIES_LINK, SERVICE_REMINDERS_LINK, CATALOGUE_LINK, TASKS_LINK, REPORTS_LINK]],
                 ['label' => 'Finance', 'items' => [ENTRIES_LINK]],
             ])
             ->where('navigation.hasAdmin', true)

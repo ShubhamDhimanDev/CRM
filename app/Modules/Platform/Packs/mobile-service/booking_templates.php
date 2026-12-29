@@ -117,4 +117,22 @@ return [
             {{ brand.name }}
             MARKDOWN,
     ],
+    [
+        'key' => 'service_reminder',
+        'channel' => 'email',
+        'name' => 'Service reminder',
+        'subject' => 'Time for your next service',
+        'body' => <<<'MARKDOWN'
+            Hi {{ contact.first_name | "there" }},
+
+            The next service is coming up for: **{{ service.vehicles | "your vehicle" }}**
+
+            It is due around {{ service.due_date }}. Just reply to this email and we will find a day that suits you.
+
+            If it is done already, or you no longer have the vehicle, let us know and we will not remind you again.
+
+            Kind regards,
+            {{ brand.name }}
+            MARKDOWN,
+    ],
 ];
