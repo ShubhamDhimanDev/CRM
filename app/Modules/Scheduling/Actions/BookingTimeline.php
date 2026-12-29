@@ -21,6 +21,8 @@ class BookingTimeline
 
     public const string CANCELLED = 'scheduling.cancelled';
 
+    public const string ON_THE_WAY = 'scheduling.on_the_way';
+
     public const string COMPLETED = 'scheduling.job_completed';
 
     public function __construct(
@@ -52,6 +54,15 @@ class BookingTimeline
     public function cancelled(Booking $booking, ?User $actor): Activity
     {
         return $this->record($booking, self::CANCELLED, __('Job on :time with :technician cancelled', $this->words($booking)), $actor, $booking->cancelReasonText());
+    }
+
+    public function onTheWay(Booking $booking, ?User $actor): Activity
+    {
+        $words = $this->words($booking);
+
+        return $this->record($booking, self::ON_THE_WAY, $booking->arrives_at === null
+            ? __(':technician is on the way to the job on :time', $words)
+            : __(':technician is on the way to the job on :time and expects to arrive at :arrival', [...$words, 'arrival' => $this->times->time($booking->arrives_at)]), $actor);
     }
 
     public function completed(Booking $booking, ?User $actor): Activity

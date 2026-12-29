@@ -259,6 +259,9 @@ _Last updated: 2026-12-29_
 - **Postponed by the user (2026-12-29), not tested:** a mail provider, copies of the
   backups off the server, Stripe and Gmail until the copy of the first client (TASK-0148);
   the phone test (TASK-0220) and the review link (TASK-0251) until later.
+- **Technician on the way (2026-12-29):** an email to the customer when the technician sets
+  off (#32, TASK-0300, in review); SMS is open until there is a provider.
+  [DES-0029](designs/DES-0029-technician-on-the-way.md) waits for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none

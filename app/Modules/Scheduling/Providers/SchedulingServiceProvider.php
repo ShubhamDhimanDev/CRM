@@ -50,6 +50,7 @@ use App\Modules\Scheduling\Automation\BookingRescheduledTrigger;
 use App\Modules\Scheduling\Automation\JobCompletedTrigger;
 use App\Modules\Scheduling\Automation\NextDayJobsTrigger;
 use App\Modules\Scheduling\Automation\SendNextDayJobsStep;
+use App\Modules\Scheduling\Automation\TechnicianOnTheWayTrigger;
 use App\Modules\Scheduling\Data\Settings\BookingWindowsSettings;
 use App\Modules\Scheduling\Data\Settings\BusinessHoursSettings;
 use App\Modules\Scheduling\Data\Settings\JobSheetSettings;
@@ -64,6 +65,7 @@ use App\Modules\Scheduling\Models\TechnicianBlock;
 use App\Modules\Scheduling\Models\Vehicle;
 use App\Modules\Scheduling\Policies\BookingPolicy;
 use App\Modules\Scheduling\Queries\BookingsOfDeal;
+use App\Modules\Scheduling\Queries\BookingView;
 use App\Modules\Scheduling\SchedulingModule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -133,6 +135,7 @@ class SchedulingServiceProvider extends ServiceProvider
                 new TimelineEntryType(BookingTimeline::BOOKED, __('Job booked'), 'calendar-days'),
                 new TimelineEntryType(BookingTimeline::RESCHEDULED, __('Job moved'), 'calendar-clock'),
                 new TimelineEntryType(BookingTimeline::CANCELLED, __('Job cancelled'), 'calendar-x'),
+                new TimelineEntryType(BookingTimeline::ON_THE_WAY, __('Technician on the way'), 'truck'),
                 new TimelineEntryType(BookingTimeline::COMPLETED, __('Job done'), 'calendar-check', countsAsContact: true),
             );
         });
@@ -299,6 +302,7 @@ class SchedulingServiceProvider extends ServiceProvider
                 'booking_reminder_2h' => 'Job reminder, two hours before',
                 'booking_rescheduled' => 'Job moved',
                 'booking_cancelled' => 'Job cancelled',
+                BookingView::ON_THE_WAY_TEMPLATE => 'Technician on the way',
             ];
 
             foreach ($labels as $key => $label) {
@@ -329,7 +333,7 @@ class SchedulingServiceProvider extends ServiceProvider
     private function registerAutomation(): void
     {
         $this->callAfterResolving(AutomationRegistry::class, function (AutomationRegistry $automation): void {
-            $automation->addTrigger(new BookingCreatedTrigger, new BookingRescheduledTrigger, new BookingCancelledTrigger, new JobCompletedTrigger);
+            $automation->addTrigger(new BookingCreatedTrigger, new BookingRescheduledTrigger, new BookingCancelledTrigger, new JobCompletedTrigger, new TechnicianOnTheWayTrigger);
             $automation->addCondition(new BookingIsScheduled);
             $automation->addRecurringTrigger($this->app->make(NextDayJobsTrigger::class));
             $automation->addAction($this->app->make(SendNextDayJobsStep::class));
@@ -374,7 +378,7 @@ class SchedulingServiceProvider extends ServiceProvider
             $scoped(Booking::UPDATE_PERMISSION, 'Change booked jobs', 'Move and cancel jobs and change their address and notes.', [
                 DefaultRole::Agent->value => VisibilityScope::Own,
             ]),
-            $scoped(Booking::COMPLETE_PERMISSION, 'Complete jobs', 'Mark booked jobs done.', [
+            $scoped(Booking::COMPLETE_PERMISSION, 'Complete jobs', 'Set off for booked jobs and mark them done.', [
                 DefaultRole::FieldTechnician->value => VisibilityScope::Own,
             ]),
             new PermissionDefinition(
