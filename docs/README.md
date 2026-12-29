@@ -244,7 +244,7 @@ _Last updated: 2026-12-28_
   reviews of M0 to M3 (REV-0026 to REV-0029). M0 and M1: go with follow-ups. M2 and M3
   wait for real Stripe, mail and a Google mailbox (TASK-0161, TASK-0147).
 - **Credit notes and refunds (2026-12-28):** built (TASK-0230, TASK-0231, in review);
-  [DES-0023](designs/DES-0023-credit-notes-refunds.md) waits for the user.
+  [DES-0023](designs/DES-0023-credit-notes-refunds.md) approved.
 - **Ad spend (2026-12-29):** entered by hand or imported, with the cost per lead and the
   return in the source report (TASK-0280, in review). [DES-0024](designs/DES-0024-reports-exports-email.md)
   waits for the user.
