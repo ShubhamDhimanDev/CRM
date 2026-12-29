@@ -23,6 +23,7 @@ final readonly class MergeChoices
         'email' => ['email'],
         'phone' => ['phone'],
         'address' => ['address_line1', 'address_line2', 'locality', 'region', 'postcode', 'country_code'],
+        'company' => ['company_id'],
         'owner' => ['owner_id', 'team_id'],
     ];
 

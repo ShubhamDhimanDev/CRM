@@ -88,6 +88,7 @@ final class RecordActions
     {
         return [
             ...self::contacts(),
+            ...self::companies(),
             ...self::deals(),
             ...self::activities(),
             ...self::quotes(),
@@ -111,8 +112,8 @@ final class RecordActions
         return [
             self::read('contacts.index', $area, 'List the contacts. '.self::LIST_HINT, self::LIST, ['contacts.contact.view']),
             self::read('contacts.show', $area, 'Read one contact with its deals and other panels, custom fields and possible duplicates.', permissions: ['contacts.contact.view']),
-            self::change('contacts.store', $area, 'Add a contact. For a new enquiry use leads.deals.store, which adds the contact and a deal.', self::CUSTOM_FIELDS, ['contacts.contact.create']),
-            self::change('contacts.update', $area, 'Change a contact.', self::CUSTOM_FIELDS, ['contacts.contact.update']),
+            self::change('contacts.store', $area, 'Add a contact. For a new enquiry use leads.deals.store, which adds the contact and a deal.', ['company_id' => 'id of the company it works for', ...self::CUSTOM_FIELDS], ['contacts.contact.create']),
+            self::change('contacts.update', $area, 'Change a contact.', ['company_id' => 'id of the company it works for, null for none; leave out to keep it', ...self::CUSTOM_FIELDS], ['contacts.contact.update']),
             self::sensitive('contacts.destroy', $area, 'Delete a contact that has no deals.', permissions: ['contacts.contact.delete']),
             self::read('contacts.merge.show', $area, 'Compare two contacts before merging them, and see what would move.', permissions: $merge),
             self::sensitive('contacts.merge', $area, 'Merge another contact into this one. Cannot be undone.', [
@@ -124,6 +125,40 @@ final class RecordActions
             self::sensitive('contacts.erase', $area, 'Erase the personal data of a contact for good, also in its deals, emails and other records. Cannot be undone.', [
                 'name' => 'the full name of the contact, as a check',
             ], $erase),
+        ];
+    }
+
+    /**
+     * @return list<AdminAction>
+     */
+    private static function companies(): array
+    {
+        $area = 'Companies';
+        $view = ['contacts.company.view'];
+        $update = ['contacts.company.update'];
+        $asset = [
+            'identifier' => 'required; what tells it apart, such as a registration. assetLabels says what it is called',
+            'name' => 'a short description',
+            'custom_fields' => 'values by field key, as in assetFieldLayout; those left out keep their value',
+        ];
+
+        return [
+            self::read('companies.index', $area, 'List the companies. '.self::LIST_HINT, self::LIST, $view),
+            self::read('companies.show', $area, 'Read one company with its contacts, its assets such as vehicles, payment terms, unpaid invoices and deals.', permissions: $view),
+            self::change('companies.store', $area, 'Add a company. Then add its contacts with companies.contacts.store and its payment terms with companies.terms.', self::CUSTOM_FIELDS, ['contacts.company.create']),
+            self::change('companies.update', $area, 'Change the details of a company.', self::CUSTOM_FIELDS, $update),
+            self::sensitive('companies.terms', $area, 'Set the payment terms of a company. Invoices issued from now on get the new due date.', [
+                'payment_due_days' => 'days until an invoice is due; null for the general payment terms',
+                'credit_limit' => 'an amount; null for no limit. The CRM warns above it and blocks nothing',
+                'is_on_hold' => 'true to warn on its deals not to start new work',
+            ], ['contacts.company.terms']),
+            self::sensitive('companies.destroy', $area, 'Delete a company that has no contacts.', permissions: ['contacts.company.delete']),
+            self::change('companies.contacts.store', $area, 'Say that a contact works for this company. It leaves the company it worked for before.', ['contact_id' => 'required; id of the contact'], ['contacts.contact.update']),
+            self::sensitive('companies.contacts.destroy', $area, 'Take a contact out of its company. The contact stays.', permissions: ['contacts.contact.update']),
+            self::change('companies.assets.store', $area, 'Add an asset, such as a vehicle, to a company.', $asset, $update),
+            self::change('companies.assets.update', $area, 'Change an asset of a company.', $asset, $update),
+            self::sensitive('companies.assets.archive', $area, 'Take an asset of a company out of use. Its deals keep it.', permissions: $update),
+            self::change('companies.assets.unarchive', $area, 'Take an asset of a company back into use.', permissions: $update),
         ];
     }
 
@@ -148,6 +183,7 @@ final class RecordActions
                 'apply_assignment_rules' => 'true to let the assignment rules choose the owner; otherwise it is yours',
             ], ['pipelines.deal.create']),
             self::change('deals.update', $area, 'Change the title, value, priority, custom fields and tags of a deal.', self::CUSTOM_FIELDS, $update),
+            self::change('deals.assets', $area, 'Say which assets of the customer\'s company, such as vehicles, a deal is about. Issued invoices name them.', ['asset_ids' => 'ids of every asset the deal should have, from the panel pipelines.deal_company'], $update),
             self::change('deals.owner', $area, 'Give a deal to another owner and team, with its quotes, invoices and bookings. Send both; null for none. You may lose sight of the deal.', permissions: ['pipelines.deal.assign']),
             self::change('deals.stage', $area, 'Move an open deal to another open stage of its pipeline.', permissions: $update),
             self::change('deals.pipeline', $area, 'Move an open deal to another pipeline.', permissions: $update),

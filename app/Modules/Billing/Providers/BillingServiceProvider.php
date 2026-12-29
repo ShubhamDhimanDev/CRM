@@ -37,6 +37,7 @@ use App\Modules\Billing\Models\CreditNote;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Policies\CreditNotePolicy;
 use App\Modules\Billing\Policies\InvoicePolicy;
+use App\Modules\Billing\Queries\CompanyCredit;
 use App\Modules\Billing\Queries\CreditNoteList;
 use App\Modules\Billing\Queries\InvoiceList;
 use App\Modules\Billing\Queries\InvoiceMoneyValues;
@@ -46,9 +47,12 @@ use App\Modules\Communications\Contracts\MergeFieldProviderRegistry;
 use App\Modules\Communications\Contracts\TemplateRegistry;
 use App\Modules\Communications\Data\TemplateDefinition;
 use App\Modules\Communications\Enums\ChannelType;
+use App\Modules\Contacts\Contracts\CompanyPanelRegistry;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
 use App\Modules\Contacts\Contracts\ContactErasureParticipants;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
+use App\Modules\Contacts\Data\CompanyPanel;
+use App\Modules\Contacts\Models\Company;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
@@ -151,6 +155,33 @@ class BillingServiceProvider extends ServiceProvider
                 component: 'billing/deal-invoices',
                 props: fn (Deal $deal, User $user): array => app(InvoicesOfDeal::class)->handle($deal, $user),
                 order: 6,
+                permission: Invoice::VIEW_PERMISSION,
+            ), new DealPanel(
+                key: 'billing.company_credit',
+                label: __('Credit of the company'),
+                module: BillingModule::key(),
+                component: 'billing/company-credit',
+                props: function (Deal $deal): ?array {
+                    $company = Company::ofContact($deal->contact_id);
+
+                    return $company === null ? null : ['credit' => app(CompanyCredit::class)->totals($company)];
+                },
+                order: 2,
+                permission: Invoice::VIEW_PERMISSION,
+            ));
+        });
+
+        $this->callAfterResolving(CompanyPanelRegistry::class, function (CompanyPanelRegistry $panels): void {
+            $panels->register(new CompanyPanel(
+                key: 'billing.company_credit',
+                label: __('Unpaid invoices'),
+                module: BillingModule::key(),
+                component: 'billing/company-credit',
+                props: fn (Company $company, User $user): array => [
+                    'credit' => app(CompanyCredit::class)->totals($company),
+                    'unpaid' => app(CompanyCredit::class)->unpaidInvoices($company, $user),
+                ],
+                order: 10,
                 permission: Invoice::VIEW_PERMISSION,
             ));
         });

@@ -15,7 +15,7 @@ class ContactDetails
      */
     public function handle(Contact $contact): array
     {
-        $contact->load(['owner:id,name', 'team:id,name', 'tags']);
+        $contact->load(['company:id,name', 'owner:id,name', 'team:id,name', 'tags']);
 
         return [
             'id' => $contact->id,
@@ -31,6 +31,7 @@ class ContactDetails
             'region' => $contact->region,
             'postcode' => $contact->postcode,
             'countryCode' => $contact->country_code,
+            'company' => $contact->company === null ? null : ['id' => $contact->company->id, 'name' => $contact->company->name],
             'owner' => $contact->owner === null ? null : ['id' => $contact->owner->id, 'name' => $contact->owner->name],
             'team' => $contact->team === null ? null : ['id' => $contact->team->id, 'name' => $contact->team->name],
             'createdAt' => $contact->created_at?->toIso8601String(),

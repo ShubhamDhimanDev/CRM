@@ -11,6 +11,7 @@ use App\Modules\Catalogue\Data\DocumentTaxTotal;
 use App\Modules\Catalogue\Data\PrintableLine;
 use App\Modules\Catalogue\Models\CatalogueItem;
 use App\Modules\Communications\Queries\LastMessageAbout;
+use App\Modules\Contacts\Models\Company;
 
 /**
  * An invoice as the browser gets it, for the invoice page and the draft
@@ -31,6 +32,8 @@ class InvoiceDetails
     public function handle(Invoice $invoice, User $user): array
     {
         $invoice->loadMissing(['deal:id,title,owner_id,team_id,deleted_at', 'contact', 'quote:id,number,owner_id,team_id', 'owner:id,name', 'team:id,name', 'creator:id,name', 'issuer:id,name', 'voider:id,name', 'lines']);
+        // A draft goes to the company the contact works for when it is issued.
+        $company = $invoice->status === InvoiceStatus::Draft ? Company::ofContact($invoice->contact_id) : $invoice->company;
         $seesCost = $user->can(CatalogueItem::VIEW_COST_PERMISSION);
 
         return [
@@ -49,6 +52,11 @@ class InvoiceDetails
                 'displayName' => $invoice->contact->display_name,
                 'email' => $invoice->contact->email,
                 'canView' => ! $invoice->contact->trashed() && $user->can('view', $invoice->contact),
+            ],
+            'company' => $company === null ? null : [
+                'id' => $company->id,
+                'name' => $company->name,
+                'canView' => ! $company->trashed() && $user->can('view', $company),
             ],
             'quote' => $invoice->quote === null ? null : [
                 'id' => $invoice->quote->id,

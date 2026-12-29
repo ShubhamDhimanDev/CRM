@@ -1,16 +1,19 @@
 import type { ComponentType } from 'react';
 import { ScheduledStepsPanel } from '@/components/automation/scheduled-steps-panel';
+import { CompanyCreditPanel } from '@/components/billing/company-credit-panel';
 import { DealInvoicesPanel } from '@/components/billing/deal-invoices-panel';
 import { DealAttributionPanel } from '@/components/leads/deal-attribution-panel';
 import { DealScorePanel } from '@/components/leads/deal-score-panel';
 import { InvoicePaymentsPanel } from '@/components/payments/invoice-payments-panel';
+import { CompanyDealsPanel } from '@/components/pipelines/company-deals-panel';
 import { ContactDealsPanel } from '@/components/pipelines/contact-deals-panel';
+import { DealCompanyPanel } from '@/components/pipelines/deal-company-panel';
 import { DealQuotesPanel } from '@/components/quotes/deal-quotes-panel';
 import { DealBookingsPanel } from '@/components/scheduling/deal-bookings-panel';
 import type { RecordPanel } from '@/types';
 
 /**
- * The frontend side of the contact, deal and invoice panel registries: a module that
+ * The frontend side of the contact, company, deal and invoice panel registries: a module that
  * registers a panel on the server adds its component here under the same
  * name. A panel without a component here is left out, so an older frontend
  * never breaks the page.
@@ -21,12 +24,15 @@ type PanelComponent = ComponentType<Record<string, unknown>>;
 const components: Record<string, PanelComponent> = {
     'automation/scheduled-steps':
         ScheduledStepsPanel as unknown as PanelComponent,
+    'billing/company-credit': CompanyCreditPanel as unknown as PanelComponent,
     'billing/deal-invoices': DealInvoicesPanel as unknown as PanelComponent,
     'leads/deal-attribution': DealAttributionPanel as unknown as PanelComponent,
     'leads/deal-score': DealScorePanel as unknown as PanelComponent,
     'payments/invoice-payments':
         InvoicePaymentsPanel as unknown as PanelComponent,
+    'pipelines/company-deals': CompanyDealsPanel as unknown as PanelComponent,
     'pipelines/contact-deals': ContactDealsPanel as unknown as PanelComponent,
+    'pipelines/deal-company': DealCompanyPanel as unknown as PanelComponent,
     'quotes/deal-quotes': DealQuotesPanel as unknown as PanelComponent,
     'scheduling/deal-bookings': DealBookingsPanel as unknown as PanelComponent,
 };

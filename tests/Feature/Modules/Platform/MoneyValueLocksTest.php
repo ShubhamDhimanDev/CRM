@@ -2,6 +2,7 @@
 
 use App\Modules\Billing\Queries\InvoiceMoneyValues;
 use App\Modules\Catalogue\Queries\CatalogueMoneyValues;
+use App\Modules\Contacts\Queries\CompanyMoneyValues;
 use App\Modules\Payments\Queries\PaymentMoneyValues;
 use App\Modules\Pipelines\Queries\DealMoneyValues;
 use App\Modules\Platform\Actions\UpdateSettings;
@@ -67,7 +68,7 @@ it('answers whether any registered module stores money, stopping at the first th
 
     expect($withoutMoney)->toBeFalse()
         ->and($registry->anyStored())->toBeTrue()
-        ->and($registry->stores())->toBe([CatalogueMoneyValues::class, DealMoneyValues::class, QuoteMoneyValues::class, InvoiceMoneyValues::class, PaymentMoneyValues::class, AdSpendMoneyValues::class, EmptyMoneyStore::class, FakeMoneyStore::class])
+        ->and($registry->stores())->toBe([CompanyMoneyValues::class, CatalogueMoneyValues::class, DealMoneyValues::class, QuoteMoneyValues::class, InvoiceMoneyValues::class, PaymentMoneyValues::class, AdSpendMoneyValues::class, EmptyMoneyStore::class, FakeMoneyStore::class])
         ->and(FakeMoneyStore::$asked)->toBe(1);
 });
 

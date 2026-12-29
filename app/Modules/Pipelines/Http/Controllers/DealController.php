@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Pipelines\Actions\ChangeDealOwner;
 use App\Modules\Pipelines\Actions\DeleteDeal;
+use App\Modules\Pipelines\Actions\SetDealAssets;
 use App\Modules\Pipelines\Actions\UpdateDeal;
 use App\Modules\Pipelines\Contracts\DealPanelRegistry;
 use App\Modules\Pipelines\Data\Settings\PipelineLabelsSettings;
 use App\Modules\Pipelines\Enums\DealStatus;
 use App\Modules\Pipelines\Enums\StageType;
+use App\Modules\Pipelines\Http\Requests\DealAssetsRequest;
 use App\Modules\Pipelines\Http\Requests\DealOwnerRequest;
 use App\Modules\Pipelines\Http\Requests\DealRequest;
 use App\Modules\Pipelines\Models\Deal;
@@ -140,6 +142,21 @@ class DealController extends Controller
 
             return $deal;
         });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':deal saved.', ['deal' => $deal->title])]);
+
+        return to_route('deals.show', $deal);
+    }
+
+    /**
+     * Which assets of the customer's company the deal is about (DES-0026).
+     */
+    public function updateAssets(DealAssetsRequest $request, Deal $deal, SetDealAssets $setDealAssets): RedirectResponse
+    {
+        $user = $this->actor($request);
+        Gate::authorize('update', $deal);
+
+        $setDealAssets->handle($user, $deal, $request->assetIds());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':deal saved.', ['deal' => $deal->title])]);
 

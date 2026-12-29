@@ -69,6 +69,15 @@ to come.
 - **Reports:** sales by owner, and leads, wins and won value by source, channel and
   campaign, as CSV and PDF, and by email every week or month once switched on.
 
+### Company accounts
+
+- **Companies:** customers that are businesses, with their contacts, their vehicles (or
+  what the settings call them) and their deals. A deal says which vehicles it is about.
+- **Terms:** a company can have its own payment terms, a credit limit and a hold with a
+  reason. The limit and the hold warn on the company and its deals and block nothing.
+- **Invoices:** for a contact of a company they carry the name, business number and
+  vehicles of the company and its due date. Issued invoices do not change.
+
 ### Credit notes and refunds
 
 - **Ad spend:** entered by hand or imported from the file of an ad platform; the source

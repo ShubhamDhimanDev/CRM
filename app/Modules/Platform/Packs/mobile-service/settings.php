@@ -20,6 +20,9 @@ $answer = fn (string $field, string $value, int $points): array => ['kind' => 'f
 $quantity = fn (int $atLeast, int $points): array => ['kind' => 'field', 'field' => 'quantity', 'values' => [], 'at_least' => $atLeast, 'points' => $points];
 
 return [
+    ['key' => 'contacts.company_assets.singular', 'value' => 'Vehicle'],
+    ['key' => 'contacts.company_assets.plural', 'value' => 'Vehicles'],
+    ['key' => 'contacts.company_assets.identifier', 'value' => 'Registration'],
     ['key' => 'platform.regional.business_days', 'value' => [1, 2, 3, 4, 5, 6]],
     ['key' => 'scheduling.hours.days', 'value' => $hours],
     ['key' => 'leads.scoring.rules', 'value' => [

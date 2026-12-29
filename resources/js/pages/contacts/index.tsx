@@ -84,6 +84,7 @@ export default function ContactsIndex({
             {isAdding && (
                 <ContactFormDialog
                     customFieldLayout={customFieldLayout}
+                    canChooseCompany={can.chooseCompany}
                     onClose={() => setIsAdding(false)}
                     onReturnFocus={() => addButton.current?.focus()}
                 />

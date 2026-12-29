@@ -37,6 +37,7 @@ class InvoiceList
                 ListColumn::attribute('number', __('Number'), nullable: true),
                 ListColumn::relation('deal', __('Deal'), ListFieldType::Text, 'deal', 'title'),
                 ListColumn::relation('contact', __('Contact'), ListFieldType::Text, 'contact', 'display_name'),
+                ListColumn::relation('company', __('Company'), ListFieldType::Text, 'company'),
                 new ListColumn(
                     key: 'status',
                     label: __('Status'),

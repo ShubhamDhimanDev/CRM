@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Billing\Database\Factories\InvoiceFactory;
 use App\Modules\Billing\Enums\InvoiceStatus;
 use App\Modules\Catalogue\Enums\DiscountType;
+use App\Modules\Contacts\Models\Company;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Platform\Contracts\Concerns\AppliesVisibility;
@@ -42,6 +43,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $deal_id
  * @property int|null $quote_id
  * @property int $contact_id
+ * @property int|null $company_id
  * @property int|null $owner_id
  * @property int|null $team_id
  * @property InvoiceStatus $status
@@ -84,6 +86,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Deal $deal
  * @property-read Quote|null $quote
  * @property-read Contact $contact
+ * @property-read Company|null $company
  * @property-read User|null $owner
  * @property-read Team|null $team
  * @property-read User|null $issuer
@@ -92,7 +95,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Collection<int, InvoiceLine> $lines
  * @property-read Collection<int, CreditNote> $creditNotes
  */
-#[Fillable(['number', 'deal_id', 'quote_id', 'contact_id', 'owner_id', 'team_id', 'status', 'origin', 'origin_ref', 'needs_review', 'currency', 'prices_include_tax', 'tax_rounding', 'discount_type', 'discount_value', 'subtotal', 'discount_total', 'net_total', 'tax_total', 'total', 'amount_paid', 'credited_total', 'refunded_total', 'balance_due', 'issue_date', 'due_date', 'title', 'seller', 'customer', 'notes', 'pdf_path', 'issued_at', 'sent_at', 'viewed_at', 'overdue_at', 'paid_at', 'voided_at', 'void_reason', 'issued_by', 'voided_by', 'created_by'])]
+#[Fillable(['number', 'deal_id', 'quote_id', 'contact_id', 'company_id', 'owner_id', 'team_id', 'status', 'origin', 'origin_ref', 'needs_review', 'currency', 'prices_include_tax', 'tax_rounding', 'discount_type', 'discount_value', 'subtotal', 'discount_total', 'net_total', 'tax_total', 'total', 'amount_paid', 'credited_total', 'refunded_total', 'balance_due', 'issue_date', 'due_date', 'title', 'seller', 'customer', 'notes', 'pdf_path', 'issued_at', 'sent_at', 'viewed_at', 'overdue_at', 'paid_at', 'voided_at', 'void_reason', 'issued_by', 'voided_by', 'created_by'])]
 #[UseFactory(InvoiceFactory::class)]
 class Invoice extends Model implements HasVisibility
 {
@@ -174,6 +177,17 @@ class Invoice extends Model implements HasVisibility
     public function contact(): BelongsTo
     {
         return $this->belongsTo(Contact::class)->withTrashed();
+    }
+
+    /**
+     * The company it was issued to; null for a draft and for a private
+     * customer (DES-0026).
+     *
+     * @return BelongsTo<Company, $this>
+     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class)->withTrashed();
     }
 
     /**
@@ -297,6 +311,7 @@ class Invoice extends Model implements HasVisibility
             'deal_id' => 'integer',
             'quote_id' => 'integer',
             'contact_id' => 'integer',
+            'company_id' => 'integer',
             'owner_id' => 'integer',
             'team_id' => 'integer',
             'status' => InvoiceStatus::class,

@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-28_
+_Last updated: 2026-12-29_
 
 - **Phase:** M0 and M1 (lead capture and pipeline) are built except the
   staging server, M2 (quotes, invoices, payments) is built, and M3 (automation, bookings,
@@ -250,6 +250,9 @@ _Last updated: 2026-12-28_
   waits for the user.
 - **Stock levels and promotions (2026-12-29):** built (TASK-0270, TASK-0271, in review);
   [DES-0027](designs/DES-0027-stock-levels-promotions.md) waits for the user.
+- **Company accounts (2026-12-29):** companies with vehicles, payment terms and a credit
+  limit (#23, TASK-0260, TASK-0261, in review);
+  [DES-0026](designs/DES-0026-company-accounts-assets-credit-terms.md) waits for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none

@@ -10,6 +10,9 @@ type ContactDeal = {
     stage: string;
     value: string | null;
     owner: string | null;
+    /** On the company page: whose deal it is, and what it is about. */
+    contact?: string;
+    assets?: string | null;
 };
 
 export type ContactDealsPanelProps = {
@@ -17,6 +20,8 @@ export type ContactDealsPanelProps = {
     /** All the contact's deals the user can see; at most 20 are listed. */
     total: number;
     labels: { singular: string; plural: string };
+    /** Whose deals they are. */
+    noun?: 'contact' | 'company';
 };
 
 const statusLabels: Record<ContactDeal['status'], string> = {
@@ -30,13 +35,14 @@ export function ContactDealsPanel({
     deals,
     total,
     labels,
+    noun = 'contact',
 }: ContactDealsPanelProps) {
     const plural = labels.plural.toLowerCase();
 
     if (deals.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
-                No {plural} for this contact.
+                No {plural} for this {noun}.
             </p>
         );
     }
@@ -57,8 +63,14 @@ export function ContactDealsPanel({
                                 {deal.title}
                             </Link>
                             <p className="text-muted-foreground">
-                                {deal.stage}
-                                {deal.owner ? ` · ${deal.owner}` : ''}
+                                {[
+                                    deal.stage,
+                                    deal.contact,
+                                    deal.assets,
+                                    deal.owner,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
                             </p>
                         </div>
                         <div className="flex items-center gap-2">
