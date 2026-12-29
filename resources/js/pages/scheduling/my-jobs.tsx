@@ -1,5 +1,5 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import { Check, ClipboardCheck, MapPin } from 'lucide-react';
+import { Check, ClipboardCheck, MapPin, Truck } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { show } from '@/actions/App/Modules/Scheduling/Http/Controllers/BookingController';
 import { myJobs } from '@/actions/App/Modules/Scheduling/Http/Controllers/CalendarController';
@@ -7,6 +7,8 @@ import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import { CompleteJobDialog } from '@/components/scheduling/complete-job-dialog';
 import { JobContactButtons } from '@/components/scheduling/job-contact-buttons';
+import { LeaveForJobDialog } from '@/components/scheduling/leave-for-job-dialog';
+import { OnTheWayNote } from '@/components/scheduling/on-the-way-note';
 import { RouteLink } from '@/components/scheduling/route-link';
 import { Button } from '@/components/ui/button';
 import type { JobRow, MyJobsPageProps } from '@/types';
@@ -20,6 +22,7 @@ export default function MyJobs({
     late,
 }: MyJobsPageProps) {
     const [completing, setCompleting] = useState<JobRow | null>(null);
+    const [leaving, setLeaving] = useState<JobRow | null>(null);
     const heading = useRef<HTMLDivElement>(null);
     const dates = [...new Set(jobs.map(({ date }) => date))];
 
@@ -74,6 +77,7 @@ export default function MyJobs({
                             }
                             jobs={ofDay}
                             onComplete={setCompleting}
+                            onLeave={setLeaving}
                         />
                     );
                 })}
@@ -95,6 +99,13 @@ export default function MyJobs({
                     onReturnFocus={() => heading.current?.focus()}
                 />
             )}
+            {leaving && (
+                <LeaveForJobDialog
+                    booking={leaving}
+                    onClose={() => setLeaving(null)}
+                    onReturnFocus={() => heading.current?.focus()}
+                />
+            )}
         </>
     );
 }
@@ -105,12 +116,15 @@ function JobSection({
     jobs,
     withDay = false,
     onComplete,
+    onLeave,
 }: {
     id: string;
     title: string;
     jobs: JobRow[];
     withDay?: boolean;
     onComplete: (job: JobRow) => void;
+    /** Left out where nobody sets off any more. */
+    onLeave?: (job: JobRow) => void;
 }) {
     return (
         <section aria-labelledby={id} className="space-y-3">
@@ -127,6 +141,9 @@ function JobSection({
                             {withDay && `${job.day}, `}
                             {job.window}
                         </p>
+                        {job.onTheWay && (
+                            <OnTheWayNote onTheWay={job.onTheWay} />
+                        )}
                         <p>
                             <Link
                                 href={show(job.id)}
@@ -174,8 +191,23 @@ function JobSection({
                                     Open job
                                 </Link>
                             </Button>
+                            {onLeave && job.canComplete && !job.onTheWay && (
+                                <Button
+                                    className="flex-1"
+                                    aria-label={`On my way: ${job.title}, ${job.window}`}
+                                    onClick={() => onLeave(job)}
+                                >
+                                    <Truck aria-hidden="true" />
+                                    On my way
+                                </Button>
+                            )}
                             {job.canComplete && (
                                 <Button
+                                    variant={
+                                        onLeave && !job.onTheWay
+                                            ? 'outline'
+                                            : 'default'
+                                    }
                                     className="flex-1"
                                     aria-label={`Job done: ${job.title}, ${job.window}`}
                                     onClick={() => onComplete(job)}

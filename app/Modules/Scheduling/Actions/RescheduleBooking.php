@@ -57,6 +57,9 @@ class RescheduleBooking
                 'technician_id' => $slot->technicianId,
                 'vehicle_id' => $vehicleId,
                 'local_date' => $slot->date,
+                // Whoever goes there now sets off again.
+                'on_the_way_at' => null,
+                'arrives_at' => null,
                 'reschedule_count' => $booking->reschedule_count + 1,
             ])->save();
 

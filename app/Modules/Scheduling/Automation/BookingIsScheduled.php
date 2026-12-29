@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * The rule condition "the job is still booked" (DES-0010 "Reminder guard").
  * A step timed by the start of the job also needs that start unchanged, so a
- * reminder for the old time never goes out (B7).
+ * reminder for the old time never goes out (B7), and no technician on the way,
+ * so no reminder follows the news that they are coming (DES-0029).
  */
 class BookingIsScheduled implements Condition
 {
@@ -44,6 +45,12 @@ class BookingIsScheduled implements Condition
 
         $plannedFor = ($context['anchor'] ?? null) === BookingCreatedTrigger::STARTS_AT ? ($context['anchor_at'] ?? null) : null;
 
-        return ! is_string($plannedFor) || $subject->starts_at->equalTo(CarbonImmutable::parse($plannedFor));
+        if (! is_string($plannedFor)) {
+            return true;
+        }
+
+        $isReminderTooLate = $subject->on_the_way_at !== null && $subject->starts_at->isFuture();
+
+        return ! $isReminderTooLate && $subject->starts_at->equalTo(CarbonImmutable::parse($plannedFor));
     }
 }

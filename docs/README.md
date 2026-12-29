@@ -256,6 +256,9 @@ _Last updated: 2026-12-29_
 - **Company accounts (2026-12-29):** companies with vehicles, payment terms and a credit
   limit (#23, TASK-0260, TASK-0261, in review);
   [DES-0026](designs/DES-0026-company-accounts-assets-credit-terms.md) waits for the user.
+- **Technician on the way (2026-12-29):** an email to the customer when the technician sets
+  off (#32, TASK-0300, in review); SMS is open until there is a provider.
+  [DES-0029](designs/DES-0029-technician-on-the-way.md) waits for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none
