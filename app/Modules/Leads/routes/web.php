@@ -3,11 +3,13 @@
 use App\Modules\Leads\Http\Controllers\Admin\AdFormController;
 use App\Modules\Leads\Http\Controllers\Admin\AssignmentRuleController;
 use App\Modules\Leads\Http\Controllers\Admin\ChannelRuleController;
+use App\Modules\Leads\Http\Controllers\Admin\EmailSequenceController;
 use App\Modules\Leads\Http\Controllers\Admin\LeadSourceController;
 use App\Modules\Leads\Http\Controllers\Admin\ServiceAreaController;
 use App\Modules\Leads\Http\Controllers\Admin\SubmissionController;
 use App\Modules\Leads\Http\Controllers\ManualLeadController;
 use App\Modules\Leads\LeadsModule;
+use App\Modules\Leads\Models\EmailSequence;
 use App\Modules\Leads\Queries\SubmissionList;
 use Illuminate\Support\Facades\Route;
 
@@ -67,6 +69,19 @@ Route::middleware(['auth', 'verified', 'module:'.LeadsModule::key()])->prefix('a
             Route::put('{rule}/active', [AssignmentRuleController::class, 'setActive'])->name('active');
             Route::post('{rule}/archive', [AssignmentRuleController::class, 'archive'])->name('archive');
             Route::post('{rule}/unarchive', [AssignmentRuleController::class, 'unarchive'])->name('unarchive');
+        });
+
+    Route::middleware(['can:'.EmailSequence::PERMISSION, 'admin.navigation'])
+        ->prefix('email-sequences')->whereNumber('sequence')->name('email-sequences.')
+        ->group(function (): void {
+            Route::get('/', [EmailSequenceController::class, 'index'])->name('index');
+            Route::get('create', [EmailSequenceController::class, 'create'])->name('create');
+            Route::post('/', [EmailSequenceController::class, 'store'])->name('store');
+            Route::post('preview', [EmailSequenceController::class, 'preview'])->name('preview');
+            Route::get('{sequence}', [EmailSequenceController::class, 'edit'])->name('edit');
+            Route::put('{sequence}', [EmailSequenceController::class, 'update'])->name('update');
+            Route::put('{sequence}/active', [EmailSequenceController::class, 'setActive'])->name('active');
+            Route::post('{sequence}/remove', [EmailSequenceController::class, 'remove'])->name('remove');
         });
 
     Route::get('inbound-log', [SubmissionController::class, 'index'])

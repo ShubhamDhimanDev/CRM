@@ -30,6 +30,18 @@ final class CoreActions
 
     private const string ACTIVE = 'required; true or false';
 
+    private const array SEQUENCE_EMAILS = [
+        'stage_id' => 'required; the "value" of one of the stages of leads.email-sequences.create',
+        'stops_on_reply' => 'optional; true (the default) or false',
+        'emails' => 'required; a list of 1 to 10 objects {id (null for a new one), wait_value (whole number), wait_unit (hours or days, from when the deal entered the stage), send_at (09:00 or null, days only), subject, body (Markdown with merge fields)}',
+    ];
+
+    private const array SEQUENCE_PREVIEW = [
+        'subject' => 'required; text with merge fields',
+        'body' => 'required; Markdown with merge fields',
+        'record' => 'optional; id of a deal to fill it with',
+    ];
+
     /**
      * @return list<AdminAction>
      */
@@ -226,6 +238,14 @@ final class CoreActions
             self::read('communications.templates.preview', $area, 'Show how a template text would look, without saving it.'),
             self::sensitive('communications.templates.update', $area, 'Change the text of a template. Customers receive it from then on.'),
             self::sensitive('communications.templates.active', $area, 'Switch a template on or off.', ['active' => self::ACTIVE]),
+            self::read('leads.email-sequences.index', $area, 'List the email sequences: emails a customer gets while their deal stays in a stage.'),
+            self::read('leads.email-sequences.create', $area, 'Read the stages a new email sequence can start in and the merge fields its emails may use.'),
+            self::read('leads.email-sequences.edit', $area, 'Read an email sequence with its emails.'),
+            self::read('leads.email-sequences.preview', $area, 'Show how an email of a sequence would look, without saving it.', self::SEQUENCE_PREVIEW),
+            self::change('leads.email-sequences.store', $area, 'Add an email sequence. It is switched off until leads.email-sequences.active.', self::SEQUENCE_EMAILS),
+            self::sensitive('leads.email-sequences.update', $area, 'Change an email sequence. Customers receive the new texts from then on. Send every email back with its id; one that is left out is removed.', self::SEQUENCE_EMAILS),
+            self::sensitive('leads.email-sequences.active', $area, 'Switch an email sequence on or off. On, deals that enter its stage from then on get its emails; off cancels the emails that wait.', ['active' => self::ACTIVE]),
+            self::sensitive('leads.email-sequences.remove', $area, 'Delete an email sequence and cancel its emails that wait. Cannot be undone.'),
             self::read('automation.rules.index', $area, 'List the automation rules and their steps.'),
             self::sensitive('automation.rules.update', $area, 'Change the steps of an automation rule.'),
             self::sensitive('automation.rules.active', $area, 'Switch an automation rule on or off. A rule may send messages to customers.', ['active' => self::ACTIVE]),

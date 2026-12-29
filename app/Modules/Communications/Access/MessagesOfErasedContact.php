@@ -13,7 +13,8 @@ use App\Modules\Platform\Data\RecordIds;
 /**
  * Empties the messages the CRM sent to an erased contact (DES-0013). Channel,
  * template, state and time stay, and so does the key that keeps an automatic
- * message from being sent twice.
+ * message from being sent twice. That the contact unsubscribed stays as well,
+ * with the hash of the address only, so nobody writes to them again (DES-0025).
  */
 class MessagesOfErasedContact implements ContactErasureParticipant
 {
@@ -47,7 +48,7 @@ class MessagesOfErasedContact implements ContactErasureParticipant
         foreach (array_chunk($ids, RecordIds::CHUNK) as $chunk) {
             CustomerMessage::query()->whereKey($chunk)->toBase()->update([
                 'body' => $body,
-                ...array_fill_keys(['to_address', 'subject', 'html', 'attachments', 'provider_message_id', 'error'], null),
+                ...array_fill_keys(['to_address', 'subject', 'html', 'attachments', 'provider_message_id', 'error', 'link_token'], null),
                 'updated_at' => now(),
             ]);
         }

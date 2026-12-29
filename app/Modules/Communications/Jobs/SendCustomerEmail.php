@@ -3,10 +3,12 @@
 namespace App\Modules\Communications\Jobs;
 
 use App\Modules\Communications\Actions\MarkMessageFailed;
+use App\Modules\Communications\Actions\SendCustomerMessage;
 use App\Modules\Communications\Data\MessageNotDelivered;
 use App\Modules\Communications\Enums\MessageStatus;
 use App\Modules\Communications\Mail\CustomerEmail;
 use App\Modules\Communications\Models\CustomerMessage;
+use App\Modules\Communications\Queries\MarketingConsent;
 use App\Modules\Platform\Actions\StoreDocument;
 use App\Modules\Platform\Enums\QueueName;
 use Carbon\CarbonImmutable;
@@ -47,6 +49,13 @@ class SendCustomerEmail implements ShouldQueue
         $message = CustomerMessage::query()->find($this->messageId);
 
         if ($message === null || $message->status !== MessageStatus::Queued) {
+            return;
+        }
+
+        // Unsubscribed while the email waited.
+        if ($message->is_marketing && ! app(MarketingConsent::class)->allowsAddress($message->contact_id, $message->to_address)) {
+            $message->update(['status' => MessageStatus::Skipped, 'error' => SendCustomerMessage::unsubscribedReason()]);
+
             return;
         }
 

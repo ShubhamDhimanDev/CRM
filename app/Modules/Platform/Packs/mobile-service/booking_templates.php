@@ -97,4 +97,24 @@ return [
             {{ brand.name }}
             MARKDOWN,
     ],
+    [
+        'key' => 'review_request',
+        'channel' => 'email',
+        'name' => 'Review request',
+        'subject' => 'How was our visit?',
+        'body' => <<<'MARKDOWN'
+            Hi {{ contact.first_name | "there" }},
+
+            Thank you for choosing {{ brand.name }}. We hope everything went well with our visit on {{ booking.date }}.
+
+            Would you take a minute to tell others about it? It helps us a lot.
+
+            [Write a review]({{ brand.review_url }})
+
+            If something was not right, just reply to this email and we will sort it out.
+
+            Kind regards,
+            {{ brand.name }}
+            MARKDOWN,
+    ],
 ];

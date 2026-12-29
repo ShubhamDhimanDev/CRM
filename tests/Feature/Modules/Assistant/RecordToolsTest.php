@@ -92,7 +92,7 @@ test('work on a deal runs from enquiry to payment, and customers only hear from 
     $change = fn (string $action, array $rest = []): array => toolData(callTool($owner, 'change-admin', ['action' => $action, ...$rest]));
     $confirm = fn (string $action, array $rest = []): array => toolData(callTool($owner, 'run-sensitive-admin-action', ['action' => $action, 'confirmed' => true, ...$rest]));
 
-    $deal = idOfPage($change('leads.deals.store', ['fields' => ['first_name' => 'Dummy', 'email' => 'dummy@example.com', 'title' => 'Dummy deal', 'value' => '100.00']]));
+    $deal = idOfPage($confirm('leads.deals.store', ['fields' => ['first_name' => 'Dummy', 'email' => 'dummy@example.com', 'title' => 'Dummy deal', 'value' => '100.00']]));
 
     $quote = ['parameters' => ['quote' => idOfPage($change('quotes.store', ['parameters' => ['deal' => $deal]]))]];
     $lines = ['lines' => [['description' => 'Dummy work', 'quantity' => '2', 'unit_price' => '50.00']]];

@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-26
-updated: 2026-12-28
+updated: 2026-12-29
 related: [TASK-0145, ADR-0008, PLAN-0001]
 tags: [release, changelog, versioning]
 ---
@@ -77,6 +77,19 @@ to come.
 - **Refunds:** give money back by hand or through Stripe, up to what the credit notes
   leave to refund. A restricted Stripe key needs write access to Refunds.
 
+### Follow-up emails
+
+- **Review requests:** an email the day after a job, once the review link is entered
+  under Admin, Reviews and tracking.
+- **Email sequences:** emails a customer gets while their deal stays in a stage, written
+  under Admin, Email sequences.
+- **Win-back emails:** one email 30 days after a deal was lost. On after the upgrade, for
+  deals lost from then on; switch it off under Admin, Automation rules.
+- **Unsubscribe:** every one of these emails has a link to stop them, and staff can switch
+  them off on the contact page.
+- **Opened emails:** the timeline notes when a customer first opens an email. A hint only,
+  and it can be switched off.
+
 ### Backups
 
 - Every day the database, the uploaded files and the settings of the server are backed
@@ -97,6 +110,7 @@ to come.
 ### Not in this release
 
 - SMS: prepared, but no provider is built in.
+- Notes about delivered and bounced emails: they need an email provider that reports them.
 
 ## Upgrade notes
 

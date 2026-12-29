@@ -35,7 +35,7 @@ class TemplateLibrary
         $texts = MessageTemplate::query()->get()->keyBy(fn (MessageTemplate $text): string => "{$text->key}:{$text->channel->value}");
         $groups = [];
 
-        foreach ($this->templates->available() as $template) {
+        foreach ($this->templates->library() as $template) {
             foreach ($template->channels as $channel) {
                 $text = $texts->get("{$template->key}:{$channel->value}");
 

@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: security-analyst
 created: 2026-12-26
-updated: 2026-12-28
+updated: 2026-12-29
 related:
     [
         TASK-0144,
@@ -69,6 +69,8 @@ notice, with the country where each one keeps the data.
 | Notes, calls, messages to customers                        | As long as their contact or deal; the texts of messages are encrypted in the database                                                             |
 | Photos and signatures of jobs                              | As long as the job; deleted when the contact is erased                                                                                            |
 | Emails of connected mailboxes                              | As long as their contact, also after disconnecting; texts and addresses are encrypted in the database. Received files are not copied, only listed |
+| When an email of the CRM was first opened, and how often   | As long as the message; can be switched off under Admin, Reviews and tracking                                                                     |
+| Who unsubscribed from follow-up emails                     | For ever, as a hash of the address, so an erased customer is not written to again                                                                 |
 | What a lead sent (with IP address and browser)             | 365 days; refused ones (spam, invalid) 30 days                                                                                                    |
 | What a visitor typed in a form they did not send           | Only when they ticked the box that asks. 30 minutes, then it becomes a lead; what was typed is deleted from the inbound log after 30 days         |
 | Name, time, IP address and browser of a quote's acceptance | As long as the quote; IP address and browser go when the contact is erased                                                                        |

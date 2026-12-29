@@ -59,6 +59,13 @@ final class AutomationRegistry
     private array $actions = [];
 
     /**
+     * What the keys of rules with a page of their own start with.
+     *
+     * @var list<string>
+     */
+    private array $managedPrefixes = [];
+
+    /**
      * Event classes Automation already listens to.
      *
      * @var array<class-string, true>
@@ -87,7 +94,7 @@ final class AutomationRegistry
             $this->triggers[$trigger->key()] = $trigger;
 
             if (! isset($this->listening[$event])) {
-                $this->events->listen($event, QueueTriggerEvaluation::class);
+                $this->events->listen($event, fn (object $fired) => app(QueueTriggerEvaluation::class)->handle($fired, $event));
                 $this->listening[$event] = true;
             }
         }
@@ -127,6 +134,24 @@ final class AutomationRegistry
 
             $this->actions[$action->key()] = $action;
         }
+    }
+
+    /**
+     * Rules whose key starts with the prefix are written from a page of the
+     * module, such as email sequences (DES-0025). The rules page leaves them
+     * out, so the two never disagree.
+     */
+    public function manageRules(string $prefix): void
+    {
+        $this->managedPrefixes[] = $prefix;
+    }
+
+    /**
+     * Whether the rule is written from a page of its module.
+     */
+    public function isManaged(AutomationRule $rule): bool
+    {
+        return array_any($this->managedPrefixes, fn (string $prefix): bool => str_starts_with($rule->key, $prefix));
     }
 
     public function trigger(string $key): ?Trigger
@@ -209,15 +234,18 @@ final class AutomationRegistry
     }
 
     /**
-     * The triggers the event fires.
+     * The triggers that listen to exactly this event class or interface. An
+     * event is heard once as itself and once for each interface it has, so
+     * each trigger still fires once.
      *
+     * @param  class-string  $event
      * @return list<Trigger>
      */
-    public function triggersFor(object $event): array
+    public function triggersOf(string $event): array
     {
         return array_values(array_filter(
             $this->triggers,
-            fn (Trigger $trigger): bool => $event instanceof ($trigger->event()),
+            fn (Trigger $trigger): bool => $trigger->event() === $event,
         ));
     }
 
