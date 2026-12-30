@@ -258,6 +258,7 @@ it('shows the customer nothing internal', function () {
 });
 
 it('takes no online payment while Payments is switched off', function () {
+    app(SetModuleEnabled::class)->handle(null, 'accounting', false);
     app(SetModuleEnabled::class)->handle(null, 'payments', false);
 
     $this->post(route('payments.public.pay', $this->link->token), ['gateway' => 'testing', 'amount' => '100']);

@@ -183,7 +183,7 @@ it('answers 404 while Quotes is switched off, also on the link of a customer', f
     $quote->update(['status' => QuoteStatus::Sent]);
     $link = MoneyFixtures::link($quote);
 
-    foreach (['payments', 'billing', 'quotes'] as $module) {
+    foreach (['accounting', 'payments', 'billing', 'quotes'] as $module) {
         app(SetModuleEnabled::class)->handle(null, $module, false);
     }
 

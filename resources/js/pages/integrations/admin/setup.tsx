@@ -105,11 +105,7 @@ export default function ProviderSetup({
                     </div>
                     <p className="text-sm text-muted-foreground">
                         {connectedUsers === null
-                            ? connectionText(
-                                  provider.label,
-                                  canConnect,
-                                  connection,
-                              )
+                            ? connectionText(provider, canConnect, connection)
                             : usersText(canConnect, connectedUsers)}
                     </p>
                 </div>
@@ -146,7 +142,7 @@ function usersText(canConnect: boolean, connectedUsers: number): string {
 }
 
 function connectionText(
-    label: string,
+    { label, accountNoun }: ProviderSetupPageProps['provider'],
     canConnect: boolean,
     connection: ProviderSetupPageProps['connection'],
 ): string {
@@ -155,6 +151,6 @@ function connectionText(
     }
 
     return connection
-        ? `Connect again to renew the sign-in or to choose another page.`
+        ? `Connect again to renew the sign-in or to choose another ${accountNoun}.`
         : `You sign in at ${label} and come back to choose what to connect.`;
 }

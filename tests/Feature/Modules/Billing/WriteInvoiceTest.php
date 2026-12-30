@@ -85,6 +85,7 @@ it('writes no automatic invoice when told not to', function (Closure $setUp) {
     'manual' => [fn () => invoicing('manual', 'draft')],
     'when a job is completed' => [fn () => invoicing('job_completed', 'draft')],
     'Billing switched off' => [function () {
+        app(SetModuleEnabled::class)->handle(null, 'accounting', false);
         app(SetModuleEnabled::class)->handle(null, 'payments', false);
         app(SetModuleEnabled::class)->handle(null, 'billing', false);
     }],

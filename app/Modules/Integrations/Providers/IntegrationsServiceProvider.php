@@ -2,6 +2,7 @@
 
 namespace App\Modules\Integrations\Providers;
 
+use App\Modules\Accounting\Contracts\AccountingSystem;
 use App\Modules\Communications\Actions\ConnectMailbox;
 use App\Modules\Communications\Contracts\ChatProvider;
 use App\Modules\Communications\Contracts\MailboxProvider;
@@ -25,6 +26,10 @@ use App\Modules\Integrations\Adapters\Stripe\StripeWebhookHandler;
 use App\Modules\Integrations\Adapters\WhatsApp\WhatsAppChats;
 use App\Modules\Integrations\Adapters\WhatsApp\WhatsAppConnectionChecker;
 use App\Modules\Integrations\Adapters\WhatsApp\WhatsAppWebhookHandler;
+use App\Modules\Integrations\Adapters\Xero\XeroAccounting;
+use App\Modules\Integrations\Adapters\Xero\XeroApi;
+use App\Modules\Integrations\Adapters\Xero\XeroConnectionChecker;
+use App\Modules\Integrations\Adapters\Xero\XeroOAuth;
 use App\Modules\Integrations\Console\Commands\ReplayWebhooksCommand;
 use App\Modules\Integrations\Contracts\ProviderRegistry;
 use App\Modules\Integrations\Data\ProviderDefinition;
@@ -110,7 +115,7 @@ class IntegrationsServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(ProviderRegistry::class, function (ProviderRegistry $providers): void {
-            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->messagingApps());
+            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->messagingApps(), ...$this->accountingSystems());
         });
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
@@ -313,6 +318,30 @@ class IntegrationsServiceProvider extends ServiceProvider
                 checker: WhatsAppConnectionChecker::class,
                 webhookHandler: WhatsAppWebhookHandler::class,
                 setupSteps: WhatsAppChats::setupSteps(),
+            ),
+        ];
+    }
+
+    /**
+     * The accounting systems invoices are sent to (#51).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function accountingSystems(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: XeroApi::KEY,
+                label: XeroApi::LABEL,
+                description: 'Sends invoices, credit notes and payments to your books in Xero.',
+                authType: AuthType::OAuth,
+                capabilities: [AccountingSystem::class => XeroAccounting::class],
+                module: 'accounting',
+                checker: XeroConnectionChecker::class,
+                appFields: XeroOAuth::appFields(),
+                oauth: XeroOAuth::class,
+                setupSteps: XeroOAuth::setupSteps(),
+                accountNoun: 'organisation',
             ),
         ];
     }

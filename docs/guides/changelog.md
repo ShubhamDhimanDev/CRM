@@ -79,6 +79,13 @@ to come.
 - **Reports:** sales by owner, and leads, wins and won value by source, channel and
   campaign, as CSV and PDF, and by email every week or month once switched on.
 
+### Accounting
+
+- **Accounting sync with Xero:** issued invoices, credit notes, payments and refunds go to
+  Xero every few minutes, with the customer. What Xero refuses shows on the invoice, with the
+  reason. Off until Xero is connected and the sync is switched on under Admin, Commerce,
+  Accounting sync. Payments entered in Xero do not come back.
+
 ### Company accounts
 
 - **Companies:** customers that are businesses, with their contacts, their vehicles (or

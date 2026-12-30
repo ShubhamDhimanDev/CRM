@@ -34,6 +34,7 @@ it('lists only the types of enabled modules as active', function () {
         'billing.invoice_overdue',
         'billing.overpayment',
         'payments.refund_detected',
+        'accounting.sync_problem',
         'reporting.summary',
         NotificationTypes::ENTRY_POSTED,
         NotificationTypes::SECURITY_NOTICE,

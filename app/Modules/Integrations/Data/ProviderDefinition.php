@@ -37,6 +37,7 @@ final readonly class ProviderDefinition
      * @param  list<string>  $setupSteps  What the client does at the provider before connecting, in order
      * @param  string|null  $permission  Who may connect their own account; needed when `perUser`
      * @param  string|null  $ownPage  The route users connect their own account from, and return to
+     * @param  string  $accountNoun  What an administrator chooses after the sign-in, in the singular
      */
     public function __construct(
         public string $key,
@@ -54,6 +55,7 @@ final readonly class ProviderDefinition
         public array $setupSteps = [],
         public ?string $permission = null,
         public ?string $ownPage = null,
+        public string $accountNoun = 'page',
     ) {}
 
     /**
