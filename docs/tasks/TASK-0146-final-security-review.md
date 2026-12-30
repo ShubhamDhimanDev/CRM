@@ -25,7 +25,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M4, plan row
 ## Acceptance criteria
 
 - [x] A REV document covers the whole release.
-- [ ] Findings are fixed or accepted by the user.
+- [x] Findings are fixed or accepted by the user.
 
 ## Implementation notes
 
@@ -45,6 +45,7 @@ Plan: [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) milestone M4, plan row
 
 - 2026-12-26 - main session - created for project-manager from PLAN-0001 when M4 was planned; status `backlog`.
 - 2026-12-30 - main session - reviewed the release, fixed findings 1 to 5 of REV-0030; finding 6 is for the user; status `in-review`.
+- 2026-12-30 - main session - the user chose to close finding 6; fixed.
 
 ## Outcome
 

@@ -14,8 +14,7 @@ tags: [m4, security]
 
 ## Summary
 
-The whole release was reviewed. No serious hole was found; five findings are fixed and one is
-left for the user.
+The whole release was reviewed. No serious hole was found; all six findings are fixed.
 
 ## Done
 
@@ -29,7 +28,8 @@ left for the user.
 
 ## Decisions made
 
-- The user asked for the final review on 2026-12-30.
+- The user asked for the final review, and chose that a changed email address needs an
+  approval before it opens the customer portal.
 
 ## Blockers / risks
 
@@ -37,4 +37,4 @@ left for the user.
 
 ## Next steps
 
-- The user accepts finding 6 or has it changed.
+- Check Stripe, Meta, Google and real email once they are connected.

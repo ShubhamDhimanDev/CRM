@@ -44,7 +44,7 @@ These parts were read, and their tests use stand-ins. They need a check with the
 
 | Check                 | Command or method                                                                                                         | Result                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Tests with the fixes  | `php artisan test --parallel`                                                                                             | 3171 passed, 13 skipped                                      |
+| Tests with the fixes  | `php artisan test --parallel`                                                                                             | 3181 passed, 13 skipped                                      |
 | Types and style       | Larastan, Pint, `npm run check`, `tsc`, build                                                                             | clean                                                        |
 | PHP packages          | `composer audit`                                                                                                          | 7 advisories in 4 packages; now none                         |
 | Browser packages      | `npm audit`                                                                                                               | 1 high, in the build tool; now none                          |
@@ -66,27 +66,29 @@ These parts were read, and their tests use stand-ins. They need a check with the
 
 ## Findings
 
-| #   | Severity | Finding                                                                                                                                                                  | Location                                       | Owner             | Fix task  | Status               |
-| --- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- | ----------------- | --------- | -------------------- |
-| 1   | Medium   | Known problems in `egulias/email-validator`, `league/commonmark`, `masterminds/html5` and `nette/utils`. The email problem could not be used through the CRM's checks    | `composer.lock`                                | backend-developer | TASK-0146 | fixed                |
-| 2   | Medium   | No content policy: if a script ever got into a page, the browser would run it                                                                                            | `AddSecurityHeaders`                           | backend-developer | TASK-0146 | fixed                |
-| 3   | Low      | Browsers were not told to stay on HTTPS                                                                                                                                  | `AddSecurityHeaders`                           | backend-developer | TASK-0146 | fixed                |
-| 4   | Low      | "Forgot password" and "reset password" had no limit for one address, and one address could try passwords on many accounts                                                | `FortifyServiceProvider`, `config/fortify.php` | backend-developer | TASK-0146 | fixed                |
-| 5   | Low      | Known problems in the build tool `vite-plus`. It is not part of the installed CRM                                                                                        | `package.json`                                 | devops-engineer   | TASK-0146 | fixed                |
-| 6   | Low      | Staff who may edit a contact but not see its invoices could put their own email address on it and then enter the portal as that customer. The change is in the audit log | `ContactRequest`, `app/Modules/Portal`         | user              | -         | open, user to accept |
+| #   | Severity | Finding                                                                                                                                                                  | Location                                       | Owner             | Fix task  | Status |
+| --- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- | ----------------- | --------- | ------ |
+| 1   | Medium   | Known problems in `egulias/email-validator`, `league/commonmark`, `masterminds/html5` and `nette/utils`. The email problem could not be used through the CRM's checks    | `composer.lock`                                | backend-developer | TASK-0146 | fixed  |
+| 2   | Medium   | No content policy: if a script ever got into a page, the browser would run it                                                                                            | `AddSecurityHeaders`                           | backend-developer | TASK-0146 | fixed  |
+| 3   | Low      | Browsers were not told to stay on HTTPS                                                                                                                                  | `AddSecurityHeaders`                           | backend-developer | TASK-0146 | fixed  |
+| 4   | Low      | "Forgot password" and "reset password" had no limit for one address, and one address could try passwords on many accounts                                                | `FortifyServiceProvider`, `config/fortify.php` | backend-developer | TASK-0146 | fixed  |
+| 5   | Low      | Known problems in the build tool `vite-plus`. It is not part of the installed CRM                                                                                        | `package.json`                                 | devops-engineer   | TASK-0146 | fixed  |
+| 6   | Low      | Staff who may edit a contact but not see its invoices could put their own email address on it and then enter the portal as that customer. The change is in the audit log | `ContactRequest`, `app/Modules/Portal`         | backend-developer | TASK-0146 | fixed  |
 
 ## Accepted risks and recommendations
 
 - The content policy allows inline styles, because the interface components add them, and pictures from any HTTPS address, for previews of emails.
 - The HTTPS rule lasts 30 days in a browser. An install that loses its certificate cannot be opened by those browsers until it is renewed.
 - An agreement to marketing emails comes from one tick, without a confirming email, so somebody can tick it for another person's address. Unsubscribing always works.
+- An email the CRM sends by itself, such as a payment reminder, goes to the address the contact has at that moment, also while that address waits for approval in the portal. The change is in the audit log.
 - The two workflows on GitHub pin different versions of the same setup steps. Bring them in line with the next update.
 - The server key for the deploy (REV-0025) was not looked at again.
 
 ## Verdict
 
-PASS WITH FINDINGS. Findings 1 to 5 are fixed. Finding 6 is for the user to accept or have changed, and Stripe, Meta, Google and real email need a check once they are connected.
+PASS WITH FINDINGS. All findings are fixed. Stripe, Meta, Google and real email need a check once they are connected.
 
 ## Resolution log
 
 - 2026-12-30 - findings 1 to 5 were fixed in the same change, with tests for 2, 3 and 4.
+- 2026-12-30 - finding 6: the user chose to close the gap. A changed address opens the portal only after an approval (DES-0031 P13), with tests for editing, merging, importing and erasing.
