@@ -82,6 +82,7 @@ class CaptureLead
         private readonly UpdateDeal $updateDeal,
         private readonly RecordAttribution $recordAttribution,
         private readonly AssignLead $assignLead,
+        private readonly RecordLeadProducts $recordLeadProducts,
         private readonly RecordTimelineEntry $recordTimelineEntry,
         private readonly RecordMarketingConsent $recordMarketingConsent,
         private readonly Settings $settings,
@@ -141,6 +142,8 @@ class CaptureLead
 
         $skippedFields = $this->saveCustomFields($deal, $lead->customFields, $actor, $isNewDeal, isStrict: $source->isBuiltIn());
 
+        $products = $this->recordLeadProducts->handle($deal, $lead);
+
         if (($tags = $this->tags($lead, $source)) !== []) {
             $deal->attachTags($tags, $actor);
         }
@@ -160,7 +163,7 @@ class CaptureLead
             context: $deal,
             contactId: $contact->id,
             actor: $actor,
-            body: $source->isBuiltIn() ? $lead->message : $this->messageWithNewDetails($lead, $contact),
+            body: $this->withProducts($source->isBuiltIn() ? $lead->message : $this->messageWithNewDetails($lead, $contact), $products),
             properties: array_filter([
                 'submission_id' => $submission->id,
                 'source_id' => $source->id,
@@ -243,6 +246,16 @@ class CaptureLead
 
         return Contact::query()->find($lead->contactId)
             ?? throw ValidationException::withMessages(['contact_id' => __('Choose a contact.')]);
+    }
+
+    /**
+     * @param  list<string>  $products
+     */
+    private function withProducts(?string $message, array $products): ?string
+    {
+        return $products === []
+            ? $message
+            : implode("\n\n", array_filter([$message, __('Products:').' '.implode(', ', $products)]));
     }
 
     /**

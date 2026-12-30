@@ -6,6 +6,7 @@ use App\Modules\Communications\Contracts\MergeFieldProvider;
 use App\Modules\Communications\Data\MergeField;
 use App\Modules\Communications\Enums\MergeFieldType;
 use App\Modules\Leads\Models\LeadAttribution;
+use App\Modules\Leads\Models\LeadProduct;
 use App\Modules\Pipelines\Models\Deal;
 use InvalidArgumentException;
 
@@ -26,6 +27,7 @@ class LeadMergeFields implements MergeFieldProvider
             new MergeField('captured_at', 'Time of the enquiry', MergeFieldType::DateTime),
             new MergeField('postcode', 'Postcode of the enquiry'),
             new MergeField('locality', 'Town of the enquiry'),
+            new MergeField('products', 'Products they asked about'),
         ];
     }
 
@@ -46,6 +48,7 @@ class LeadMergeFields implements MergeFieldProvider
             'captured_at' => $attribution?->captured_at,
             'postcode' => $attribution?->postcode,
             'locality' => $attribution?->locality,
+            'products' => LeadProduct::query()->where('deal_id', $record->id)->orderBy('id')->pluck('name')->implode(', '),
         ];
     }
 
@@ -55,6 +58,7 @@ class LeadMergeFields implements MergeFieldProvider
             'captured_at' => now()->subHour(),
             'postcode' => '12345',
             'locality' => 'Sampletown',
+            'products' => 'Sample product',
         ];
     }
 }

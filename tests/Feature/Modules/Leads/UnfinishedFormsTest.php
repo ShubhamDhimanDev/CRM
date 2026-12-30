@@ -147,7 +147,7 @@ test('a form cannot both keep unfinished forms and use a captcha', function () {
     $office = salesOffice();
     $values = fn (array $changes): array => [
         'name' => 'Quote form', 'pipeline_id' => null, 'fields' => [['name' => 'email', 'target' => 'contact.email', 'label' => null, 'required' => true]],
-        'default_tags' => [], 'captcha' => false, 'keep_unfinished' => true, 'consent_text' => 'Keep it.', ...$changes,
+        'default_tags' => [], 'captcha' => false, 'keep_unfinished' => true, 'consent_text' => 'Keep it.', 'finder' => false, 'finder_fields' => [], 'finder_prices' => false, ...$changes,
     ];
     $this->actingAs($office['admin']);
 

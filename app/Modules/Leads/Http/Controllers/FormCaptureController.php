@@ -5,11 +5,13 @@ namespace App\Modules\Leads\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Leads\Actions\KeepUnfinishedForm;
 use App\Modules\Leads\Actions\ReceiveFormSubmission;
+use App\Modules\Leads\Data\FormFields;
 use App\Modules\Leads\Data\FormOptions;
 use App\Modules\Leads\Enums\RejectionReason;
 use App\Modules\Leads\Enums\SourceType;
 use App\Modules\Leads\Models\LeadSource;
 use App\Modules\Leads\Queries\EmbeddedForm;
+use App\Modules\Leads\Queries\FormFinder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -84,6 +86,27 @@ class FormCaptureController extends Controller
         }
 
         return $this->allowWebsite($request, $source, response()->noContent());
+    }
+
+    /**
+     * The products that fit what a visitor chose in the product finder, and
+     * what can still be chosen (DES-0032). Public, like the form.
+     */
+    public function products(Request $request, string $publicKey, FormFinder $formFinder): JsonResponse
+    {
+        $source = $this->source($publicKey);
+
+        if ($source === null || ! FormOptions::of($source)->hasFinder || ! $formFinder->isAvailable()) {
+            return $this->allowWebsite($request, $source, $this->message(__('Form not found.'), 404));
+        }
+
+        $options = FormOptions::of($source);
+
+        if (! $options->allowsOrigin($request->header('Origin'))) {
+            return $this->allowWebsite($request, $source, $this->message(__('This website may not use this form.'), 403));
+        }
+
+        return $this->allowWebsite($request, $source, response()->json($formFinder->find($options, FormFields::clean($request->query->all()))));
     }
 
     /**

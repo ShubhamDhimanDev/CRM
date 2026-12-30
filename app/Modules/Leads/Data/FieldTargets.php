@@ -14,6 +14,9 @@ final class FieldTargets
 
     public const string DEAL_TITLE = 'deal.title';
 
+    /** A product of the catalogue, by its SKU or name (DES-0032). */
+    public const string PRODUCT = 'product';
+
     /** The box a visitor ticks to get marketing emails (DES-0033). */
     public const string MARKETING_CONSENT = 'marketing.consent';
 
@@ -56,6 +59,7 @@ final class FieldTargets
             self::MARKETING_CONSENT,
             self::DEAL_TITLE,
             self::MESSAGE,
+            self::PRODUCT,
             ...array_map(
                 fn (string $name): string => self::ATTRIBUTION_PREFIX.$name,
                 [...self::AUTOMATIC_ATTRIBUTION, ...self::MAPPED_ATTRIBUTION, ...self::CLICK_IDS],

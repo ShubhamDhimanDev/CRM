@@ -53,6 +53,11 @@ export type LeadSourceDetails = {
     /** Whether visitors are asked if an unfinished form may be kept. */
     keepUnfinished: boolean;
     consentText: string;
+    /** Whether visitors can look for products above the form. */
+    finder: boolean;
+    /** Keys of the catalogue's custom fields they choose by. */
+    finderFields: string[];
+    finderPrices: boolean;
 };
 
 /** What a form's website needs. */
@@ -72,6 +77,12 @@ export type LeadSourcePageProps = {
     targets: FieldTargetGroup[];
     pipelines: ListOption[];
     channels: ListOption[];
+    finder: {
+        /** False while the catalogue is switched off. */
+        isAvailable: boolean;
+        fields: ListOption[];
+        maxFields: number;
+    };
     isCaptchaConnected: boolean;
     defaultHoneypot: string;
     defaultConsentText: string;

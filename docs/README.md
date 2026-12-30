@@ -268,6 +268,10 @@ _Last updated: 2026-12-30_
 - **Technician on the way (2026-12-29):** an email to the customer when the technician sets
   off (#32, TASK-0300, in review); SMS is open until there is a provider.
   [DES-0029](designs/DES-0029-technician-on-the-way.md) waits for the user.
+- **Product finder (2026-12-30):** visitors of the website look for products above a form,
+  and the lead says which they want (#3, TASK-0320, in review).
+  [DES-0032](designs/DES-0032-product-finder-leads.md) waits for the user; the client's own
+  website needs access to it.
 - **Customer portal (2026-12-30):** customers sign in with a link by email and see their
   quotes, invoices and bookings (#69, TASK-0310, TASK-0311, in review); it needs a working
   mail server. [DES-0031](designs/DES-0031-customer-portal.md) waits for the user.

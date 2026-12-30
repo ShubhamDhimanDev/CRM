@@ -5,6 +5,7 @@ namespace App\Modules\Leads\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Leads\Actions\ArchiveLeadSource;
+use App\Modules\Leads\Actions\LeadSourceRules;
 use App\Modules\Leads\Actions\RotateFormKey;
 use App\Modules\Leads\Actions\SaveLeadSource;
 use App\Modules\Leads\Actions\SetLeadSourceActive;
@@ -19,6 +20,7 @@ use App\Modules\Leads\Models\LeadSource;
 use App\Modules\Leads\Queries\AdPlatforms;
 use App\Modules\Leads\Queries\EmbeddedForm;
 use App\Modules\Leads\Queries\FieldTargetOptions;
+use App\Modules\Leads\Queries\FormFinder;
 use App\Modules\Pipelines\Queries\ActivePipelines;
 use App\Modules\Platform\Contracts\Settings;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +34,10 @@ use Inertia\Response;
  */
 class LeadSourceController extends Controller
 {
-    public function __construct(private readonly TakeInRefusedLeads $takeInRefusedLeads) {}
+    public function __construct(
+        private readonly TakeInRefusedLeads $takeInRefusedLeads,
+        private readonly FormFinder $formFinder,
+    ) {}
 
     public function index(AdPlatforms $adPlatforms): Response
     {
@@ -146,6 +151,11 @@ class LeadSourceController extends Controller
                 fn (array $channel): array => ['value' => $channel['key'], 'label' => $channel['label']],
                 $settings->get(LeadChannelsSettings::class)->channels,
             ),
+            'finder' => [
+                'isAvailable' => $this->formFinder->isAvailable(),
+                'fields' => $this->formFinder->fieldOptions($source === null ? [] : FormOptions::of($source)->finderFields),
+                'maxFields' => LeadSourceRules::FINDER_FIELDS_MAX,
+            ],
             'isCaptchaConnected' => $embeddedForm->captcha() !== null,
             'defaultHoneypot' => FormOptions::DEFAULT_HONEYPOT,
             'defaultConsentText' => __(FormOptions::DEFAULT_CONSENT_TEXT),
@@ -177,6 +187,9 @@ class LeadSourceController extends Controller
             'submitLabel' => $options->submitLabel,
             'keepUnfinished' => $options->keepsUnfinished,
             'consentText' => $options->consentText,
+            'finder' => $options->hasFinder,
+            'finderFields' => $options->finderFields,
+            'finderPrices' => $options->finderShowsPrices,
         ];
     }
 

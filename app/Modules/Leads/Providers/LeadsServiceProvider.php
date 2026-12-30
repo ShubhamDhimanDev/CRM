@@ -50,6 +50,7 @@ use App\Modules\Leads\Queries\AttributionForDeal;
 use App\Modules\Leads\Queries\DealAttributionList;
 use App\Modules\Leads\Queries\DealScoreList;
 use App\Modules\Leads\Queries\NewLeads;
+use App\Modules\Leads\Queries\ProductsForDeal;
 use App\Modules\Leads\Queries\ScoreForDeal;
 use App\Modules\Leads\Queries\ScoringChoices;
 use App\Modules\Leads\Queries\SubmissionList;
@@ -345,6 +346,13 @@ class LeadsServiceProvider extends ServiceProvider
                 component: 'leads/deal-attribution',
                 props: fn (Deal $deal): ?array => app(AttributionForDeal::class)->handle($deal),
                 order: 10,
+            ), new DealPanel(
+                key: 'leads.products',
+                label: __('Asked about'),
+                module: LeadsModule::key(),
+                component: 'leads/deal-products',
+                props: fn (Deal $deal, User $user): ?array => app(ProductsForDeal::class)->handle($deal, $user),
+                order: 4,
             ));
         });
 

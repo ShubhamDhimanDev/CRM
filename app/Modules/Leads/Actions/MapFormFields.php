@@ -12,6 +12,7 @@ use App\Modules\Leads\Data\FormOptions;
 use App\Modules\Leads\Data\LeadData;
 use App\Modules\Leads\Enums\SourceType;
 use App\Modules\Leads\Models\LeadSource;
+use App\Modules\Leads\Queries\FormFinder;
 use App\Modules\Pipelines\Actions\DealRules;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Platform\Contracts\CustomFields;
@@ -53,7 +54,10 @@ class MapFormFields
         'country_code' => ['size:2', 'alpha:ascii'],
     ];
 
-    public function __construct(private readonly CustomFields $customFields) {}
+    public function __construct(
+        private readonly CustomFields $customFields,
+        private readonly FormFinder $formFinder,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $fields  The stored payload
@@ -78,13 +82,16 @@ class MapFormFields
         }
 
         [$contact, $leftOver] = $this->contact($mapped);
+        $searched = $this->formFinder->searched($source, $fields);
 
         return new LeadData(
             contact: $contact,
             title: mb_substr($this->first($mapped, FieldTargets::DEAL_TITLE) ?? '', 0, DealRules::TITLE_MAX),
-            customFields: $this->customFieldValues($mapped),
-            message: $this->message($mapped, $leftOver),
+            customFields: $this->customFieldValues($this->withSearched($mapped, $searched['fields'])),
+            message: $this->message($mapped, $leftOver, $searched['text']),
             attribution: $this->attribution($mapped, $byName, is_array($ad) ? $ad : []),
+            productIds: $searched['productIds'],
+            productNames: $this->productNames($mapped),
             marketingConsent: $this->marketingConsent($source, $mapped[FieldTargets::MARKETING_CONSENT] ?? []),
         );
     }
@@ -160,12 +167,13 @@ class MapFormFields
 
     /**
      * The fields mapped to the message, each under its name when there are
-     * several, and the contact details that did not fit.
+     * several, the contact details that did not fit, and what they looked for
+     * in the product finder.
      *
      * @param  array<string, non-empty-array<string, mixed>>  $mapped
      * @param  array<string, string>  $leftOver
      */
-    private function message(array $mapped, array $leftOver): ?string
+    private function message(array $mapped, array $leftOver, ?string $searched): ?string
     {
         $fields = $mapped[FieldTargets::MESSAGE] ?? [];
         $parts = [];
@@ -178,7 +186,49 @@ class MapFormFields
             $parts[] = $name.': '.$value;
         }
 
+        if ($searched !== null) {
+            $parts[] = __('Looked for:').' '.$searched;
+        }
+
         return $parts === [] ? null : mb_substr(implode("\n\n", $parts), 0, self::MESSAGE_MAX);
+    }
+
+    /**
+     * What a visitor chose in the product finder also fills the deal's field
+     * with the same key, such as a size, unless the form asks for it itself.
+     *
+     * @param  array<string, non-empty-array<string, mixed>>  $mapped
+     * @param  array<string, string>  $searched
+     * @return array<string, non-empty-array<string, mixed>>
+     */
+    private function withSearched(array $mapped, array $searched): array
+    {
+        $dealFields = $this->customFields->definitions(Deal::ALIAS)->keyBy('key');
+
+        foreach ($searched as $key => $value) {
+            if ($dealFields->has($key)) {
+                $mapped[FieldTargets::CUSTOM_FIELD_PREFIX.$key] ??= [$key => $value];
+            }
+        }
+
+        return $mapped;
+    }
+
+    /**
+     * @param  array<string, non-empty-array<string, mixed>>  $mapped
+     * @return list<string>
+     */
+    private function productNames(array $mapped): array
+    {
+        $names = [];
+
+        foreach ($mapped[FieldTargets::PRODUCT] ?? [] as $value) {
+            foreach (is_array($value) ? $value : [$value] as $name) {
+                $names[] = (string) $this->text($name);
+            }
+        }
+
+        return $names;
     }
 
     /**

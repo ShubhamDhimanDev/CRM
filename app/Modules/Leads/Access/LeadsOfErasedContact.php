@@ -6,6 +6,7 @@ use App\Modules\Contacts\Contracts\ContactErasureParticipant;
 use App\Modules\Contacts\Data\ErasedRecords;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Leads\Models\LeadAttribution;
+use App\Modules\Leads\Models\LeadProduct;
 use App\Modules\Leads\Models\LeadSubmission;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Platform\Data\RecordIds;
@@ -57,6 +58,9 @@ class LeadsOfErasedContact implements ContactErasureParticipant
         LeadAttribution::query()->whereIn('deal_id', $this->dealsOf($contact))->toBase()->update(
             array_fill_keys(['referrer', 'landing_page', 'click_ids', 'postcode', 'locality'], null),
         );
+
+        // A product that is not in the catalogue is text the person sent.
+        LeadProduct::query()->whereIn('deal_id', $this->dealsOf($contact))->whereNull('catalogue_item_id')->delete();
 
         return new ErasedRecords(erased: (new RecordIds)->add(LeadSubmission::ALIAS, $ids));
     }

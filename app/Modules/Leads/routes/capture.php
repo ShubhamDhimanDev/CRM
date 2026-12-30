@@ -31,6 +31,12 @@ Route::options('capture/{publicKey}', [FormCaptureController::class, 'preflight'
     ->middleware('throttle:60,1,leads-preflight')
     ->name('leads.capture.preflight');
 
+// What the product finder above a form finds (DES-0032).
+Route::get('capture/{publicKey}/products', [FormCaptureController::class, 'products'])
+    ->where('publicKey', '[A-Za-z0-9]{1,64}')
+    ->middleware('throttle:120,1,leads-products')
+    ->name('leads.capture.products');
+
 Route::get('capture/{publicKey}/embed.js', [FormCaptureController::class, 'embed'])
     ->where('publicKey', '[A-Za-z0-9]{1,64}')
     ->middleware('throttle:120,1,leads-embed')
