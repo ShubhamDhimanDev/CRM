@@ -36,8 +36,8 @@ The first client is in Australia, whose Spam Act asks for consent before a marke
 
 ## The consent rule
 
-**A campaign goes only to customers who agreed to marketing emails.** This is the default we
-chose, not a decision of the user; it waits for their word. Nobody who is in the CRM when it
+**A campaign goes only to customers who agreed to marketing emails** (user decision
+2026-12-30). Having bought something before is not enough. Nobody who is in the CRM when it
 is upgraded has a consent, so campaigns reach nobody until consents are noted.
 
 - A consent belongs to a contact **and** an address, with its source, the wording as proof
@@ -110,8 +110,6 @@ All campaigns together keep to a number of emails per hour (Admin, Reviews and t
 
 ## Open questions
 
-- The consent rule itself: consent beforehand for everybody, or also customers who bought
-  something before ("inferred consent")? The user decides, best with the client's adviser.
 - SMS campaigns need a provider.
 - Clicks on links are not counted.
 - Filters see the contact only, not its deals, jobs or vehicles.
