@@ -9,7 +9,7 @@ plan: PLAN-0001
 plan_rows: [87]
 depends_on: [TASK-0160]
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 related: [TASK-0040, TASK-0115, TASK-0160]
 tags: [m2, tests, stripe, mail]
 ---
@@ -46,6 +46,7 @@ a mail account of the user.
 
 - 2026-12-28 - tester - created from TASK-0160; status `blocked` by the accounts of the user.
 - 2026-12-28 - backend-developer - also try a refund from the invoice page (TASK-0231): one that works, one that Stripe refuses.
+- 2026-12-29 - user - postponed: the test site keeps its default SMTP for now, and Stripe is tried on the copy of the first client. Nothing of this was tested.
 
 ## Outcome
 

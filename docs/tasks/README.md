@@ -133,7 +133,7 @@ milestone starts.
 | [TASK-0116](TASK-0116-security-review-m2.md)                 | Security review of M2                                                    | security-analyst   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 | [TASK-0135](TASK-0135-security-review-m3.md)                 | Security review of M3                                                    | security-analyst   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 | [TASK-0143](TASK-0143-mysql-full-test-run.md)                | Run the whole test suite on MySQL 8 and MariaDB                          | devops-engineer    | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
-| [TASK-0200](TASK-0200-daily-backups.md)                      | Make daily backups that can be restored                                  | backend-developer  | high     | none                                                | 2026-12-28 |
+| [TASK-0200](TASK-0200-daily-backups.md)                      | Make daily backups that can be restored                                  | backend-developer  | high     | none                                                | 2026-12-29 |
 | [TASK-0230](TASK-0230-credit-notes.md)                       | Build credit notes for issued invoices                                   | backend-developer  | medium   | none                                                | 2026-12-28 |
 | [TASK-0231](TASK-0231-refunds.md)                            | Give customers money back                                                | backend-developer  | medium   | none                                                | 2026-12-28 |
 | [TASK-0210](TASK-0210-lead-scoring-alerts.md)                | Score leads and tell managers about the best ones                        | backend-developer  | medium   | none                                                | 2026-12-28 |
@@ -154,7 +154,7 @@ milestone starts.
 | [TASK-0252](TASK-0252-email-sequences.md)                    | Send email sequences when a deal enters a stage                          | backend-developer  | medium   | none                                                | 2026-12-29 |
 | [TASK-0253](TASK-0253-win-back-emails.md)                    | Email customers of lost deals after 30 days                              | backend-developer  | medium   | none                                                | 2026-12-29 |
 | [TASK-0156](TASK-0156-claude-mcp-crm-records.md)             | Let Claude work with the CRM records over MCP                            | backend-developer  | high     | none                                                | 2026-12-28 |
-| [TASK-0220](TASK-0220-technician-job-sheet.md)               | Build the job sheet for technicians on a phone                           | backend-developer  | high     | none                                                | 2026-12-28 |
+| [TASK-0220](TASK-0220-technician-job-sheet.md)               | Build the job sheet for technicians on a phone                           | backend-developer  | high     | none                                                | 2026-12-29 |
 | [TASK-0221](TASK-0221-dispatch-vehicles-routes.md)           | Build dispatch by technician and vehicle with routes                     | backend-developer  | high     | none                                                | 2026-12-28 |
 | [TASK-0082](TASK-0082-m1-tests.md)                           | Write the M1 tests: visibility, dedupe and assignment edge cases         | tester             | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
 | [TASK-0134](TASK-0134-m3-tests.md)                           | Write the M3 tests                                                       | tester             | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
@@ -168,7 +168,7 @@ milestone starts.
 
 | ID                                             | Title                                               | Owner  | Blocked by                           | Plan                                                | Updated    |
 | ---------------------------------------------- | --------------------------------------------------- | ------ | ------------------------------------ | --------------------------------------------------- | ---------- |
-| [TASK-0161](TASK-0161-real-stripe-and-mail.md) | Try real Stripe in test mode and a real mail server | tester | Stripe and mail accounts of the user | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-28 |
+| [TASK-0161](TASK-0161-real-stripe-and-mail.md) | Try real Stripe in test mode and a real mail server | tester | Stripe and mail accounts of the user | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
 
 ## To do
 
@@ -180,8 +180,8 @@ milestone starts.
 | ID                                              | Title                            | Owner            | Priority | Plan                                                | Updated    |
 | ----------------------------------------------- | -------------------------------- | ---------------- | -------- | --------------------------------------------------- | ---------- |
 | [TASK-0146](TASK-0146-final-security-review.md) | Final security review of Phase 1 | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0147](TASK-0147-acceptance-on-staging.md) | Accept Phase 1 on staging        | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0148](TASK-0148-first-client-install.md)  | Install the first client         | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
+| [TASK-0147](TASK-0147-acceptance-on-staging.md) | Accept Phase 1 on staging        | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
+| [TASK-0148](TASK-0148-first-client-install.md)  | Install the first client         | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
 
 ## Done
 

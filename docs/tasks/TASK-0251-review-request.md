@@ -43,6 +43,7 @@ Feature #57 of [REQ-0001](../requirements/REQ-0001-universal-crm-baseline.md). D
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-29 - main session - created and built. Checked by tests and in a browser with demo data on MariaDB, not with a real mailbox.
+- 2026-12-29 - user - the review link of the test site is postponed, so no review request goes out there yet.
 
 ## Outcome
 
