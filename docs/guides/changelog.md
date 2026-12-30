@@ -146,8 +146,13 @@ to come.
 - Security headers on every page, and the same answer to "forgot password" for
   known and unknown addresses.
 - Inertia's developer tools stay off unless `INERTIA_DEVTOOLS_ENABLED` is set.
-- Reviews REV-0021 to REV-0025 cover sign-in, leads, payments, email, bookings, the
-  Claude connection and the deploy.
+- Pages run only the CRM's own scripts, and browsers stay on HTTPS for 30 days after a
+  visit.
+- A changed email address opens the customer portal only after somebody who may see all
+  documents of the customer approved it.
+- Limits on "forgot password", and on sign-ins from one address across accounts.
+- Reviews REV-0021 to REV-0025 and REV-0030 cover sign-in, leads, payments, email,
+  bookings, the customer portal, the Claude connection and the deploy.
 
 ### Not in this release
 

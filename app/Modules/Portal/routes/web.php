@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Portal\Http\Controllers\PortalController;
+use App\Modules\Portal\Http\Controllers\PortalEmailApprovalController;
 use App\Modules\Portal\Http\Controllers\PortalSignInController;
 use App\Modules\Portal\Http\Middleware\ProtectPortalPages;
 use App\Modules\Portal\Http\Middleware\RequirePortalCustomer;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 | Loaded by PortalServiceProvider inside the "web" middleware group. These
 | are for customers, who have no user account: `RequirePortalCustomer`
 | guards them, and the queries take only what belongs to that customer.
+| Only the approval of a new email address is for staff.
 |
 */
 
@@ -43,3 +45,8 @@ Route::prefix('portal')
             Route::get('bookings', [PortalController::class, 'bookings'])->middleware('module:scheduling')->name('bookings');
         });
     });
+
+Route::post('contacts/{contact}/portal-email', [PortalEmailApprovalController::class, 'store'])
+    ->middleware(['auth', 'verified', 'module:portal'])
+    ->whereNumber('contact')
+    ->name('portal.email.approve');

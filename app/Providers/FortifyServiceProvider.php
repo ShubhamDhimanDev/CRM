@@ -24,6 +24,8 @@ use Laravel\Passkeys\Passkeys;
 
 class FortifyServiceProvider extends ServiceProvider
 {
+    private const int LOGINS_PER_ADDRESS = 30;
+
     /**
      * Register any application services.
      */
@@ -138,7 +140,18 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(5)->by($throttleKey),
+                // One address that tries many accounts.
+                Limit::perMinute(self::LOGINS_PER_ADDRESS)->by('address|'.$request->ip()),
+            ];
+        });
+
+        // On every Fortify route (`config/fortify.php`), because Fortify has no limiter for these two.
+        RateLimiter::for('password-reset', function (Request $request) {
+            return $request->routeIs('password.email', 'password.update')
+                ? Limit::perMinute(10)->by($request->ip())
+                : Limit::none();
         });
 
         RateLimiter::for('passkeys', function (Request $request) {

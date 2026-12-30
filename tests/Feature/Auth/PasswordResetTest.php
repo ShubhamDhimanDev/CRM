@@ -108,3 +108,15 @@ test('password cannot be reset with invalid token', function () {
 
     $response->assertSessionHasErrors('email');
 });
+
+test('one address can ask for only a few reset links a minute', function () {
+    Notification::fake();
+
+    foreach (range(1, 10) as $number) {
+        $this->post(route('password.email'), ['email' => "person{$number}@example.com"])->assertRedirect();
+    }
+
+    $this->post(route('password.email'), ['email' => 'person11@example.com'])->assertTooManyRequests();
+    $this->post(route('password.update'), ['email' => 'person11@example.com'])->assertTooManyRequests();
+    $this->get(route('password.request'))->assertOk();
+});

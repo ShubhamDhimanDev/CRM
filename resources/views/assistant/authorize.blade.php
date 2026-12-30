@@ -7,7 +7,7 @@
         <meta name="robots" content="noindex">
         <title>{{ __('Connect Claude') }} - {{ config('app.name') }}</title>
         {{-- The same system dark mode check as app.blade.php --}}
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             if ('{{ $appearance ?? 'system' }}' === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
                 document.documentElement.classList.add('dark');
             }

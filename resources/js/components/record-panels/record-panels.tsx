@@ -10,6 +10,7 @@ import { InvoicePaymentsPanel } from '@/components/payments/invoice-payments-pan
 import { CompanyDealsPanel } from '@/components/pipelines/company-deals-panel';
 import { ContactDealsPanel } from '@/components/pipelines/contact-deals-panel';
 import { DealCompanyPanel } from '@/components/pipelines/deal-company-panel';
+import { EmailHoldPanel } from '@/components/portal/email-hold-panel';
 import { DealQuotesPanel } from '@/components/quotes/deal-quotes-panel';
 import { DealBookingsPanel } from '@/components/scheduling/deal-bookings-panel';
 import { ServiceRemindersPanel } from '@/components/scheduling/service-reminders-panel';
@@ -39,6 +40,7 @@ const components: Record<string, PanelComponent> = {
     'pipelines/company-deals': CompanyDealsPanel as unknown as PanelComponent,
     'pipelines/contact-deals': ContactDealsPanel as unknown as PanelComponent,
     'pipelines/deal-company': DealCompanyPanel as unknown as PanelComponent,
+    'portal/email-hold': EmailHoldPanel as unknown as PanelComponent,
     'quotes/deal-quotes': DealQuotesPanel as unknown as PanelComponent,
     'scheduling/deal-bookings': DealBookingsPanel as unknown as PanelComponent,
     'scheduling/service-reminders':
