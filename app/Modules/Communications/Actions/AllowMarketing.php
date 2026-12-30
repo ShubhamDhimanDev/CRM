@@ -42,7 +42,7 @@ class AllowMarketing
             $this->recordTimelineEntry->handle(new TimelineEntry(
                 type: self::SUBSCRIBED,
                 subject: $contact,
-                summary: __('Follow-up emails switched on again'),
+                summary: __('Follow-up messages switched on again'),
                 contactId: $contact->id,
                 actor: $actor,
             ));

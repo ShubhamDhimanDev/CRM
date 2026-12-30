@@ -4,6 +4,7 @@ namespace App\Modules\Communications\Database\Factories;
 
 use App\Models\User;
 use App\Modules\Communications\Enums\CampaignStatus;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Models\EmailCampaign;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -34,6 +35,11 @@ class EmailCampaignFactory extends Factory
             'filters' => [],
             'status' => CampaignStatus::Draft,
         ];
+    }
+
+    public function sms(): static
+    {
+        return $this->state(fn (): array => ['channel' => ChannelType::Sms, 'subject' => '']);
     }
 
     public function sendingBy(User $user): static

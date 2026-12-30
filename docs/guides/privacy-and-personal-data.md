@@ -51,12 +51,13 @@ notice, with the country where each one keeps the data.
 | Google reCAPTCHA or Cloudflare Turnstile                      | Chosen for a website form      | The visitor's IP address, and what the script of the service reads in the visitor's browser                                                              |
 | Google (Gmail)                                                | A user connects their mailbox  | The emails staff write in the CRM. The CRM reads the sender and recipients of each new email in that mailbox, and keeps only emails with a known contact |
 | Push services of browsers (Google, Mozilla, Apple, Microsoft) | A user switches on push alerts | An encrypted alert for that user's browser; it can name a customer or deal, but the push service cannot read it                                          |
+| Twilio                                                        | Connected for SMS and calls    | Phone numbers of customers and of staff who gave theirs, the text of every SMS, and when and how long a call was. Twilio keeps its own log               |
 | Object storage                                                | Files kept outside the server  | Uploaded files and PDFs                                                                                                                                  |
 
 - The font of the CRM is part of the release and comes from the client's own
   server, so no font service sees visitors.
 - There is no analytics or advertising script in the CRM.
-- No SMS service is built in yet. Add it here when it exists.
+- Calls through Twilio are not recorded.
 - Tell staff before they connect a mailbox: colleagues who can see a contact can
   read its emails, unless the conversation is marked private
   ([DES-0012](../designs/DES-0012-mailbox-two-way-email.md)).
@@ -72,7 +73,9 @@ notice, with the country where each one keeps the data.
 | Photos and signatures of jobs                              | As long as the job; deleted when the contact is erased                                                                                            |
 | Emails of connected mailboxes                              | As long as their contact, also after disconnecting; texts and addresses are encrypted in the database. Received files are not copied, only listed |
 | When an email of the CRM was first opened, and how often   | As long as the message; can be switched off under Admin, Reviews and tracking                                                                     |
-| Who unsubscribed from follow-up emails                     | For ever, as a hash of the address, so an erased customer is not written to again                                                                 |
+| Calls through the phone service                            | The record behind a call 90 days, or until the contact is erased; the entry on the timeline as long as the contact or deal                        |
+| Phone number of a user                                     | Until the user removes it                                                                                                                         |
+| Who unsubscribed from follow-up emails                     | For ever, as a hash of the address and phone number, so an erased customer is not written to again                                                |
 | Who agreed to marketing emails, how and when               | As long as the contact, with the address, also after withdrawing, as proof; deleted when it is erased                                             |
 | What a lead sent (with IP address and browser)             | 365 days; refused ones (spam, invalid) 30 days                                                                                                    |
 | What a visitor typed in a form they did not send           | Only when they ticked the box that asks. 30 minutes, then it becomes a lead; what was typed is deleted from the inbound log after 30 days         |

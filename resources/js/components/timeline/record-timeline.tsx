@@ -27,6 +27,7 @@ export function RecordTimeline({ record }: { record: TimelineRecord }) {
                 <AddNoteForm
                     record={record}
                     callOptions={timeline.callOptions}
+                    clickToCall={timeline.clickToCall}
                 />
             )}
 

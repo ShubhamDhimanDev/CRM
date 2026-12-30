@@ -122,10 +122,21 @@ to come.
   later. The customer gets an email two weeks before, and a colleague a task to call a week
   after, unless a job is booked. On after the upgrade, for jobs marked done from then on;
   change it under Admin, Service reminders. The list is in the menu.
-- **Email campaigns:** one email to many customers, chosen with filters, now or at a set
-  time, under Admin, Email campaigns. Only customers who agreed to marketing emails get it:
+- **Campaigns:** one email to many customers, chosen with filters, now or at a set
+  time, under Admin, Campaigns. Only customers who agreed to marketing emails get it:
   noted on the contact page, by a tick box in a website form or by a contact import.
   Existing customers have no consent on record until it is noted.
+- **SMS and phone calls:** connect a Twilio account under Admin, Connections. Until then nothing
+  changes. After that:
+    - "Call the customer" on contacts and deals rings your own phone first and logs the call. Add
+      your number under Settings, Profile.
+    - Calls to the business number ring the phones set under Admin, Phone calls. Missed calls and
+      SMS from unknown numbers become leads.
+    - Customers get the booking messages, "on the way" included, by SMS as well as by email.
+      Change or switch off the texts under Admin, Message templates. Every SMS costs money.
+    - Managers get an SMS about a hot lead once their profile has a number.
+    - SMS campaigns go to customers who agreed to SMS, which is a consent of its own. A reply of
+      STOP ends it.
 - **Unsubscribe:** every one of these emails has a link to stop them, and staff can switch
   them off on the contact page.
 - **Opened emails:** the timeline notes when a customer first opens an email. A hint only,
@@ -156,7 +167,6 @@ to come.
 
 ### Not in this release
 
-- SMS: prepared, but no provider is built in.
 - Notes about delivered and bounced emails: they need an email provider that reports them.
 
 ## Upgrade notes

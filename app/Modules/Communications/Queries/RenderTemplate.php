@@ -36,7 +36,7 @@ class RenderTemplate
      * @param  array<string, object>  $records  By namespace: `TemplateDefinition::recordsFor()`, plus any the sender adds
      * @param  bool  $withSamples  Print sample values where a record is missing, for a preview
      * @param  string|null  $note  Email only: plain text of the sender, above the text of the template
-     * @param  string|null  $linkToken  Email only: names the email in its unsubscribe link and its picture; null for a preview
+     * @param  string|null  $linkToken  Names the message in its unsubscribe link and the picture of an email; null for a preview, and for an SMS that can be answered
      * @param  bool  $tracksOpens  Email only: add the picture that tells when the email is opened
      *
      * @throws MalformedMergeTag when a tag is broken
@@ -64,7 +64,10 @@ class RenderTemplate
         $content = MergeText::parse($body);
 
         if ($channel !== ChannelType::Email) {
-            return new RenderedMessage(null, null, trim($content->fill($value)));
+            return new RenderedMessage(null, null, implode("\n", array_filter([
+                trim($content->fill($value)),
+                $template->isMarketing ? $this->marketingFooter->forSms($linkToken) : '',
+            ])));
         }
 
         $title = Str::squish(MergeText::parse((string) $subject)->fill($value));

@@ -18,6 +18,7 @@ use App\Modules\Communications\Actions\AllowMarketing;
 use App\Modules\Communications\Actions\ConnectMailbox;
 use App\Modules\Communications\Actions\EmailTimeline;
 use App\Modules\Communications\Actions\OptOutOfMarketing;
+use App\Modules\Communications\Actions\ReceiveCustomerText;
 use App\Modules\Communications\Actions\RecordMarketingConsent;
 use App\Modules\Communications\Actions\RecordMessageOpened;
 use App\Modules\Communications\Actions\SaveMessageTemplate;
@@ -48,12 +49,15 @@ use App\Modules\Communications\Models\EmailThread;
 use App\Modules\Communications\Models\Mailbox;
 use App\Modules\Communications\Models\MarketingOptOut;
 use App\Modules\Communications\Models\MessageTemplate;
+use App\Modules\Communications\Notifications\StaffSmsChannel;
+use App\Modules\Communications\Queries\MessageChannels;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
 use App\Modules\Contacts\Contracts\ContactErasureParticipants;
 use App\Modules\Contacts\Contracts\ContactImportExtensions;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
 use App\Modules\Contacts\Contracts\ContactPanelRegistry;
 use App\Modules\Contacts\Queries\ContactList;
+use App\Modules\Notifications\Contracts\NotificationChannelRegistry;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
@@ -112,7 +116,7 @@ class CommunicationsServiceProvider extends ServiceProvider
                 order: 10,
             ), new NavigationItem(
                 key: 'communications.campaigns',
-                label: __('Email campaigns'),
+                label: __('Campaigns'),
                 route: 'communications.campaigns.index',
                 icon: 'megaphone',
                 module: CommunicationsModule::key(),
@@ -126,9 +130,9 @@ class CommunicationsServiceProvider extends ServiceProvider
         $this->callAfterResolving(TemplateRegistry::class, function (TemplateRegistry $templates): void {
             $templates->register(new TemplateDefinition(
                 key: EmailCampaign::TEMPLATE,
-                label: 'Email campaign',
+                label: 'Campaign',
                 module: CommunicationsModule::key(),
-                channels: [ChannelType::Email],
+                channels: [ChannelType::Email, ChannelType::Sms],
                 namespaces: ['brand', 'contact'],
                 subject: EmailCampaign::class,
                 // `SendCustomerMessage` adds the contact, who differs with each email.
@@ -164,7 +168,17 @@ class CommunicationsServiceProvider extends ServiceProvider
                 description: 'When the CRM can no longer read and send emails with your mailbox.',
                 channels: [NotificationChannel::Database, NotificationChannel::Mail],
                 defaults: [NotificationChannel::Mail],
+            ), new NotificationType(
+                key: ReceiveCustomerText::NOTIFICATION,
+                label: 'SMS from a customer',
+                description: 'When a customer of yours sends an SMS to the business number.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
+                defaults: [NotificationChannel::Mail, NotificationChannel::Push],
             ));
+        });
+
+        $this->callAfterResolving(NotificationChannelRegistry::class, function (NotificationChannelRegistry $channels): void {
+            $channels->register(NotificationChannel::Sms, StaffSmsChannel::class, fn (): bool => $this->app->make(MessageChannels::class)->has(ChannelType::Sms));
         });
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
@@ -191,11 +205,12 @@ class CommunicationsServiceProvider extends ServiceProvider
                 new TimelineEntryType(SendCustomerMessage::EMAIL_NOT_SENT, __('Email not sent'), 'circle-x'),
                 new TimelineEntryType(RecordMessageOpened::EMAIL_OPENED, __('Email opened'), 'mail-open'),
                 new TimelineEntryType(OptOutOfMarketing::UNSUBSCRIBED, __('Unsubscribed'), 'mail-x'),
-                new TimelineEntryType(AllowMarketing::SUBSCRIBED, __('Follow-up emails on'), 'mail-check'),
-                new TimelineEntryType(RecordMarketingConsent::AGREED, __('Agreed to marketing emails'), 'mail-check'),
-                new TimelineEntryType(WithdrawMarketingConsent::WITHDRAWN, __('Marketing emails off'), 'mail-x'),
+                new TimelineEntryType(AllowMarketing::SUBSCRIBED, __('Follow-up messages on'), 'mail-check'),
+                new TimelineEntryType(RecordMarketingConsent::AGREED, __('Agreed to marketing'), 'mail-check'),
+                new TimelineEntryType(WithdrawMarketingConsent::WITHDRAWN, __('Marketing off'), 'mail-x'),
                 new TimelineEntryType(EmailTimeline::RECEIVED, __('Email received'), 'inbox'),
                 new TimelineEntryType(SendCustomerMessage::SMS_SENT, __('SMS sent'), 'message-square', countsAsContact: true),
+                new TimelineEntryType(ReceiveCustomerText::RECEIVED, __('SMS received'), 'message-square'),
                 new TimelineEntryType(SendCustomerMessage::SMS_NOT_SENT, __('SMS not sent'), 'circle-x'),
             );
         });
@@ -255,8 +270,8 @@ class CommunicationsServiceProvider extends ServiceProvider
                 defaultRoles: [DefaultRole::Admin->value],
             ), new PermissionDefinition(
                 name: EmailCampaign::PERMISSION,
-                label: 'Send email campaigns',
-                description: 'Write one email to many customers and send it to those who agreed to marketing emails.',
+                label: 'Send campaigns',
+                description: 'Write one email or SMS to many customers and send it to those who agreed to it.',
                 group: 'Communications',
                 defaultRoles: [DefaultRole::Admin->value],
             ), new PermissionDefinition(

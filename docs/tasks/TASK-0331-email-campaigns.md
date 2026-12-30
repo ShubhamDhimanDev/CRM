@@ -26,7 +26,7 @@ The email part of feature #56 of [REQ-0001](../requirements/REQ-0001-universal-c
 - [x] It goes now or at a time, can be paused, and pauses itself when something is wrong.
 - [x] A test goes to the user. The results show sent, opened, unsubscribed, not delivered.
 - [ ] Received from the test server by a real mailbox.
-- [ ] SMS campaigns: open until there is a provider.
+- [x] SMS campaigns: [TASK-0344](TASK-0344-sms-campaigns.md).
 
 ## Implementation notes
 

@@ -2,7 +2,8 @@
 
 /**
  * The customer emails about booked jobs (DES-0010 "Reminders"), Markdown with
- * merge tags. The packs whose businesses book jobs use them.
+ * merge tags, and the SMS that go with them once an SMS service is connected
+ * (DES-0034). The packs whose businesses book jobs use them.
  */
 return [
     [
@@ -153,5 +154,41 @@ return [
             Kind regards,
             {{ brand.name }}
             MARKDOWN,
+    ],
+    [
+        'key' => 'booking_confirmation',
+        'channel' => 'sms',
+        'name' => 'Job booked',
+        'body' => '{{ brand.name }}: your booking is confirmed for {{ booking.date }}, {{ booking.window }}. We will come to {{ booking.address | "your address" }}.',
+    ],
+    [
+        'key' => 'booking_reminder_24h',
+        'channel' => 'sms',
+        'name' => 'Job reminder, one day before',
+        'body' => '{{ brand.name }}: a reminder of your booking on {{ booking.date }}, {{ booking.window }}.',
+    ],
+    [
+        'key' => 'booking_reminder_2h',
+        'channel' => 'sms',
+        'name' => 'Job reminder, two hours before',
+        'body' => '{{ brand.name }}: {{ booking.technician_first_name }} will be with you today between {{ booking.window }}.',
+    ],
+    [
+        'key' => 'booking_rescheduled',
+        'channel' => 'sms',
+        'name' => 'Job moved',
+        'body' => '{{ brand.name }}: your booking was moved to {{ booking.date }}, {{ booking.window }}.',
+    ],
+    [
+        'key' => 'booking_cancelled',
+        'channel' => 'sms',
+        'name' => 'Job cancelled',
+        'body' => '{{ brand.name }}: your booking on {{ booking.date }}, {{ booking.window }}, was cancelled.',
+    ],
+    [
+        'key' => 'technician_on_the_way',
+        'channel' => 'sms',
+        'name' => 'Technician on the way',
+        'body' => '{{ brand.name }}: {{ booking.technician_first_name }} is on the way to you. Expected arrival: {{ booking.arrival_time | "soon" }}.',
     ],
 ];

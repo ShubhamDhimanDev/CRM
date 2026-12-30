@@ -8,8 +8,10 @@ use App\Modules\Activities\Data\TimelineEntry;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Activities\Models\Activity;
 use App\Modules\Communications\Actions\RecordMarketingConsent;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Enums\ConsentSource;
 use App\Modules\Contacts\Actions\FindOrCreateContact;
+use App\Modules\Contacts\Contracts\PhoneNormalizer;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Contacts\Queries\ContactMatches;
 use App\Modules\Leads\Data\CapturedLead;
@@ -50,8 +52,8 @@ use LogicException;
  * A form the visitor did not finish makes a deal marked as incomplete
  * (DES-0021 "Unfinished forms"); the mark goes when they send a form.
  *
- * A visitor who ticked the box for marketing emails gave their consent for the
- * address in the form (DES-0033).
+ * A visitor who ticked the box for marketing emails or SMS gave their consent
+ * for the address or number in the form (DES-0033, DES-0034).
  *
  * Captures run one at a time: two posts of the same form a moment apart
  * would otherwise both find no contact and create two. The submission may
@@ -85,6 +87,7 @@ class CaptureLead
         private readonly RecordLeadProducts $recordLeadProducts,
         private readonly RecordTimelineEntry $recordTimelineEntry,
         private readonly RecordMarketingConsent $recordMarketingConsent,
+        private readonly PhoneNormalizer $phones,
         private readonly Settings $settings,
     ) {}
 
@@ -175,6 +178,12 @@ class CaptureLead
         // A tick in a form that was not sent is no consent, and without an address there is nothing to agree to.
         if ($lead->marketingConsent !== null && ! $submission->is_incomplete && $lead->contact->email !== null) {
             $this->recordMarketingConsent->handle($contact, ConsentSource::Form, __(':source: :wording', ['source' => $source->name, 'wording' => $lead->marketingConsent]), $actor, $lead->contact->email);
+        }
+
+        $phone = $lead->smsConsent === null || $submission->is_incomplete ? null : $this->phones->toE164($lead->contact->phone, $lead->contact->countryCode);
+
+        if ($phone !== null) {
+            $this->recordMarketingConsent->handle($contact, ConsentSource::Form, __(':source: :wording', ['source' => $source->name, 'wording' => $lead->smsConsent]), $actor, $phone, ChannelType::Sms);
         }
 
         if ($isNewDeal && $owner === null && ($actor === null || $lead->appliesAssignmentRules)) {

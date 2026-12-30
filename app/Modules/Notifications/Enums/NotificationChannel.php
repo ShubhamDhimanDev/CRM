@@ -24,6 +24,11 @@ enum NotificationChannel: string
     case Push = 'push';
 
     /**
+     * SMS to the user's own phone, while an SMS service is connected (DES-0034).
+     */
+    case Sms = 'sms';
+
+    /**
      * Whether users choose this channel per type; the in-app channel is always on.
      */
     public function isUserConfigurable(): bool

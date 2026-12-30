@@ -1,7 +1,12 @@
 import type { ListOption, ListPageProps } from './lists';
 import type { MergeFieldGroup, TemplatePreview } from './templates';
 
-export type LeadSourceType = 'form' | 'ad_platform' | 'manual' | 'import';
+export type LeadSourceType =
+    | 'form'
+    | 'ad_platform'
+    | 'manual'
+    | 'import'
+    | 'phone';
 
 export type LeadSourceSummary = {
     id: number;

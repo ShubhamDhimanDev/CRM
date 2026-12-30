@@ -3,11 +3,13 @@
 namespace App\Modules\Communications\Jobs;
 
 use App\Modules\Communications\Actions\MarkMessageFailed;
+use App\Modules\Communications\Actions\SendCustomerMessage;
 use App\Modules\Communications\Data\MessageNotDelivered;
 use App\Modules\Communications\Data\TextMessage;
 use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Enums\MessageStatus;
 use App\Modules\Communications\Models\CustomerMessage;
+use App\Modules\Communications\Queries\MarketingConsent;
 use App\Modules\Communications\Queries\MessageChannels;
 use App\Modules\Platform\Enums\QueueName;
 use Carbon\CarbonImmutable;
@@ -39,11 +41,18 @@ class SendCustomerSms implements ShouldQueue
         $this->onQueue(QueueName::Integrations->value);
     }
 
-    public function handle(MessageChannels $channels): void
+    public function handle(MessageChannels $channels, MarketingConsent $consent): void
     {
         $message = CustomerMessage::query()->find($this->messageId);
 
         if ($message === null || $message->status !== MessageStatus::Queued) {
+            return;
+        }
+
+        // Opted out while the SMS waited.
+        if ($message->is_marketing && ! $consent->allowsAddress($message->contact_id, $message->to_address)) {
+            $message->update(['status' => MessageStatus::Skipped, 'error' => SendCustomerMessage::unsubscribedReason()]);
+
             return;
         }
 
@@ -56,7 +65,7 @@ class SendCustomerSms implements ShouldQueue
         }
 
         try {
-            $providerId = $channel->send(new TextMessage((string) $message->to_address, $message->body, "message-{$message->id}"));
+            $providerId = $channel->send(new TextMessage((string) $message->to_address, $message->body, "message-{$message->id}", tracksDelivery: true));
         } catch (MessageNotDelivered $exception) {
             if ($exception->isFinal) {
                 $this->fail($exception);

@@ -44,6 +44,6 @@ class LeadSentByCustomer implements Condition
 
         $attribution = LeadAttribution::query()->with('source')->where('deal_id', $subject->id)->first();
 
-        return $attribution !== null && ! $attribution->is_incomplete && in_array($attribution->source->type, [SourceType::Form, SourceType::AdPlatform], true);
+        return $attribution !== null && ! $attribution->is_incomplete && in_array($attribution->source->type, [SourceType::Form, SourceType::AdPlatform, SourceType::Phone], true);
     }
 }

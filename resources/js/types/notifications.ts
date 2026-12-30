@@ -23,7 +23,7 @@ export type NotificationsPageProps = {
 };
 
 /** The channels a user switches per type; in-app is always on. */
-export type PreferenceChannel = 'mail' | 'push';
+export type PreferenceChannel = 'mail' | 'push' | 'sms';
 
 export type ChannelChoice = {
     channel: PreferenceChannel;

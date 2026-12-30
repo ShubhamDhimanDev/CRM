@@ -117,3 +117,17 @@ test('users cannot delete their own account', function () {
     $this->assertAuthenticatedAs($user);
     expect($user->fresh())->not->toBeNull();
 });
+
+test('a phone number is stored without spaces, and can be removed', function () {
+    $user = User::factory()->create();
+    $save = fn (?string $phone) => $this->actingAs($user)->patch(route('profile.update'), ['name' => $user->name, 'email' => $user->email, 'phone' => $phone]);
+
+    $save('+61 412 345 678')->assertSessionHasNoErrors();
+    expect($user->refresh()->phone)->toBe('+61412345678');
+
+    $save('0412 345 678')->assertSessionHasErrors(['phone' => 'Start with + and the country code, for example +61 412 345 678.']);
+    expect($user->refresh()->phone)->toBe('+61412345678');
+
+    $save(null)->assertSessionHasNoErrors();
+    expect($user->refresh()->phone)->toBeNull();
+});

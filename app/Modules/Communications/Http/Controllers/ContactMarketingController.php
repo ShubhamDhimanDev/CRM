@@ -33,8 +33,8 @@ class ContactMarketingController extends Controller
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $isAllowed
-            ? __(':contact gets follow-up emails again.', ['contact' => $contact->display_name])
-            : __(':contact gets no more follow-up emails.', ['contact' => $contact->display_name]),
+            ? __(':contact gets follow-up messages again.', ['contact' => $contact->display_name])
+            : __(':contact gets no more follow-up messages.', ['contact' => $contact->display_name]),
         ]);
 
         return to_route('contacts.show', $contact);

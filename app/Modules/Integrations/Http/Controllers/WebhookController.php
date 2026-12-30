@@ -4,6 +4,7 @@ namespace App\Modules\Integrations\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Integrations\Actions\ReceiveWebhook;
+use App\Modules\Integrations\Contracts\AnswersWebhook;
 use App\Modules\Integrations\Contracts\AnswersWebhookChallenge;
 use App\Modules\Integrations\Contracts\ProviderRegistry;
 use Illuminate\Http\JsonResponse;
@@ -45,7 +46,7 @@ class WebhookController extends Controller
         return response($answer, headers: ['Content-Type' => 'text/plain; charset=UTF-8', 'X-Content-Type-Options' => 'nosniff']);
     }
 
-    public function store(Request $request, string $provider, ProviderRegistry $providers, ReceiveWebhook $receiveWebhook): JsonResponse
+    public function store(Request $request, string $provider, ProviderRegistry $providers, ReceiveWebhook $receiveWebhook): JsonResponse|Response
     {
         $handler = $providers->webhookHandlerFor($provider);
 
@@ -65,7 +66,9 @@ class WebhookController extends Controller
 
         $receiveWebhook->handle($provider, $handler, $request);
 
-        return response()->json(['received' => true]);
+        return $handler instanceof AnswersWebhook
+            ? $handler->answer($request)
+            : response()->json(['received' => true]);
     }
 
     /**

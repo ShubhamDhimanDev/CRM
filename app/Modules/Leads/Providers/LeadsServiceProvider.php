@@ -170,8 +170,8 @@ class LeadsServiceProvider extends ServiceProvider
                 key: AlertHighScore::TYPE,
                 label: 'Lead with a high score',
                 description: 'When a lead of a team you manage gets a high score, such as Hot.',
-                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
-                defaults: [NotificationChannel::Mail, NotificationChannel::Push],
+                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push, NotificationChannel::Sms],
+                defaults: [NotificationChannel::Mail, NotificationChannel::Push, NotificationChannel::Sms],
             ));
         });
 

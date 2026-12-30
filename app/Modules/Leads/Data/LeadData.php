@@ -22,6 +22,7 @@ final readonly class LeadData
      * @param  list<int>  $productIds  Catalogue items chosen in the product finder
      * @param  list<string>  $productNames  Products the source names, by SKU or name
      * @param  string|null  $marketingConsent  The text the customer agreed to when they asked for marketing emails; null when they did not
+     * @param  string|null  $smsConsent  The same for marketing SMS
      */
     public function __construct(
         public ContactData $contact = new ContactData,
@@ -40,5 +41,6 @@ final readonly class LeadData
         public array $productIds = [],
         public array $productNames = [],
         public ?string $marketingConsent = null,
+        public ?string $smsConsent = null,
     ) {}
 }

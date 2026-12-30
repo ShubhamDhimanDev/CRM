@@ -115,9 +115,9 @@ final class RecordActions
             self::change('contacts.store', $area, 'Add a contact. For a new enquiry use leads.deals.store, which adds the contact and a deal.', ['company_id' => 'id of the company it works for', ...self::CUSTOM_FIELDS], ['contacts.contact.create']),
             self::change('contacts.update', $area, 'Change a contact.', ['company_id' => 'id of the company it works for, null for none; leave out to keep it', ...self::CUSTOM_FIELDS], ['contacts.contact.update']),
             self::sensitive('contacts.destroy', $area, 'Delete a contact that has no deals.', permissions: ['contacts.contact.delete']),
-            self::sensitive('communications.contacts.marketing', $area, 'Switch follow-up emails to a contact off, or on again: review requests, service reminders, email sequences and win-back emails. Switch them on only when the customer asked for it.', ['allowed' => 'required; true or false'], ['contacts.contact.update']),
-            self::sensitive('communications.contacts.consent.store', $area, 'Note that a contact agreed to marketing emails, so that email campaigns can write to them. Only when the customer said so.', ['wording' => 'required; how the customer agreed, for example "Asked on the phone"; at most 500 characters'], ['contacts.contact.update']),
-            self::sensitive('communications.contacts.consent.destroy', $area, 'Remove the consent of a contact to marketing emails. Email campaigns no longer write to them.', permissions: ['contacts.contact.update']),
+            self::sensitive('communications.contacts.marketing', $area, 'Switch follow-up emails and SMS to a contact off, or on again: review requests, service reminders, email sequences and win-back emails. Switch them on only when the customer asked for it.', ['allowed' => 'required; true or false'], ['contacts.contact.update']),
+            self::sensitive('communications.contacts.consent.store', $area, 'Note that a contact agreed to marketing emails, or to marketing SMS, so that campaigns can write to them. One is no consent to the other. Only when the customer said so.', ['channel' => 'email or sms; email when left out', 'wording' => 'required; how the customer agreed, for example "Asked on the phone"; at most 500 characters'], ['contacts.contact.update']),
+            self::sensitive('communications.contacts.consent.destroy', $area, 'Remove the consent of a contact to marketing emails, or to marketing SMS. Campaigns no longer write to them that way.', ['channel' => 'email or sms; email when left out'], permissions: ['contacts.contact.update']),
             self::sensitive('portal.email.approve', $area, 'Open the customer portal for the new email address of a contact. Only when the person confirms that the address is the customer\'s own: whoever reads it sees the quotes, invoices and bookings.', ['email' => 'required; the new address, as the contact page shows it']),
             self::read('contacts.merge.show', $area, 'Compare two contacts before merging them, and see what would move.', permissions: $merge),
             self::sensitive('contacts.merge', $area, 'Merge another contact into this one. Cannot be undone.', [
@@ -228,6 +228,7 @@ final class RecordActions
             self::change('activities.notes.update', $area, 'Change a note.', permissions: self::TARGET_PERMISSIONS),
             self::sensitive('activities.notes.destroy', $area, 'Delete a note.', permissions: self::TARGET_PERMISSIONS),
             self::change('activities.timeline.calls.store', $area, 'Log a call with the customer. It makes no call. '.self::TARGET, permissions: self::TARGET_PERMISSIONS),
+            self::sensitive('activities.timeline.phone-calls.store', $area, 'Call the customer of a record: the person\'s own phone rings first, then the customer\'s. Needs a connected phone service and the person\'s number in their profile. '.self::TARGET, permissions: self::TARGET_PERMISSIONS),
             self::sensitive('activities.calls.destroy', $area, 'Delete a logged call.', permissions: self::TARGET_PERMISSIONS),
         ];
     }

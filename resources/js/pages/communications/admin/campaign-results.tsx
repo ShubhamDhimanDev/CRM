@@ -53,6 +53,7 @@ export default function CampaignResultsAdmin({
 }: CampaignResultsPageProps) {
     const form = useForm({});
     const { results, status } = campaign;
+    const isSms = campaign.channel === 'sms';
     const isMoving = status === 'sending' || results.queued > 0;
     const { start, stop } = usePoll(
         POLL_MS,
@@ -64,7 +65,7 @@ export default function CampaignResultsAdmin({
     setLayoutProps<{ breadcrumbs: BreadcrumbItem[] }>({
         breadcrumbs: [
             { title: 'Admin', href: adminIndex() },
-            { title: 'Email campaigns', href: index() },
+            { title: 'Campaigns', href: index() },
             { title: campaign.name, href: show(campaign.id) },
         ],
     });
@@ -84,7 +85,7 @@ export default function CampaignResultsAdmin({
     const share = (count: number) =>
         results.sent === 0
             ? undefined
-            : `${Math.round((count / results.sent) * 100)}% of the sent emails`;
+            : `${Math.round((count / results.sent) * 100)}% of the sent ${isSms ? 'SMS' : 'emails'}`;
 
     return (
         <>
@@ -150,7 +151,7 @@ export default function CampaignResultsAdmin({
                 <Alert>
                     <AlertDescription>
                         {campaign.pauseReason ??
-                            'Paused by your team. Those who got the email already do not get it again.'}
+                            'Paused by your team. Those who got it already do not get it again.'}
                     </AlertDescription>
                 </Alert>
             )}
@@ -162,13 +163,16 @@ export default function CampaignResultsAdmin({
                         value={results.sent.toLocaleString()}
                     >
                         {results.queued > 0 &&
-                            `${results.queued.toLocaleString()} waiting for the mail server`}
+                            `${results.queued.toLocaleString()} waiting for the ${isSms ? 'SMS service' : 'mail server'}`}
                     </StatTile>
                     <StatTile
-                        label="Opened"
-                        value={results.opened.toLocaleString()}
+                        label={isSms ? 'Delivered' : 'Opened'}
+                        value={(isSms
+                            ? results.delivered
+                            : results.opened
+                        ).toLocaleString()}
                     >
-                        {share(results.opened)}
+                        {share(isSms ? results.delivered : results.opened)}
                     </StatTile>
                     <StatTile
                         label="Unsubscribed"
@@ -186,10 +190,11 @@ export default function CampaignResultsAdmin({
             )}
             {status !== 'scheduled' && (
                 <p className="text-sm text-muted-foreground">
-                    Opened is a hint, not proof: some mail apps load the hidden
-                    picture by themselves, and others never do.
+                    {isSms
+                        ? 'Delivered is what the phone companies report, which can take a while.'
+                        : 'Opened is a hint, not proof: some mail apps load the hidden picture by themselves, and others never do.'}
                     {status === 'sending' &&
-                        ` Up to ${emailsPerHour.toLocaleString()} emails go out every hour.`}
+                        ` Up to ${emailsPerHour.toLocaleString()} ${isSms ? 'SMS go out every hour, between 9:00 and 20:00' : 'emails go out every hour'}.`}
                 </p>
             )}
 
@@ -216,7 +221,7 @@ export default function CampaignResultsAdmin({
                     <>
                         <p className="text-sm">
                             {audience.active.length === 0
-                                ? 'All contacts who agreed to marketing emails.'
+                                ? `All contacts who agreed to marketing ${isSms ? 'SMS' : 'emails'}.`
                                 : audience.active
                                       .map((filter) =>
                                           describeFilter(
@@ -230,11 +235,23 @@ export default function CampaignResultsAdmin({
                                       .join(' · ')}
                         </p>
                         {status === 'scheduled' && (
-                            <AudienceCounts counts={audience.counts} />
+                            <AudienceCounts
+                                counts={audience.counts}
+                                channel={campaign.channel}
+                            />
                         )}
                     </>
                 )}
             </section>
+
+            {isSms && preview !== null && (
+                <section className="space-y-4">
+                    <Heading variant="small" title="SMS" />
+                    <p className="panel p-3 text-sm break-words whitespace-pre-wrap">
+                        {preview.text}
+                    </p>
+                </section>
+            )}
 
             {preview?.html && (
                 <section className="space-y-4">

@@ -3,24 +3,26 @@
 namespace App\Modules\Communications\Queries;
 
 use App\Modules\Communications\Enums\CampaignStatus;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Enums\MessageStatus;
 use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Communications\Models\EmailCampaign;
 use App\Modules\Communications\Models\MarketingOptOut;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 /**
- * Email campaigns as the admin pages show them (DES-0033), the newest first,
- * with what became of their emails.
+ * Campaigns as the admin pages show them (DES-0033), the newest first,
+ * with what became of their messages.
  *
- * @phpstan-type CampaignResults array{queued: int, sent: int, failed: int, skipped: int, opened: int, unsubscribed: int}
+ * @phpstan-type CampaignResults array{queued: int, sent: int, failed: int, skipped: int, delivered: int, opened: int, unsubscribed: int}
  */
 class EmailCampaigns
 {
     public const int PER_PAGE = 25;
 
     /**
-     * @return array{data: list<array{id: int, name: string, subject: string, status: string, statusLabel: string, scheduledAt: string|null, finishedAt: string|null, results: CampaignResults}>, prev_page_url: string|null, next_page_url: string|null}
+     * @return array{data: list<array{id: int, name: string, channel: string, subject: string, status: string, statusLabel: string, scheduledAt: string|null, finishedAt: string|null, results: CampaignResults}>, prev_page_url: string|null, next_page_url: string|null}
      */
     public function handle(): array
     {
@@ -32,7 +34,8 @@ class EmailCampaigns
             'data' => array_map(fn (EmailCampaign $campaign): array => [
                 'id' => $campaign->id,
                 'name' => $campaign->name,
-                'subject' => $campaign->subject,
+                'channel' => $campaign->channel->value,
+                'subject' => $campaign->channel === ChannelType::Email ? $campaign->subject : Str::limit(Str::squish($campaign->body), 100),
                 'status' => $campaign->status->value,
                 'statusLabel' => __($campaign->status->label()),
                 'scheduledAt' => $campaign->scheduled_at?->toIso8601String(),
@@ -47,13 +50,14 @@ class EmailCampaigns
     /**
      * One campaign for its page.
      *
-     * @return array{id: int, name: string, subject: string, body: string, status: string, statusLabel: string, pauseReason: string|null, scheduledAt: string|null, startedAt: string|null, finishedAt: string|null, sentBy: string|null, results: CampaignResults, failures: list<array{reason: string, count: int}>}
+     * @return array{id: int, name: string, channel: string, subject: string, body: string, status: string, statusLabel: string, pauseReason: string|null, scheduledAt: string|null, startedAt: string|null, finishedAt: string|null, sentBy: string|null, results: CampaignResults, failures: list<array{reason: string, count: int}>}
      */
     public function detail(EmailCampaign $campaign): array
     {
         return [
             'id' => $campaign->id,
             'name' => $campaign->name,
+            'channel' => $campaign->channel->value,
             'subject' => $campaign->subject,
             'body' => $campaign->body,
             'status' => $campaign->status->value,
@@ -79,7 +83,7 @@ class EmailCampaigns
             ->whereIn('about_id', $ids)
             ->groupBy('about_id', 'status')
             ->toBase()
-            ->selectRaw('about_id, status, count(*) as total, count(opened_at) as opened')
+            ->selectRaw('about_id, status, count(*) as total, count(opened_at) as opened, count(delivered_at) as delivered')
             ->get()
             ->groupBy('about_id');
 
@@ -103,6 +107,7 @@ class EmailCampaigns
                 'sent' => $count(MessageStatus::Sent),
                 'failed' => $count(MessageStatus::Failed),
                 'skipped' => $count(MessageStatus::Skipped),
+                'delivered' => (int) $rows->sum('delivered'),
                 'opened' => (int) $rows->sum('opened'),
                 'unsubscribed' => (int) $optOuts->get($id, 0),
             ];
@@ -112,7 +117,7 @@ class EmailCampaigns
     }
 
     /**
-     * Why emails did not arrive, without naming customers the reader may not
+     * Why messages did not arrive, without naming customers the reader may not
      * see.
      *
      * @return list<array{reason: string, count: int}>

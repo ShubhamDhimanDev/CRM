@@ -7,9 +7,13 @@ import { SelectField } from '@/components/admin/select-field';
 import { Input } from '@/components/ui/input';
 import { customers, sendingTime } from '@/lib/campaigns';
 import { controlProps, fieldError } from '@/lib/form-errors';
+import type { MessageChannel } from '@/types';
 
 type Props = {
     campaign: { id: number; name: string };
+    channel: MessageChannel;
+    /** How many SMS the text with sample values takes; 1 for an email. */
+    parts: number;
     recipients: number;
     emailsPerHour: number;
     timezone: string;
@@ -25,6 +29,8 @@ const WHEN = [
 /** The last question before a campaign goes out. */
 export function SendCampaignDialog({
     campaign,
+    channel,
+    parts,
     recipients,
     emailsPerHour,
     timezone,
@@ -44,7 +50,11 @@ export function SendCampaignDialog({
     return (
         <FormDialog
             title={`Send ${campaign.name}?`}
-            description={`${customers(recipients)} will get this email. It takes ${sendingTime(recipients, emailsPerHour)}. You can pause it, but emails that went out cannot be taken back.`}
+            description={
+                channel === 'email'
+                    ? `${customers(recipients)} will get this email. It takes ${sendingTime(recipients, emailsPerHour)}. You can pause it, but emails that went out cannot be taken back.`
+                    : `${customers(recipients)} will get this SMS. Your provider charges about ${(recipients * parts).toLocaleString()} SMS. They only go out between 9:00 and 20:00, and take ${sendingTime(recipients, emailsPerHour)}. You can pause it, but SMS that went out cannot be taken back.`
+            }
             submitLabel={when === 'now' ? 'Send now' : 'Schedule'}
             isProcessing={form.processing}
             error={fieldError(form.errors, 'campaign')}

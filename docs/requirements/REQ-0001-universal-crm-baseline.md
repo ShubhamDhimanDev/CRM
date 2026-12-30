@@ -434,7 +434,7 @@ Still open (for the client unless noted):
 - Performance reference volumes above are proposals; confirm or adjust (user). - _asked 2026-12-10, answer: pending_
 - Handover items (admin training, user guide, how-to videos): who produces them, and is a user guide in `docs/guides/` wanted? (user) - _asked 2026-12-10, answer: pending_
 - Interim data protection until Phase 2 backups (C1): which approach does the client accept? - _asked 2026-12-10, answer: pending_
-- SMS provider (C2): which provider and sender ID, when the client wants SMS? - _asked 2026-12-10, answer: deferred until the client chooses a provider_
+- SMS provider (C2): which provider and sender ID, when the client wants SMS? - _asked 2026-12-10, answer: deferred until the client chooses a provider; answered 2026-12-30 by the user: Twilio, see [DES-0034](../designs/DES-0034-sms-and-phone-calls.md)_
 
 Resolved:
 

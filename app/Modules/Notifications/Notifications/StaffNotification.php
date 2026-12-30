@@ -30,6 +30,8 @@ class StaffNotification extends Notification implements ShouldQueue
      */
     private const int PUSH_BODY_MAX = 300;
 
+    private const int SMS_TITLE_MAX = 100;
+
     /**
      * Each channel's job is tried this many times.
      */
@@ -114,6 +116,14 @@ class StaffNotification extends Notification implements ShouldQueue
             'url' => $this->data['url'],
             'tag' => $this->id,
         ];
+    }
+
+    /**
+     * One line and the link: every SMS costs money, and a long one costs more.
+     */
+    public function toSms(object $notifiable): string
+    {
+        return implode(' ', array_filter([Str::limit($this->data['title'], self::SMS_TITLE_MAX), $this->actionUrl()]));
     }
 
     /**

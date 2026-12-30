@@ -3,6 +3,7 @@
 namespace App\Modules\Communications\Queries;
 
 use App\Models\User;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Contacts\Queries\ContactList;
 use App\Modules\Platform\Contracts\ListRegistry;
@@ -15,7 +16,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Who a campaign goes to (DES-0033): the contacts the filters of the contacts
  * list find among those the user may see, less everybody without an email
- * address and everybody who did not agree to marketing emails or unsubscribed.
+ * address (or a phone number, for an SMS) and everybody who did not agree to
+ * marketing messages of this kind or unsubscribed.
  */
 class CampaignAudience
 {
@@ -50,22 +52,23 @@ class CampaignAudience
     }
 
     /**
-     * How many get the email, and why the others do not.
+     * How many get the message, and why the others do not.
      *
-     * @return array{matching: int, recipients: int, withoutEmail: int, withoutConsent: int, sameAddress: int}
+     * @return array{matching: int, recipients: int, withoutAddress: int, withoutConsent: int, sameAddress: int}
      */
-    public function counts(User $user, ListState $state): array
+    public function counts(User $user, ListState $state, ChannelType $channel = ChannelType::Email): array
     {
+        $address = 'contacts.'.MarketingConsent::contactColumnFor($channel);
         $matching = $this->contacts($user, $state)->count();
-        $withoutEmail = $this->contacts($user, $state)->whereNull('contacts.email_normalized')->count();
-        $agreed = $this->recipients($user, $state)->count();
-        $recipients = $this->recipients($user, $state)->distinct()->count('contacts.email_normalized');
+        $withoutAddress = $this->contacts($user, $state)->whereNull($address)->count();
+        $agreed = $this->recipients($user, $state, $channel)->count();
+        $recipients = $this->recipients($user, $state, $channel)->distinct()->count($address);
 
         return [
             'matching' => $matching,
             'recipients' => $recipients,
-            'withoutEmail' => $withoutEmail,
-            'withoutConsent' => $matching - $withoutEmail - $agreed,
+            'withoutAddress' => $withoutAddress,
+            'withoutConsent' => $matching - $withoutAddress - $agreed,
             'sameAddress' => $agreed - $recipients,
         ];
     }
@@ -76,9 +79,9 @@ class CampaignAudience
      *
      * @return Builder<Contact>
      */
-    public function recipients(User $user, ListState $state): Builder
+    public function recipients(User $user, ListState $state, ChannelType $channel = ChannelType::Email): Builder
     {
-        return $this->consent->constrain($this->contacts($user, $state)->whereNotNull('contacts.email_normalized'));
+        return $this->consent->constrain($this->contacts($user, $state)->whereNotNull('contacts.'.MarketingConsent::contactColumnFor($channel)), channel: $channel);
     }
 
     /**

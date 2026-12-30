@@ -13,6 +13,11 @@ enum SourceType: string
     case Manual = 'manual';
     case Import = 'import';
 
+    /**
+     * Missed calls and SMS to the business number (DES-0034).
+     */
+    case Phone = 'phone';
+
     public function label(): string
     {
         return match ($this) {
@@ -20,6 +25,7 @@ enum SourceType: string
             self::AdPlatform => 'Ad platform',
             self::Manual => 'Manual entry',
             self::Import => 'Import',
+            self::Phone => 'Phone',
         };
     }
 }

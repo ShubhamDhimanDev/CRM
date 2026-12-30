@@ -6,20 +6,24 @@ use App\Modules\Communications\Data\MessageText;
 use App\Modules\Communications\Data\OutgoingMessage;
 use App\Modules\Communications\Data\Settings\FollowUpSettings;
 use App\Modules\Communications\Enums\CampaignStatus;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Enums\MessageStatus;
 use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Communications\Models\EmailCampaign;
 use App\Modules\Communications\Queries\CampaignAudience;
+use App\Modules\Communications\Queries\MarketingConsent;
+use App\Modules\Communications\Queries\MessageChannels;
 use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Data\Settings\RegionalSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Sends the next emails of the campaigns under way (DES-0033), run every
- * minute by the scheduler. All campaigns together keep to the emails per hour
- * of the settings, the oldest campaign first.
+ * Sends the next messages of the campaigns under way (DES-0033), run every
+ * minute by the scheduler. All campaigns together keep to the messages per hour
+ * of the settings, the oldest campaign first. SMS wait for the day (DES-0034).
  *
  * Filters and consent are read again each time, so somebody who unsubscribed
  * a minute ago gets nothing. A run that broke off goes on where it was: the key
@@ -31,18 +35,27 @@ use Throwable;
 class SendDueCampaigns
 {
     /**
-     * So many failures in a row mean that the mail server is the problem.
+     * So many failures in a row mean that the mail server or SMS service is the problem.
      */
     private const int FAILURES_MAX = 20;
+
+    /**
+     * Hours of the business clock in which marketing SMS go out: a phone
+     * beeps, and many countries forbid it at night.
+     */
+    public const int SMS_FROM_HOUR = 9;
+
+    public const int SMS_UNTIL_HOUR = 20;
 
     public function __construct(
         private readonly CampaignAudience $audience,
         private readonly SendCustomerMessage $sendCustomerMessage,
+        private readonly MessageChannels $channels,
         private readonly Settings $settings,
     ) {}
 
     /**
-     * @return int The number of emails handed to the queue
+     * @return int The number of messages handed to the queue
      */
     public function handle(): int
     {
@@ -55,11 +68,15 @@ class SendDueCampaigns
                 break;
             }
 
+            if ($campaign->channel === ChannelType::Sms && ! $this->isSmsTime()) {
+                continue;
+            }
+
             try {
                 $sent += $this->send($campaign, $allowance - $sent);
             } catch (Throwable $exception) {
                 report($exception);
-                $this->pause($campaign, __('Something went wrong while writing the emails. Go on to try again.'));
+                $this->pause($campaign, __('Something went wrong while writing the messages. Go on to try again.'));
             }
         }
 
@@ -79,8 +96,15 @@ class SendDueCampaigns
         }
     }
 
+    private function isSmsTime(): bool
+    {
+        $hour = CarbonImmutable::now($this->settings->get(RegionalSettings::class)->timezone)->hour;
+
+        return $hour >= self::SMS_FROM_HOUR && $hour < self::SMS_UNTIL_HOUR;
+    }
+
     /**
-     * This minute's part of the emails per hour.
+     * This minute's part of the messages per hour.
      */
     private function allowance(): int
     {
@@ -100,8 +124,16 @@ class SendDueCampaigns
             return 0;
         }
 
-        if ($this->isMailFailing($campaign)) {
-            $this->pause($campaign, __('The last :count emails could not be delivered. Check the email settings, then go on.', ['count' => self::FAILURES_MAX]));
+        if (! $this->channels->has($campaign->channel)) {
+            $this->pause($campaign, StartEmailCampaign::noServiceReason());
+
+            return 0;
+        }
+
+        if ($this->isSendingFailing($campaign)) {
+            $this->pause($campaign, $campaign->channel === ChannelType::Email
+                ? __('The last :count emails could not be delivered. Check the email settings, then go on.', ['count' => self::FAILURES_MAX])
+                : __('The last :count SMS could not be delivered. Check the SMS service under Admin, Connections, then go on.', ['count' => self::FAILURES_MAX]));
 
             return 0;
         }
@@ -114,7 +146,7 @@ class SendDueCampaigns
             return 0;
         }
 
-        $contacts = $this->audience->recipients($sender, $state)
+        $contacts = $this->audience->recipients($sender, $state, $campaign->channel)
             ->where('contacts.id', '>', $campaign->last_contact_id)
             ->orderBy('contacts.id')
             ->limit($limit)
@@ -131,8 +163,8 @@ class SendDueCampaigns
                 template: EmailCampaign::TEMPLATE,
                 subject: $campaign,
                 contact: $contact,
-                idempotencyKey: $campaign->messageKey((string) $contact->email_normalized),
-                text: new MessageText($campaign->subject, $campaign->body),
+                idempotencyKey: $campaign->messageKey((string) $contact->getAttribute(MarketingConsent::contactColumnFor($campaign->channel))),
+                text: new MessageText($campaign->subject, $campaign->body, $campaign->channel),
             ));
             $sent += $message->wasRecentlyCreated ? 1 : 0;
 
@@ -147,7 +179,7 @@ class SendDueCampaigns
         return $sent;
     }
 
-    private function isMailFailing(EmailCampaign $campaign): bool
+    private function isSendingFailing(EmailCampaign $campaign): bool
     {
         $latest = CustomerMessage::query()
             ->where('about_type', EmailCampaign::ALIAS)

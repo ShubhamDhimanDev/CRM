@@ -5,6 +5,7 @@ namespace App\Modules\Communications\Actions;
 use App\Models\User;
 use App\Modules\Activities\Actions\RecordTimelineEntry;
 use App\Modules\Activities\Data\TimelineEntry;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Enums\ConsentSource;
 use App\Modules\Communications\Models\ConsentRecord;
 use App\Modules\Communications\Queries\MarketingConsent;
@@ -16,8 +17,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Notes that a customer agreed to marketing emails (DES-0033), which is what
- * lets campaigns write to them.
+ * Notes that a customer agreed to marketing emails (DES-0033) or to marketing
+ * SMS (DES-0034), which is what lets campaigns write to them.
  *
  * Nothing is noted for somebody who unsubscribed: anybody can type an address
  * in a form, and an old file may not know of it. A user first switches the
@@ -39,23 +40,23 @@ class RecordMarketingConsent
 
     /**
      * @param  string|null  $wording  What the customer agreed to, or how the user learned of it
-     * @param  string|null  $address  The address they gave with it; null for the one of the contact
+     * @param  string|null  $address  The address, or number in E.164 form, they gave with it; null for the one of the contact
      * @return bool Whether something was noted
      */
-    public function handle(Contact $contact, ConsentSource $source, ?string $wording = null, ?User $actor = null, ?string $address = null): bool
+    public function handle(Contact $contact, ConsentSource $source, ?string $wording = null, ?User $actor = null, ?string $address = null, ChannelType $channel = ChannelType::Email): bool
     {
-        return DB::transaction(function () use ($contact, $source, $wording, $actor, $address): bool {
+        return DB::transaction(function () use ($contact, $source, $wording, $actor, $address, $channel): bool {
             $contact = Contact::query()->lockForUpdate()->findOrFail($contact->id);
-            $address = mb_strtolower(trim($address ?? (string) $contact->email));
+            $address = mb_strtolower(trim($address ?? (string) $contact->getAttribute(MarketingConsent::contactColumnFor($channel))));
 
-            if ($address === '' || $contact->isErased() || ! $this->consent->allowsAddress($contact->id, $address) || $this->consent->given($contact->id, $address) !== null) {
+            if ($address === '' || $contact->isErased() || ! $this->consent->allowsAddress($contact->id, $address) || $this->consent->given($contact->id, $address, $channel) !== null) {
                 return false;
             }
 
             $wording = trim((string) $wording);
             $consent = ConsentRecord::query()->create([
                 'contact_id' => $contact->id,
-                'email' => $address,
+                ConsentRecord::columnFor($channel) => $address,
                 'source' => $source,
                 'wording' => $wording === '' ? null : mb_substr($wording, 0, ConsentRecord::WORDING_MAX),
                 'created_by' => $actor?->id,
@@ -65,7 +66,7 @@ class RecordMarketingConsent
             $this->recordTimelineEntry->handle(new TimelineEntry(
                 type: self::AGREED,
                 subject: $consent,
-                summary: __('Agreed to marketing emails (:source)', ['source' => mb_strtolower(__($source->label()))]),
+                summary: __($channel === ChannelType::Email ? 'Agreed to marketing emails (:source)' : 'Agreed to marketing SMS (:source)', ['source' => mb_strtolower(__($source->label()))]),
                 contactId: $contact->id,
                 actor: $actor,
                 body: $consent->wording,
@@ -76,6 +77,7 @@ class RecordMarketingConsent
                 subject: $contact,
                 actorType: $source === ConsentSource::Form ? ActorType::Customer : ActorType::User,
                 actorId: $actor?->id,
+                context: ['channel' => $channel->value],
             ));
 
             return true;

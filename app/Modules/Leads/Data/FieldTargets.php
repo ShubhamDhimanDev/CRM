@@ -20,6 +20,9 @@ final class FieldTargets
     /** The box a visitor ticks to get marketing emails (DES-0033). */
     public const string MARKETING_CONSENT = 'marketing.consent';
 
+    /** The box a visitor ticks to get marketing SMS (DES-0034). */
+    public const string SMS_CONSENT = 'marketing.sms_consent';
+
     public const string CUSTOM_FIELD_PREFIX = 'cf.';
 
     public const string ATTRIBUTION_PREFIX = 'attribution.';
@@ -57,6 +60,7 @@ final class FieldTargets
         return [
             ...self::CONTACT,
             self::MARKETING_CONSENT,
+            self::SMS_CONSENT,
             self::DEAL_TITLE,
             self::MESSAGE,
             self::PRODUCT,

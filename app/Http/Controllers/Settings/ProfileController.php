@@ -33,7 +33,7 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->safe(['name', 'email']));
+        $request->user()->fill($request->safe(['name', 'email', 'phone']));
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;

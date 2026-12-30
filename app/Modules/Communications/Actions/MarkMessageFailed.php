@@ -15,7 +15,8 @@ use Throwable;
 
 /**
  * Gives up on a waiting message: it is `failed`, and the timeline says why.
- * Only the text of a `MessageNotDelivered` is shown; any other error can
+ * Or on one the
+ * provider took and could not deliver. Only the text of a `MessageNotDelivered` is shown; any other error can
  * hold what staff should not read.
  */
 class MarkMessageFailed
@@ -25,12 +26,15 @@ class MarkMessageFailed
         private readonly TemplateRegistry $templates,
     ) {}
 
-    public function handle(int $messageId, ?Throwable $exception): void
+    /**
+     * @param  bool  $wasSent  The provider took it before it failed
+     */
+    public function handle(int $messageId, ?Throwable $exception, bool $wasSent = false): void
     {
-        DB::transaction(function () use ($messageId, $exception): void {
+        DB::transaction(function () use ($messageId, $exception, $wasSent): void {
             $message = CustomerMessage::query()->lockForUpdate()->find($messageId);
 
-            if ($message === null || $message->status !== MessageStatus::Queued) {
+            if ($message === null || ($message->status !== MessageStatus::Queued && ! ($wasSent && $message->status === MessageStatus::Sent))) {
                 return;
             }
 

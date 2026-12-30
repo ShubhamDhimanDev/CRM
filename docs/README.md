@@ -44,9 +44,13 @@ _Last updated: 2026-12-30_
   and unsubscribe built, in review (TASK-0250 to TASK-0253).
   [DES-0025](designs/DES-0025-follow-up-emails.md) waits for the user.
 - **Email campaigns (2026-12-30):** one email to filtered customers who agreed to marketing
-  emails (#56 without SMS, TASK-0330 and TASK-0331, in review).
+  emails (#56, TASK-0330 and TASK-0331, in review).
   Consent beforehand is a user decision (2026-12-30).
   [DES-0033](designs/DES-0033-email-campaigns.md) approved.
+- **SMS and phone calls (2026-12-30):** click-to-call, leads from missed calls, SMS to
+  customers and staff and SMS campaigns through Twilio, the user's choice (#12, #13, #25, #32,
+  #56, TASK-0340 to TASK-0344, in review). Off until an account is connected; not checked with a
+  real one. [DES-0034](designs/DES-0034-sms-and-phone-calls.md) waits for the user.
 - **Requirements:**
   [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
   baseline (70 capabilities), approved 2026-12-10.
@@ -269,7 +273,7 @@ _Last updated: 2026-12-30_
   of a vehicle is due (#33, TASK-0291, TASK-0292, in review);
   [DES-0028](designs/DES-0028-service-reminders.md) waits for the user.
 - **Technician on the way (2026-12-29):** an email to the customer when the technician sets
-  off (#32, TASK-0300, in review); SMS is open until there is a provider.
+  off (#32, TASK-0300, in review); the SMS came with TASK-0343.
   [DES-0029](designs/DES-0029-technician-on-the-way.md) waits for the user.
 - **Product finder (2026-12-30):** visitors of the website look for products above a form,
   and the lead says which they want (#3, TASK-0320, in review).

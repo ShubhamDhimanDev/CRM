@@ -30,25 +30,32 @@ import { useTemplatePreview } from '@/hooks/use-template-preview';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { controlProps, errorWithin, fieldError } from '@/lib/form-errors';
 import { filterQuery } from '@/lib/list-state';
+import { smsLength } from '@/lib/sms-segments';
 import { index as adminIndex } from '@/routes/admin';
 import type {
     ActiveListFilter,
     BreadcrumbItem,
     CampaignPageProps,
+    MessageChannel,
 } from '@/types';
 
-const FIRST_TEXT =
-    'Hi {{ contact.first_name | "there" }},\n\n\n\nKind regards,\n{{ brand.name }}';
+const FIRST_TEXTS: Record<MessageChannel, string> = {
+    email: 'Hi {{ contact.first_name | "there" }},\n\n\n\nKind regards,\n{{ brand.name }}',
+    sms: 'Hi {{ contact.first_name | "there" }}, ',
+};
 
 type CampaignForm = {
+    channel: MessageChannel;
     name: string;
     subject: string;
     body: string;
     filters: ActiveListFilter[];
 };
 
-/** Writes a campaign and chooses who gets it (DES-0033, #56). */
+/** Writes a campaign and chooses who gets it (DES-0033, DES-0034, #56). */
 export default function CampaignAdmin({
+    channel,
+    canSend,
     campaign,
     audience: savedAudience,
     hasBrokenFilters,
@@ -58,12 +65,15 @@ export default function CampaignAdmin({
     timezone,
     emailsPerHour,
 }: CampaignPageProps) {
+    const isSms = channel === 'sms';
     const saveRoute = campaign === null ? store() : update(campaign.id);
-    const title = campaign?.name ?? 'New campaign';
+    const title =
+        campaign?.name ?? (isSms ? 'New SMS campaign' : 'New campaign');
     const form = useForm<CampaignForm>({
+        channel,
         name: campaign?.name ?? '',
         subject: campaign?.subject ?? '',
-        body: campaign?.body ?? FIRST_TEXT,
+        body: campaign?.body ?? FIRST_TEXTS[channel],
         filters: savedAudience.active,
     });
     const { data, processing } = form;
@@ -72,16 +82,22 @@ export default function CampaignAdmin({
     const sendButton = useRef<HTMLButtonElement>(null);
     const removeButton = useRef<HTMLButtonElement>(null);
     const [dialog, setDialog] = useState<'send' | 'remove' | null>(null);
-    const result = useTemplatePreview(preview, previewRoute());
-    const { audience, status, count } = useCampaignAudience(savedAudience);
+    const result = useTemplatePreview(preview, previewRoute(), { channel });
+    const { audience, status, count } = useCampaignAudience(
+        savedAudience,
+        channel,
+    );
 
     setLayoutProps<{ breadcrumbs: BreadcrumbItem[] }>({
         breadcrumbs: [
             { title: 'Admin', href: adminIndex() },
-            { title: 'Email campaigns', href: index() },
+            { title: 'Campaigns', href: index() },
             {
                 title,
-                href: campaign === null ? create() : show(campaign.id),
+                href:
+                    campaign === null
+                        ? create({ query: { channel } })
+                        : show(campaign.id),
             },
         ],
     });
@@ -133,9 +149,22 @@ export default function CampaignAdmin({
                 <Heading
                     variant="small"
                     title={title}
-                    description="Every email ends with the details of your business and a link to unsubscribe."
+                    description={
+                        isSms
+                            ? 'Every SMS ends with the name of your business and how to opt out.'
+                            : 'Every email ends with the details of your business and a link to unsubscribe.'
+                    }
                 />
             </div>
+
+            {!canSend && (
+                <Alert>
+                    <AlertDescription>
+                        No SMS service is connected. You can write the campaign
+                        now and send it once one is connected.
+                    </AlertDescription>
+                </Alert>
+            )}
 
             {hasBrokenFilters && (
                 <Alert variant="destructive">
@@ -172,6 +201,7 @@ export default function CampaignAdmin({
                     />
                 </FormField>
                 <CampaignAudience
+                    channel={channel}
                     definitions={audience.filters}
                     active={data.filters}
                     counts={audience.counts}
@@ -180,25 +210,40 @@ export default function CampaignAdmin({
                     onChange={changeFilters}
                     onRetry={() => count(data.filters)}
                 />
-                <MergeTextField
-                    id="subject"
-                    label="Subject"
-                    value={data.subject}
-                    onChange={(subject) => changeText({ subject })}
-                    error={form.errors.subject ?? result.errors.subject}
-                    mergeFields={mergeFields}
-                    isReadOnly={processing}
-                />
+                {!isSms && (
+                    <MergeTextField
+                        id="subject"
+                        label="Subject"
+                        value={data.subject}
+                        onChange={(subject) => changeText({ subject })}
+                        error={form.errors.subject ?? result.errors.subject}
+                        mergeFields={mergeFields}
+                        isReadOnly={processing}
+                    />
+                )}
                 <MergeTextField
                     id="body"
                     label="Text"
                     description={
-                        <>
-                            For bold write <code>**important**</code>, for a
-                            link <code>[words](address)</code>. What prints when
-                            a field is empty goes inside it:{' '}
-                            <code>{'{{ contact.first_name | "there" }}'}</code>
-                        </>
+                        isSms ? (
+                            <>
+                                Keep it short: the preview shows how many SMS it
+                                takes. What prints when a field is empty goes
+                                inside it:{' '}
+                                <code>
+                                    {'{{ contact.first_name | "there" }}'}
+                                </code>
+                            </>
+                        ) : (
+                            <>
+                                For bold write <code>**important**</code>, for a
+                                link <code>[words](address)</code>. What prints
+                                when a field is empty goes inside it:{' '}
+                                <code>
+                                    {'{{ contact.first_name | "there" }}'}
+                                </code>
+                            </>
+                        )
                     }
                     value={data.body}
                     onChange={(body) => changeText({ body })}
@@ -233,6 +278,7 @@ export default function CampaignAdmin({
                                 onClick={() => setDialog('send')}
                                 disabled={
                                     isUnsaved ||
+                                    !canSend ||
                                     processing ||
                                     audience.counts.recipients === 0
                                 }
@@ -247,8 +293,17 @@ export default function CampaignAdmin({
                                         preserveScroll: true,
                                     })
                                 }
-                                disabled={isUnsaved || testForm.processing}
-                                title={`Goes to ${testAddress}`}
+                                disabled={
+                                    isUnsaved ||
+                                    !canSend ||
+                                    testAddress === null ||
+                                    testForm.processing
+                                }
+                                title={
+                                    testAddress === null
+                                        ? 'First add your phone number to your profile'
+                                        : `Goes to ${testAddress}`
+                                }
                             >
                                 {testForm.processing && <Spinner />}
                                 Send me a test
@@ -285,6 +340,12 @@ export default function CampaignAdmin({
             {campaign !== null && dialog === 'send' && (
                 <SendCampaignDialog
                     campaign={campaign}
+                    channel={channel}
+                    parts={
+                        isSms
+                            ? smsLength(result.preview?.text ?? '').segments
+                            : 1
+                    }
                     recipients={audience.counts.recipients}
                     emailsPerHour={emailsPerHour}
                     timezone={timezone}

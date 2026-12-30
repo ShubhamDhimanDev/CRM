@@ -20,6 +20,7 @@ const DESCRIPTIONS: Record<LeadSourcePageProps['type'], string> = {
     ad_platform: 'Leads from the forms of an ad platform.',
     manual: 'Leads people enter by hand. This source is always on.',
     import: 'Leads from imported files. This source is always on.',
+    phone: 'Calls to the business number that nobody answered, and SMS from people the CRM does not know. Needs a connected phone service.',
 };
 
 /** Adds a website form, or changes a lead source (DES-0007 K18). */
@@ -58,9 +59,11 @@ export default function LeadSourceAdmin({
                     {source?.isArchived && (
                         <Badge variant="secondary">Archived</Badge>
                     )}
-                    {source && !source.isArchived && type === 'ad_platform' && (
-                        <SourceSwitch source={source} />
-                    )}
+                    {source &&
+                        !source.isArchived &&
+                        (type === 'ad_platform' || type === 'phone') && (
+                            <SourceSwitch source={source} />
+                        )}
                 </div>
             </div>
 

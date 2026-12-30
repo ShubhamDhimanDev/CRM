@@ -28,4 +28,6 @@ export type TimelinePage = {
     data: TimelineEntry[];
     next_cursor: string | null;
     callOptions: CallOptions;
+    /** Null while no phone service is connected (DES-0034). */
+    clickToCall: 'ready' | 'no_own_phone' | null;
 };

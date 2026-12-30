@@ -22,6 +22,8 @@ class EmbeddedForm
     /** What a visitor agrees to unless the form has a text of its own. */
     private const string CONSENT_TEXT = 'Send me offers and news by email. I can unsubscribe at any time.';
 
+    private const string SMS_CONSENT_TEXT = 'Send me offers and news by SMS. I can opt out at any time.';
+
     /** The label, input and `autocomplete` value of the fixed targets. */
     private const array FIXED = [
         'contact.first_name' => ['First name', 'text', 'given-name'],
@@ -35,6 +37,7 @@ class EmbeddedForm
         'contact.postcode' => ['Postcode', 'text', 'postal-code'],
         'contact.country_code' => ['Country code', 'text', 'country'],
         FieldTargets::MARKETING_CONSENT => [self::CONSENT_TEXT, 'checkbox', 'off'],
+        FieldTargets::SMS_CONSENT => [self::SMS_CONSENT_TEXT, 'checkbox', 'off'],
         FieldTargets::DEAL_TITLE => ['Subject', 'text', 'off'],
         FieldTargets::MESSAGE => ['Message', 'textarea', 'off'],
         'attribution.postcode' => ['Postcode', 'text', 'postal-code'],

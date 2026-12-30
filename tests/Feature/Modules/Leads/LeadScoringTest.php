@@ -26,6 +26,7 @@ use App\Modules\Platform\Models\CustomField;
 use App\Modules\Platform\Models\Setting;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Queue;
+use Tests\Feature\Modules\Communications\Fixtures\FakeSmsService;
 
 beforeEach(function () {
     $this->office = salesOffice();
@@ -140,6 +141,16 @@ test('the managers of the team are told once when a lead becomes hot', function 
     expect(LeadScore::query()->sole()->band)->toBe('hot')
         ->and(($this->told)())->toHaveCount(1);
 });
+
+test('a hot lead reaches the phone of the manager by SMS, once they gave a number', function (?string $phone, array $sentTo) {
+    $sms = FakeSmsService::register();
+    $this->office['manager']->update(['phone' => $phone]);
+    ($this->useRules)(['values' => ['referral'], 'points' => 70]);
+
+    LeadCaptured::dispatch(($this->lead)('referral')->id, 0, true);
+
+    expect(array_column($sms->sent, 'to'))->toBe($sentTo);
+})->with(['a number' => ['+61400000009', ['+61400000009']], 'no number' => [null, []]]);
 
 test('a hot lead of a team without a manager goes to the owners', function () {
     $owner = staffMember(DefaultRole::Owner);

@@ -34,4 +34,12 @@ class ConsentRecordFactory extends Factory
             'given_at' => now(),
         ];
     }
+
+    public function forSms(): static
+    {
+        return $this->state(fn (): array => [
+            'email' => null,
+            'phone' => fn (array $attributes): string => (string) Contact::query()->whereKey($attributes['contact_id'])->value('phone_e164'),
+        ]);
+    }
 }

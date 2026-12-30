@@ -7,6 +7,7 @@ use App\Modules\Activities\Actions\RecordTimelineEntry;
 use App\Modules\Activities\Data\TimelineEntry;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Activities\Models\Activity;
+use App\Modules\Activities\Models\PhoneCall;
 use App\Modules\Contacts\Contracts\ContactMergeParticipant;
 use App\Modules\Contacts\Models\Contact;
 
@@ -41,6 +42,9 @@ class TimelineOfMergedContact implements ContactMergeParticipant
         }
 
         Activity::withTrashed()->where('contact_id', $merged->id)->toBase()->update(['contact_id' => $survivor->id]);
+
+        PhoneCall::query()->where('context_type', Contact::ALIAS)->where('context_id', $merged->id)->update(['context_id' => $survivor->id]);
+        PhoneCall::query()->where('contact_id', $merged->id)->update(['contact_id' => $survivor->id]);
 
         $this->recordTimelineEntry->handle(new TimelineEntry(
             type: TimelineEntryType::CONTACTS_MERGED,
