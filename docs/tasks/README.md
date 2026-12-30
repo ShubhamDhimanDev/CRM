@@ -150,6 +150,7 @@ milestone starts.
 | [TASK-0292](TASK-0292-service-reminder-pages.md)             | Show and change service reminders                                        | frontend-developer | medium   | none                                                | 2026-12-29 |
 | [TASK-0300](TASK-0300-technician-on-the-way.md)              | Tell the customer by email that the technician is on the way             | backend-developer  | medium   | none                                                | 2026-12-29 |
 | [TASK-0320](TASK-0320-product-finder-leads.md)               | Take in leads from a product finder on the website                       | backend-developer  | medium   | none                                                | 2026-12-30 |
+| [TASK-0146](TASK-0146-final-security-review.md)              | Final security review of Phase 1                                         | security-analyst   | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-30 |
 | [TASK-0310](TASK-0310-portal-sign-in.md)                     | Let customers sign in with a link by email                               | backend-developer  | medium   | none                                                | 2026-12-30 |
 | [TASK-0311](TASK-0311-portal-pages.md)                       | Show customers their quotes, invoices and bookings                       | frontend-developer | medium   | none                                                | 2026-12-30 |
 | [TASK-0250](TASK-0250-unsubscribe-open-tracking.md)          | Add unsubscribe and open tracking to emails                              | backend-developer  | medium   | none                                                | 2026-12-29 |
@@ -182,11 +183,10 @@ milestone starts.
 
 ## Backlog
 
-| ID                                              | Title                            | Owner            | Priority | Plan                                                | Updated    |
-| ----------------------------------------------- | -------------------------------- | ---------------- | -------- | --------------------------------------------------- | ---------- |
-| [TASK-0146](TASK-0146-final-security-review.md) | Final security review of Phase 1 | security-analyst | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-26 |
-| [TASK-0147](TASK-0147-acceptance-on-staging.md) | Accept Phase 1 on staging        | qa-lead          | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
-| [TASK-0148](TASK-0148-first-client-install.md)  | Install the first client         | devops-engineer  | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
+| ID                                              | Title                     | Owner           | Priority | Plan                                                | Updated    |
+| ----------------------------------------------- | ------------------------- | --------------- | -------- | --------------------------------------------------- | ---------- |
+| [TASK-0147](TASK-0147-acceptance-on-staging.md) | Accept Phase 1 on staging | qa-lead         | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
+| [TASK-0148](TASK-0148-first-client-install.md)  | Install the first client  | devops-engineer | high     | [PLAN-0001](../plans/PLAN-0001-phase-1-delivery.md) | 2026-12-29 |
 
 ## Done
 

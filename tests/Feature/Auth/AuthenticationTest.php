@@ -75,3 +75,11 @@ test('users are rate limited', function () {
 
     $response->assertTooManyRequests();
 });
+
+test('one address cannot try passwords on many accounts', function () {
+    foreach (range(1, 30) as $number) {
+        $this->post(route('login.store'), ['email' => "person{$number}@example.com", 'password' => 'wrong'])->assertRedirect();
+    }
+
+    $this->post(route('login.store'), ['email' => 'person31@example.com', 'password' => 'wrong'])->assertTooManyRequests();
+});

@@ -246,6 +246,8 @@ _Last updated: 2026-12-30_
 - **Security reviews (2026-12-28):** M0 to M3, the Claude connection and the deploy
   (REV-0021 to REV-0025, tasks in review). One design choice and the
   new deploy key on the server wait for the user.
+- **Final security review (2026-12-30):** REV-0030, in review (TASK-0146). Five findings
+  fixed, one for the user. Stripe, Meta, Google and real email wait for real accounts.
 - **Phase 1 checks (2026-12-29):** speed, the whole suite on MariaDB and MySQL, and QA
   reviews of M0 to M3 (REV-0026 to REV-0029). M0 and M1: go with follow-ups. M2 and M3
   wait for real Stripe, mail and a Google mailbox (TASK-0161, TASK-0147).
