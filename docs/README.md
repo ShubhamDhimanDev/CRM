@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-29_
+_Last updated: 2026-12-30_
 
 - **Phase:** M0 and M1 (lead capture and pipeline) are built except the
   staging server, M2 (quotes, invoices, payments) is built, and M3 (automation, bookings,
@@ -265,6 +265,10 @@ _Last updated: 2026-12-29_
 - **Technician on the way (2026-12-29):** an email to the customer when the technician sets
   off (#32, TASK-0300, in review); SMS is open until there is a provider.
   [DES-0029](designs/DES-0029-technician-on-the-way.md) waits for the user.
+- **Product finder (2026-12-30):** visitors of the website look for products above a form,
+  and the lead says which they want (#3, TASK-0320, in review).
+  [DES-0032](designs/DES-0032-product-finder-leads.md) waits for the user; the client's own
+  website needs access to it.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none

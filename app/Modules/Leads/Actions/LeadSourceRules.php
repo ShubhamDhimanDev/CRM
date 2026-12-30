@@ -10,6 +10,7 @@ use App\Modules\Leads\Data\LeadSourceData;
 use App\Modules\Leads\Data\Settings\LeadChannelsSettings;
 use App\Modules\Leads\Enums\SourceType;
 use App\Modules\Leads\Models\LeadSource;
+use App\Modules\Leads\Queries\FormFinder;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Pipelines\Models\Pipeline;
 use App\Modules\Platform\Contracts\CustomFields;
@@ -36,6 +37,8 @@ class LeadSourceRules
 
     public const int CONSENT_MAX = 500;
 
+    public const int FINDER_FIELDS_MAX = 4;
+
     /**
      * One of these must be mapped, or every post would be refused.
      */
@@ -44,6 +47,7 @@ class LeadSourceRules
     public function __construct(
         private readonly CustomFields $customFields,
         private readonly Settings $settings,
+        private readonly FormFinder $formFinder,
     ) {}
 
     /**
@@ -173,14 +177,14 @@ class LeadSourceRules
      *
      * @throws ValidationException keyed by option
      */
-    public function options(SourceType $type, LeadSourceData $data): array
+    public function options(LeadSource $source, LeadSourceData $data): array
     {
         $options = [
             'default_tags' => $this->tags($data->defaultTags),
             'default_channel' => $this->channel($data->defaultChannel),
         ];
 
-        if ($type === SourceType::Form) {
+        if ($source->type === SourceType::Form) {
             $options += [
                 'captcha' => $data->requiresCaptcha,
                 'honeypot' => $this->honeypot($data->honeypot),
@@ -189,6 +193,7 @@ class LeadSourceRules
                 'submit_label' => $this->submitLabel($data->submitLabel),
                 'keep_unfinished' => $this->keepsUnfinished($data),
                 'consent_text' => $this->consentText($data->consentText),
+                'finder' => $this->finder($source, $data),
             ];
         }
 
@@ -208,6 +213,39 @@ class LeadSourceRules
         }
 
         return $data->keepsUnfinished;
+    }
+
+    /**
+     * The product finder (DES-0032). A field the form already uses stays valid
+     * after it was archived, and so does the finder while the catalogue is off.
+     *
+     * @return array{fields: list<string>, prices: bool}|null
+     *
+     * @throws ValidationException keyed `finder` or `finder_fields`
+     */
+    private function finder(LeadSource $source, LeadSourceData $data): ?array
+    {
+        if (! $data->hasFinder) {
+            return null;
+        }
+
+        $current = FormOptions::of($source);
+
+        if (! $current->hasFinder && ! $this->formFinder->isAvailable()) {
+            throw ValidationException::withMessages(['finder' => __('Switch the catalogue on first: the product finder shows its products.')]);
+        }
+
+        $keys = array_values(array_unique($data->finderFields));
+
+        if (count($keys) > self::FINDER_FIELDS_MAX) {
+            throw ValidationException::withMessages(['finder_fields' => __('Choose at most :max details.', ['max' => self::FINDER_FIELDS_MAX])]);
+        }
+
+        if (array_diff($keys, $current->finderFields, array_column($this->formFinder->fieldOptions(), 'value')) !== []) {
+            throw ValidationException::withMessages(['finder_fields' => __('Choose details from the list.')]);
+        }
+
+        return ['fields' => $keys, 'prices' => $data->finderShowsPrices];
     }
 
     /**

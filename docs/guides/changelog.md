@@ -43,6 +43,9 @@ to come.
   the managers.
 - **Incomplete leads:** a website form that a visitor left can become a lead, when they
   agreed. Off until switched on for a form.
+- **Product finder:** visitors of the website look for products of the catalogue above a
+  form, and the deal shows which ones they asked about. Off until switched on for a form;
+  sell prices are shown only when chosen.
 - **Sales:** contacts, pipelines as board and list, saved views, search, notes,
   calls, tasks, a daily agenda, CSV export. The pack for mobile service businesses
   brings a view of today's paid-social leads that nobody contacted.

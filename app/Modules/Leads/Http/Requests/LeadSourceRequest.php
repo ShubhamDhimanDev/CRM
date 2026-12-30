@@ -45,6 +45,10 @@ class LeadSourceRequest extends FormRequest
             'submit_label' => ['nullable', 'string'],
             'keep_unfinished' => ['required', 'boolean'],
             'consent_text' => ['nullable', 'string'],
+            'finder' => ['required', 'boolean'],
+            'finder_fields' => ['present', 'array', 'list'],
+            'finder_fields.*' => ['string'],
+            'finder_prices' => ['required', 'boolean'],
         ];
     }
 
@@ -75,6 +79,9 @@ class LeadSourceRequest extends FormRequest
             submitLabel: $this->text('submit_label'),
             keepsUnfinished: $this->boolean('keep_unfinished'),
             consentText: $this->text('consent_text'),
+            hasFinder: $this->boolean('finder'),
+            finderFields: array_values(array_filter((array) $this->validated('finder_fields'), is_string(...))),
+            finderShowsPrices: $this->boolean('finder_prices'),
         );
     }
 

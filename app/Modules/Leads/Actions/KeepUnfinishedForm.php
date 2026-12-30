@@ -10,6 +10,7 @@ use App\Modules\Leads\Data\FormOptions;
 use App\Modules\Leads\Enums\SubmissionStatus;
 use App\Modules\Leads\Models\LeadSource;
 use App\Modules\Leads\Models\LeadSubmission;
+use App\Modules\Leads\Queries\FormFinder;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
@@ -126,7 +127,10 @@ class KeepUnfinishedForm
             ...FieldTargets::CLICK_IDS,
         ]);
 
-        return array_filter($fields, fn (string $name): bool => in_array(FormFields::comparableName($name), $names, true), ARRAY_FILTER_USE_KEY);
+        $hasFinder = FormOptions::of($source)->hasFinder;
+
+        return array_filter($fields, fn (string $name): bool => in_array(FormFields::comparableName($name), $names, true)
+            || ($hasFinder && FormFinder::isOwnField($name)), ARRAY_FILTER_USE_KEY);
     }
 
     private function canBeReached(ContactData $contact): bool

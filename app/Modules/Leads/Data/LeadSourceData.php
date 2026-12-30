@@ -16,6 +16,8 @@ final readonly class LeadSourceData
      * @param  string|null  $honeypot  Null means `FormOptions::DEFAULT_HONEYPOT`
      * @param  string|null  $consentText  Null means `FormOptions::DEFAULT_CONSENT_TEXT`
      * @param  list<string>  $allowedOrigins  Websites that may use the form, such as `https://www.example.com`
+     * @param  bool  $hasFinder  Whether visitors can look for products above the form (DES-0032)
+     * @param  list<string>  $finderFields  Keys of the catalogue's custom fields they choose by
      */
     public function __construct(
         public string $name,
@@ -30,5 +32,8 @@ final readonly class LeadSourceData
         public ?string $submitLabel = null,
         public bool $keepsUnfinished = false,
         public ?string $consentText = null,
+        public bool $hasFinder = false,
+        public array $finderFields = [],
+        public bool $finderShowsPrices = false,
     ) {}
 }

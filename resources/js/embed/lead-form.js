@@ -12,6 +12,9 @@
  * When the CRM keeps unfinished forms, the visitor is asked first with a box
  * that starts empty (DES-0021, #4). Nothing leaves the page before they tick
  * it; what they typed is then sent when they leave without sending the form.
+ *
+ * With a product finder (DES-0032, #3) visitors look for products above the
+ * form. What they chose and looked for goes along with the form.
  */
 // eslint-disable-next-line no-unused-vars
 function crmLeadForm(form, script) {
@@ -264,9 +267,293 @@ function crmLeadForm(form, script) {
         };
     };
 
+    /**
+     * The product finder: `search` goes above the form, `chosen` in it. Each
+     * choice narrows what the other lists offer.
+     */
+    const addFinder = () => {
+        const { texts, names, fields } = form.finder;
+        const chosen = new Map();
+        const id = 'crm-finder-' + form.key;
+        let request = null;
+        let timer;
+
+        const row = (label, input, inputId) => {
+            input.id = inputId;
+            input.style.cssText =
+                'display:block;width:100%;box-sizing:border-box';
+            const node = element('div', { className: 'crm-form-field' }, [
+                element('label', { htmlFor: inputId, textContent: label }),
+                input,
+            ]);
+            node.style.cssText = 'flex:1 1 12em;min-width:0';
+
+            return node;
+        };
+
+        const offer = (select, options) => {
+            const value = select.value;
+            const offered = options.some((option) => option.value === value);
+            const nodes = [
+                element('option', { value: '', textContent: texts.any }),
+                ...options.map((option) =>
+                    element('option', {
+                        value: option.value,
+                        textContent: option.label,
+                    }),
+                ),
+            ];
+
+            // What the visitor chose stays, also when nothing has it any more.
+            if (value && !offered) {
+                nodes.push(
+                    element('option', {
+                        value,
+                        textContent: select.selectedOptions[0].textContent,
+                    }),
+                );
+            }
+
+            select.replaceChildren(...nodes);
+            select.value = value;
+        };
+
+        const selects = fields.map((field) => {
+            const select = element('select', { autocomplete: 'off' });
+            offer(select, field.options);
+
+            return select;
+        });
+        const words = element('input', {
+            type: 'search',
+            autocomplete: 'off',
+            maxLength: 100,
+        });
+
+        const status = element('p', { className: 'crm-finder-status' });
+        status.setAttribute('role', 'status');
+        const results = element('ul', { className: 'crm-finder-results' });
+        results.style.cssText =
+            'list-style:none;margin:0 0 1em;padding:0;display:grid;gap:.75em;grid-template-columns:repeat(auto-fill,minmax(min(100%,14em),1fr))';
+        const list = element('ul', { className: 'crm-finder-chosen-list' });
+        list.style.cssText = 'margin:.25em 0 0;padding-left:1.25em';
+        const chosenNode = element(
+            'div',
+            { className: 'crm-finder-chosen', hidden: true },
+            [element('span', { textContent: texts.chosenList }), list],
+        );
+        chosenNode.style.marginBottom = '1em';
+
+        const showButton = (button, product) => {
+            const isChosen = chosen.has(product.id);
+            button.textContent = isChosen ? texts.chosen : texts.choose;
+            button.setAttribute('aria-pressed', String(isChosen));
+            button.setAttribute(
+                'aria-label',
+                button.textContent + ': ' + product.name,
+            );
+        };
+
+        let shown = [];
+
+        const showChosen = () => {
+            shown.forEach(([button, product]) => showButton(button, product));
+            chosenNode.hidden = chosen.size === 0;
+            list.replaceChildren(
+                ...Array.from(chosen, ([productId, name]) => {
+                    const remove = element('button', {
+                        type: 'button',
+                        className: 'crm-finder-remove',
+                        textContent: texts.remove,
+                    });
+                    remove.setAttribute(
+                        'aria-label',
+                        texts.remove + ': ' + name,
+                    );
+                    remove.addEventListener('click', () => {
+                        chosen.delete(productId);
+                        showChosen();
+                    });
+
+                    return element('li', {}, [name + ' ', remove]);
+                }),
+            );
+        };
+
+        const showProduct = (product) => {
+            const button = element('button', {
+                type: 'button',
+                className: 'crm-finder-choose',
+            });
+            button.addEventListener('click', () => {
+                if (chosen.has(product.id)) {
+                    chosen.delete(product.id);
+                } else if (chosen.size < form.finder.maxProducts) {
+                    chosen.set(product.id, product.name);
+                }
+
+                showChosen();
+            });
+            shown.push([button, product]);
+            showButton(button, product);
+
+            const line = (className, text) => {
+                const node = element('div', { className, textContent: text });
+                node.style.marginBottom = '.25em';
+
+                return node;
+            };
+            const name = line('crm-finder-name', product.name);
+            name.style.fontWeight = 'bold';
+            const card = element('li', { className: 'crm-finder-product' }, [
+                name,
+                ...(product.details
+                    ? [line('crm-finder-details', product.details)]
+                    : []),
+                ...(product.price
+                    ? [line('crm-finder-price', product.price)]
+                    : []),
+                button,
+            ]);
+            card.style.cssText =
+                'border:1px solid rgba(128,128,128,.4);border-radius:.5em;padding:.75em;overflow-wrap:anywhere';
+
+            return card;
+        };
+
+        const show = (products, text) => {
+            shown = [];
+            results.replaceChildren(...products.map(showProduct));
+            status.textContent = text;
+        };
+
+        /** What the visitor looks for, under the names the CRM reads. */
+        const addSearch = (data) => {
+            fields.forEach((field, index) => {
+                if (selects[index].value) {
+                    data.append(
+                        names.search + '[' + field.key + ']',
+                        selects[index].value,
+                    );
+                }
+            });
+
+            if (words.value.trim().length >= form.finder.minWords) {
+                data.append(names.words, words.value.trim());
+            }
+
+            return data;
+        };
+
+        const find = () => {
+            clearTimeout(timer);
+
+            if (request) {
+                request.abort();
+                request = null;
+            }
+
+            const query = addSearch(new URLSearchParams()).toString();
+
+            if (!query) {
+                fields.forEach((field, index) =>
+                    offer(selects[index], field.options),
+                );
+                show([], '');
+
+                return;
+            }
+
+            const current = new AbortController();
+            request = current;
+
+            void fetch(form.finder.url + '?' + query, {
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                signal: current.signal,
+            })
+                .then((response) =>
+                    response.ok ? response.json() : Promise.reject(response),
+                )
+                .then((found) => {
+                    if (request !== current) {
+                        return;
+                    }
+
+                    fields.forEach((field, index) =>
+                        offer(selects[index], found.choices[field.key] || []),
+                    );
+
+                    const text =
+                        found.total === 0
+                            ? texts.none
+                            : found.total === 1
+                              ? texts.one
+                              : found.total > found.products.length
+                                ? texts.more
+                                : texts.many;
+                    show(
+                        found.products,
+                        text.replace(':count', String(found.total)),
+                    );
+                })
+                .catch(() => {
+                    if (request === current) {
+                        show([], texts.error);
+                    }
+                });
+        };
+
+        selects.forEach((select) => select.addEventListener('change', find));
+        words.addEventListener('input', () => {
+            clearTimeout(timer);
+            timer = setTimeout(find, 400);
+        });
+        words.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                find();
+            }
+        });
+
+        const inputs = element('div', { className: 'crm-finder-inputs' }, [
+            ...fields.map((field, index) =>
+                row(field.label, selects[index], id + '-' + index),
+            ),
+            row(texts.words, words, id + '-words'),
+        ]);
+        inputs.style.cssText =
+            'display:flex;flex-wrap:wrap;gap:1em;margin-bottom:1em';
+        const search = element('div', { className: 'crm-finder' }, [
+            inputs,
+            status,
+            results,
+        ]);
+        search.setAttribute('role', 'search');
+        search.setAttribute('aria-label', texts.title);
+
+        return {
+            search,
+            chosen: chosenNode,
+            addTo: (data) => {
+                addSearch(data);
+                chosen.forEach((name, productId) =>
+                    data.append(names.products + '[]', String(productId)),
+                );
+            },
+        };
+    };
+
+    const finder = form.finder ? addFinder() : null;
+
     /** What the visitor filled in and how they arrived. */
     const formData = (node) => {
         const data = new URLSearchParams(new FormData(node));
+
+        if (finder) {
+            finder.addTo(data);
+        }
+
         data.append('landing_page', window.location.href);
         data.append('referrer', document.referrer);
 
@@ -295,6 +582,7 @@ function crmLeadForm(form, script) {
             ? addUnfinished(() => !isSent && !button.disabled)
             : null;
         const node = element('form', { className: 'crm-form' }, [
+            ...(finder ? [finder.chosen] : []),
             ...form.fields.map(addField),
             addTrap(),
             ...(unfinished ? [unfinished.row] : []),
@@ -350,6 +638,11 @@ function crmLeadForm(form, script) {
                         });
                         thanks.setAttribute('role', 'status');
                         node.replaceWith(thanks);
+
+                        if (finder) {
+                            finder.search.remove();
+                        }
+
                         thanks.focus();
 
                         return;
@@ -362,7 +655,7 @@ function crmLeadForm(form, script) {
                 });
         });
 
-        place.append(node);
+        place.append(...(finder ? [finder.search] : []), node);
         const resetCaptcha = addCaptcha(captcha);
     };
 

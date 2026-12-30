@@ -8,6 +8,7 @@ import {
 import { FormField } from '@/components/admin/form-field';
 import { SelectField } from '@/components/admin/select-field';
 import { FormFieldsEditor } from '@/components/leads/admin/form-fields-editor';
+import { FinderOptions } from '@/components/leads/admin/finder-options';
 import type { EditedFormField } from '@/components/leads/admin/form-fields-editor';
 import InputError from '@/components/input-error';
 import { TagInput } from '@/components/tags/tag-input';
@@ -45,6 +46,9 @@ type FormValues = {
     submit_label: string;
     keep_unfinished: boolean;
     consent_text: string;
+    finder: boolean;
+    finder_fields: string[];
+    finder_prices: boolean;
 };
 
 /** Adds a website form or changes a lead source. */
@@ -54,6 +58,7 @@ export function SourceForm({
     targets,
     pipelines,
     channels,
+    finder,
     isCaptchaConnected,
     defaultHoneypot,
     defaultConsentText,
@@ -75,6 +80,9 @@ export function SourceForm({
         submit_label: source?.submitLabel ?? '',
         keep_unfinished: source?.keepUnfinished ?? false,
         consent_text: source?.consentText ?? defaultConsentText,
+        finder: source?.finder ?? false,
+        finder_fields: source?.finderFields ?? [],
+        finder_prices: source?.finderPrices ?? false,
     });
     const { data, setData, errors, processing } = form;
     const formElement = useRef<HTMLFormElement>(null);
@@ -183,6 +191,23 @@ export function SourceForm({
                     error={errors.default_channel}
                 />
             </section>
+
+            {isForm && (finder.isAvailable || data.finder) && (
+                <FinderOptions
+                    options={finder}
+                    isOn={data.finder}
+                    fields={data.finder_fields}
+                    showsPrices={data.finder_prices}
+                    errors={errors}
+                    onToggle={(isOn) => setData('finder', isOn)}
+                    onFieldsChange={(fields) =>
+                        setData('finder_fields', fields)
+                    }
+                    onPricesChange={(showsPrices) =>
+                        setData('finder_prices', showsPrices)
+                    }
+                />
+            )}
 
             {isForm && (
                 <section

@@ -269,6 +269,39 @@ class CustomFieldQuery
     }
 
     /**
+     * The different texts or option values these records have in a field, in
+     * the order of the database.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $records  A query of a model that uses `HasCustomFields`
+     * @return list<string>
+     *
+     * @throws InvalidArgumentException when the field is unknown or archived, or holds no single text
+     */
+    public function texts(Builder $records, string $key, int $limit): array
+    {
+        $model = $records->getModel();
+        $field = $this->resolveField($model, $key);
+
+        if ($field->fieldType()->storage() !== CustomFieldStorage::String) {
+            throw new InvalidArgumentException("Custom field [{$field->entity}.{$key}] holds no text.");
+        }
+
+        return array_values(CustomFieldValue::query()
+            ->select('value_string')
+            ->where('field_id', $field->id)
+            ->whereNotNull('value_string')
+            ->whereIn('entity_id', $records->select($model->getQualifiedKeyName()))
+            ->distinct()
+            ->orderBy('value_string')
+            ->limit($limit)
+            ->get()
+            ->map(fn (CustomFieldValue $value): string => (string) $value->value_string)
+            ->all());
+    }
+
+    /**
      * The entity's active field with this key.
      *
      * @throws InvalidArgumentException

@@ -56,6 +56,7 @@ class FieldTargetOptions
         $deal = [
             ['value' => FieldTargets::MESSAGE, 'label' => __('Message')],
             ['value' => FieldTargets::DEAL_TITLE, 'label' => __('Title')],
+            ['value' => FieldTargets::PRODUCT, 'label' => __('Product they want (SKU or name)')],
         ];
 
         foreach ($this->customFields->definitions(Deal::ALIAS, withArchived: true) as $field) {

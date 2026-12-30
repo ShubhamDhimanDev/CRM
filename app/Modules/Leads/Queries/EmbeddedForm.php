@@ -40,10 +40,11 @@ class EmbeddedForm
     public function __construct(
         private readonly CustomFields $customFields,
         private readonly Container $container,
+        private readonly FormFinder $formFinder,
     ) {}
 
     /**
-     * @return array{key: string, url: string, honeypot: string, successUrl: string|null, texts: array{submit: string, sending: string, error: string, choose: string}, captcha: array{provider: string, siteKey: string}|null, unfinished: array{url: string, consent: string, draftField: string, consentField: string}|null, fields: list<array{name: string, label: string, input: string, autocomplete: string, required: bool, options: list<array{value: string, label: string}>}>}
+     * @return array{key: string, url: string, honeypot: string, successUrl: string|null, texts: array{submit: string, sending: string, error: string, choose: string}, captcha: array{provider: string, siteKey: string}|null, unfinished: array{url: string, consent: string, draftField: string, consentField: string}|null, finder: array<string, mixed>|null, fields: list<array{name: string, label: string, input: string, autocomplete: string, required: bool, options: list<array{value: string, label: string}>}>}
      */
     public function handle(LeadSource $source): array
     {
@@ -67,6 +68,7 @@ class EmbeddedForm
                 'draftField' => FormOptions::DRAFT_FIELD,
                 'consentField' => FormOptions::CONSENT_FIELD,
             ] : null,
+            'finder' => $this->formFinder->embedded($source, $options),
             'fields' => $this->fields($source, $options),
         ];
     }

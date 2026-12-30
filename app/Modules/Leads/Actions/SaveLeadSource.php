@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
 class SaveLeadSource
 {
     /** The options this Action sets; others, such as a client's own, stay. */
-    private const array OPTIONS = ['fields', 'default_tags', 'default_channel', 'captcha', 'honeypot', 'allowed_origins', 'success_url', 'submit_label', 'keep_unfinished', 'consent_text'];
+    private const array OPTIONS = ['fields', 'default_tags', 'default_channel', 'captcha', 'honeypot', 'allowed_origins', 'success_url', 'submit_label', 'keep_unfinished', 'consent_text', 'finder'];
 
     public function __construct(
         private readonly LeadSourceRules $rules,
@@ -45,7 +45,7 @@ class SaveLeadSource
                 ? $this->newForm($data->name)
                 : LeadSource::query()->lockForUpdate()->findOrFail($source->id);
 
-            $options = $this->rules->options($source->type, $data);
+            $options = $this->rules->options($source, $data);
             $fields = $this->fields($source, $data, $options);
 
             $source->name = $this->rules->name($data->name);

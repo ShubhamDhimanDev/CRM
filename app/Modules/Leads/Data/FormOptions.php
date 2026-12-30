@@ -24,6 +24,17 @@ final readonly class FormOptions
     public const string CONSENT_FIELD = 'crm_consent';
 
     /**
+     * What the product finder of the embedded form adds (DES-0032): the ids of
+     * the chosen products, the chosen details (`crm_search.<key>`) and the
+     * words searched for.
+     */
+    public const string PRODUCTS_FIELD = 'crm_products';
+
+    public const string SEARCH_FIELD = 'crm_search';
+
+    public const string WORDS_FIELD = 'crm_words';
+
+    /**
      * What the visitor agrees to, unless the form has its own text.
      */
     public const string DEFAULT_CONSENT_TEXT = 'If I do not finish this form, you may keep what I typed and contact me about it.';
@@ -33,6 +44,9 @@ final readonly class FormOptions
      * @param  string|null  $successUrl  The page to go to afterwards
      * @param  bool  $keepsUnfinished  Whether visitors are asked if an unfinished form may be kept; never with a captcha, whose answer works only once
      * @param  array<string, array{label: string|null, required: bool}>  $fields  How the embedded form shows its fields, by name and in order
+     * @param  bool  $hasFinder  Whether visitors can look for products above the form
+     * @param  list<string>  $finderFields  Keys of the catalogue's custom fields they choose by
+     * @param  bool  $finderShowsPrices  Whether they see the sell prices
      */
     private function __construct(
         public bool $requiresCaptcha,
@@ -43,6 +57,9 @@ final readonly class FormOptions
         public bool $keepsUnfinished,
         public string $consentText,
         public array $fields,
+        public bool $hasFinder,
+        public array $finderFields,
+        public bool $finderShowsPrices,
     ) {}
 
     public static function of(LeadSource $source): self
@@ -54,6 +71,8 @@ final readonly class FormOptions
         $submitLabel = $options['submit_label'] ?? null;
         $consentText = $options['consent_text'] ?? null;
         $fields = $options['fields'] ?? null;
+        $finder = $options['finder'] ?? null;
+        $finderFields = is_array($finder) ? $finder['fields'] ?? null : null;
 
         return new self(
             requiresCaptcha: ($options['captcha'] ?? false) === true,
@@ -64,6 +83,9 @@ final readonly class FormOptions
             keepsUnfinished: ($options['keep_unfinished'] ?? false) === true && ($options['captcha'] ?? false) !== true,
             consentText: is_string($consentText) && $consentText !== '' ? $consentText : __(self::DEFAULT_CONSENT_TEXT),
             fields: self::fields(is_array($fields) ? $fields : []),
+            hasFinder: is_array($finder),
+            finderFields: array_values(array_filter(is_array($finderFields) ? $finderFields : [], is_string(...))),
+            finderShowsPrices: is_array($finder) && ($finder['prices'] ?? false) === true,
         );
     }
 

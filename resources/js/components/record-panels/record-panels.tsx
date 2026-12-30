@@ -4,6 +4,7 @@ import { CompanyCreditPanel } from '@/components/billing/company-credit-panel';
 import { DealInvoicesPanel } from '@/components/billing/deal-invoices-panel';
 import { ContactMarketingPanel } from '@/components/communications/contact-marketing-panel';
 import { DealAttributionPanel } from '@/components/leads/deal-attribution-panel';
+import { DealProductsPanel } from '@/components/leads/deal-products-panel';
 import { DealScorePanel } from '@/components/leads/deal-score-panel';
 import { InvoicePaymentsPanel } from '@/components/payments/invoice-payments-panel';
 import { CompanyDealsPanel } from '@/components/pipelines/company-deals-panel';
@@ -31,6 +32,7 @@ const components: Record<string, PanelComponent> = {
     'communications/contact-marketing':
         ContactMarketingPanel as unknown as PanelComponent,
     'leads/deal-attribution': DealAttributionPanel as unknown as PanelComponent,
+    'leads/deal-products': DealProductsPanel as unknown as PanelComponent,
     'leads/deal-score': DealScorePanel as unknown as PanelComponent,
     'payments/invoice-payments':
         InvoicePaymentsPanel as unknown as PanelComponent,

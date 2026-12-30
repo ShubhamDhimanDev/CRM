@@ -14,6 +14,9 @@ final class FieldTargets
 
     public const string DEAL_TITLE = 'deal.title';
 
+    /** A product of the catalogue, by its SKU or name (DES-0032). */
+    public const string PRODUCT = 'product';
+
     public const string CUSTOM_FIELD_PREFIX = 'cf.';
 
     public const string ATTRIBUTION_PREFIX = 'attribution.';
@@ -52,6 +55,7 @@ final class FieldTargets
             ...self::CONTACT,
             self::DEAL_TITLE,
             self::MESSAGE,
+            self::PRODUCT,
             ...array_map(
                 fn (string $name): string => self::ATTRIBUTION_PREFIX.$name,
                 [...self::AUTOMATIC_ATTRIBUTION, ...self::MAPPED_ATTRIBUTION, ...self::CLICK_IDS],

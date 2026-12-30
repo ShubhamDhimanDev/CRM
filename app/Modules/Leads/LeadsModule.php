@@ -54,6 +54,7 @@ class LeadsModule implements ModuleDefinition
             'activities' => DependencyKind::Hard,
             'pipelines' => DependencyKind::Hard,
             'communications' => DependencyKind::Hard,
+            'catalogue' => DependencyKind::Guarded,
         ];
     }
 }
