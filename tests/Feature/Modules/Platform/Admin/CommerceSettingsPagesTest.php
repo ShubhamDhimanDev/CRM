@@ -80,9 +80,9 @@ it('goes away with its module', function (string $page, array $modules) {
     $this->get("admin/{$page}")->assertNotFound();
     $this->put("admin/{$page}", [])->assertNotFound();
 })->with([
-    'quotes' => ['quotes/settings/defaults', ['quotes', 'billing', 'payments']],
-    'invoices' => ['billing/settings/invoicing', ['billing', 'payments']],
-    'online payments' => ['payments/settings/online', ['payments']],
+    'quotes' => ['quotes/settings/defaults', ['quotes', 'billing', 'payments', 'accounting']],
+    'invoices' => ['billing/settings/invoicing', ['billing', 'payments', 'accounting']],
+    'online payments' => ['payments/settings/online', ['payments', 'accounting']],
 ]);
 
 it('offers an invoice after a job only while there are jobs', function () {

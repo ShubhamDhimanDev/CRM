@@ -52,7 +52,7 @@ class ProviderAccountController extends Controller
         }
 
         return Inertia::render('integrations/admin/accounts', [
-            'provider' => ['key' => $definition->key, 'label' => $definition->label],
+            'provider' => ['key' => $definition->key, 'label' => $definition->label, 'accountNoun' => $definition->accountNoun],
             'accounts' => array_map(fn (ProviderAccount $account): array => $account->toArray(), $accounts),
             'connectedId' => IntegrationConnection::query()
                 ->where('provider', $provider)
