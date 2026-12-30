@@ -58,6 +58,10 @@ tags: [modules, architecture, boundaries, phase-1]
 > Notifications route names. Details:
 > [Amendment 2026-12-17: Personal settings pages and route names](#amendment-2026-12-17-personal-settings-pages-and-route-names).
 
+> **Amended 2026-12-30 by [DES-0031](DES-0031-customer-portal.md) (customer portal):** a new
+> optional module `portal` depends on `platform`, `notifications` and `contacts` (H) and on
+> `quotes`, `scheduling` and `billing` (G). Nothing depends on it.
+
 > **Amended 2026-12-26 by [TASK-0137](../tasks/TASK-0137-sales-dashboard-backend.md)
 > (Reporting built):** `reporting` depends on `platform`, `automation`,
 > `pipelines` and `leads` (H), and on nothing else: won revenue is the value of

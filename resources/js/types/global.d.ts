@@ -14,6 +14,8 @@ declare module '@inertiajs/core' {
             brand: Brand;
             auth: Auth;
             sidebarOpen: boolean;
+            /** The customer portal, on the pages behind a public link only. */
+            portalUrl?: string | null;
             /** Signed-in pages only (TASK-0018). */
             navigation?: Navigation;
             /** Enabled module keys; signed-in pages only. */
