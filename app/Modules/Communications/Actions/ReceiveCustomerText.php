@@ -17,7 +17,6 @@ use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Queries\RoleHolders;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Takes in an SMS of a customer (DES-0034): it goes on the timeline of their
@@ -81,7 +80,7 @@ class ReceiveCustomerText
             $this->recordTimelineEntry->handle(new TimelineEntry(
                 type: self::RECEIVED,
                 subject: $record,
-                summary: __('SMS received: :text', ['text' => Str::squish($body)]),
+                summary: __('SMS received'),
                 context: $record,
                 contactId: $contact->id,
                 body: $body,
