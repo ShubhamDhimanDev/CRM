@@ -34,7 +34,7 @@ class ProviderAppController extends Controller
         abort_if($definition?->appForm() === null, 404);
 
         return Inertia::render('integrations/admin/setup', [
-            'provider' => ['key' => $definition->key, 'label' => $definition->label, 'description' => $definition->description],
+            'provider' => ['key' => $definition->key, 'label' => $definition->label, 'description' => $definition->description, 'accountNoun' => $definition->accountNoun],
             'steps' => array_map(fn (string $step): string => __($step), $definition->setupSteps),
             'fields' => $this->fields($definition),
             'redirectUri' => $addresses->redirectUri($definition->key),

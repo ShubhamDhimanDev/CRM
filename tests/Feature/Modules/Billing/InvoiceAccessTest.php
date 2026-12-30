@@ -178,6 +178,7 @@ it('hides cost prices from who may not see them', function (bool $seesCost) {
 it('answers 404 while Billing is switched off, also on the link of a customer', function () {
     $invoice = MoneyFixtures::issuedInvoice();
     $link = MoneyFixtures::link($invoice);
+    app(SetModuleEnabled::class)->handle(null, 'accounting', false);
     app(SetModuleEnabled::class)->handle(null, 'payments', false);
     app(SetModuleEnabled::class)->handle(null, 'billing', false);
 

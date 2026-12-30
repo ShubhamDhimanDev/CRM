@@ -11,4 +11,5 @@ return [
     ['key' => 'payments', 'enabled' => true],
     ['key' => 'scheduling', 'enabled' => true],
     ['key' => 'reporting', 'enabled' => true],
+    ['key' => 'accounting', 'enabled' => true],
 ];

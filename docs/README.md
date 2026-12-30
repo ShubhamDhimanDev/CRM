@@ -47,6 +47,10 @@ _Last updated: 2026-12-30_
   emails (#56 without SMS, TASK-0330 and TASK-0331, in review).
   Consent beforehand is a user decision (2026-12-30).
   [DES-0033](designs/DES-0033-email-campaigns.md) approved.
+- **Accounting sync (2026-12-30):** invoices, credit notes, payments and refunds go to Xero
+  (#51, TASK-0350 and TASK-0351, in review). Xero is a user decision (2026-12-30). Built with
+  simulated answers; a real account has to be connected to check it.
+  [DES-0035](designs/DES-0035-accounting-sync-xero.md) waits for the user.
 - **Requirements:**
   [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
   baseline (70 capabilities), approved 2026-12-10.

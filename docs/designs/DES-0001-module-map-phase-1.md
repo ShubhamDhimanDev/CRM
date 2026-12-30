@@ -21,12 +21,17 @@ related:
         REV-0010,
         REV-0011,
     ]
-amended_by: [DES-0009, TASK-0016, REV-0011, REV-0010, TASK-0032, TASK-0137]
+amended_by:
+    [DES-0009, TASK-0016, REV-0011, REV-0010, TASK-0032, TASK-0137, DES-0035]
 superseded_by:
 tags: [modules, architecture, boundaries, phase-1]
 ---
 
 # DES-0001: Module map and Phase 1 module contents
+
+> **Amended 2026-12-30 by [DES-0035](DES-0035-accounting-sync-xero.md):** new optional module
+> Accounting (`accounting`), which depends hard on Platform, Notifications, Contacts, Billing
+> and Payments. It holds the accounting contract that was planned in Billing.
 
 > **Amended 2026-12-11 by [DES-0009](DES-0009-money-tax-catalogue-quotes-numbering.md):**
 > Platform's public surface gains `Data\Money`, `Data\Currency`,
