@@ -6,10 +6,10 @@ use App\Models\User;
 use App\Modules\Automation\Contracts\Clock;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Platform\Contracts\Settings;
+use App\Modules\Platform\Data\CursorPage;
 use App\Modules\Scheduling\Enums\ServiceReminderStatus;
 use App\Modules\Scheduling\Models\Booking;
 use App\Modules\Scheduling\Models\ServiceReminder;
-use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -42,9 +42,9 @@ class ServiceReminderRows
     /**
      * Those of every contact the user may change.
      *
-     * @return CursorPaginator<int, covariant array<string, mixed>>
+     * @return array{data: list<ReminderRow>, prev_page_url: string|null, next_page_url: string|null}
      */
-    public function page(User $user, string $show): CursorPaginator
+    public function page(User $user, string $show): array
     {
         $clock = Clock::fromSettings($this->settings);
         $until = $clock->addDays($clock->now(), self::DUE_WITHIN_DAYS);
@@ -59,7 +59,7 @@ class ServiceReminderRows
         $reminders = $page->with(['contact', 'asset'])->cursorPaginate(self::PER_PAGE)->withQueryString();
         $rows = collect($this->rows(collect($reminders->items()), $user))->keyBy('id');
 
-        return $reminders->through(fn (ServiceReminder $reminder): array => $rows[$reminder->id]);
+        return CursorPage::of($reminders, fn (ServiceReminder $reminder): array => $rows[$reminder->id]);
     }
 
     /**
