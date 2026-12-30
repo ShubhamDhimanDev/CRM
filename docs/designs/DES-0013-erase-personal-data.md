@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-30
 related:
     [
         TASK-0144,
@@ -81,10 +81,12 @@ How long documents must be kept differs per country and was not checked for each
 | Tasks about the contact or their deals                    | **Deleted**                                                                                                                                           |
 | Messages the CRM sent                                     | Address, subject, text and attachment list **removed**; channel, state and time stay                                                                  |
 | Emails of connected mailboxes                             | Whole conversations **deleted**, also when a second contact is part of them                                                                           |
+| WhatsApp chats                                            | **Deleted**, with their photos and files                                                                                                              |
 | Deals                                                     | Title becomes "Erased deal 45"; custom fields and the note on why it was lost **removed**. Pipeline, stage, value, dates, owner and lost reason stay  |
 | Where a lead came from                                    | Click ids, referrer, landing page, postcode and suburb **removed**; channel, campaign, form and service area stay                                     |
 | What a lead sent                                          | Content, IP address and browser **removed**; the number at the ad platform stays, so the same lead is not imported again                              |
 | Jobs                                                      | Address, notes, completion note and cancel reason **removed**; date, technician and state stay                                                        |
+| Conversion events                                         | Those not sent yet are **left out**; the record of what was sent stays, it has no customer data                                                       |
 | Quotes that were not accepted                             | Title, texts, lines and PDF **removed**; number, dates and amounts stay                                                                               |
 | **Accepted quotes**                                       | **Stay** with lines, PDF, name and time of acceptance; IP address and browser of the acceptance are removed                                           |
 | Invoice drafts                                            | **Deleted**; they never had a number                                                                                                                  |
@@ -173,7 +175,7 @@ through the deals:
 | Quotes         | Quotes that were not accepted, acceptance details, links   |
 | Scheduling     | Jobs                                                       |
 | Leads          | Submissions, attribution                                   |
-| Communications | Messages, email conversations                              |
+| Communications | Messages, email conversations, chats                       |
 | Activities     | Timeline, tasks                                            |
 | Pipelines      | Deals and their custom fields                              |
 | Contacts       | The contact, merged ones, tags, custom fields              |
@@ -281,3 +283,8 @@ approved. The code differs from "Application structure" in these points:
 - **The architecture test** that lets only the erasing Actions call
   `ScrubAuditEntries` is not written yet; it is on the list of postponed tests
   ([TASK-0043](../tasks/TASK-0043-foundation-test-audit.md)).
+
+## Amendment 2026-12-30: chats and conversion events
+
+WhatsApp chats and conversion events ([DES-0036](DES-0036-whatsapp-chats-meta-conversions.md))
+were added to the tables above. Meta keeps what it already received; ask Meta to delete it.

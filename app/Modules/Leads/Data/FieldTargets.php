@@ -48,7 +48,7 @@ final class FieldTargets
     public const array MAPPED_ATTRIBUTION = ['campaign_id', 'adset_id', 'ad_id', 'form_external_id', 'campaign_name', 'adset_name', 'ad_name', 'form_name', 'postcode', 'locality'];
 
     /** The click ids ad platforms add to a link, taken over by their own name. */
-    public const array CLICK_IDS = ['gclid', 'gbraid', 'wbraid', 'msclkid', 'fbclid', 'ttclid', 'twclid', 'li_fat_id', 'epik', 'rdt_cid'];
+    public const array CLICK_IDS = ['gclid', 'gbraid', 'wbraid', 'msclkid', 'fbclid', 'ctwa_clid', 'ttclid', 'twclid', 'li_fat_id', 'epik', 'rdt_cid'];
 
     /**
      * Every target except the custom fields.

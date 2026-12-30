@@ -29,7 +29,9 @@ export default function ProviderAccounts({
     accounts,
     connectedId,
 }: ProviderAccountsPageProps) {
-    const title = 'Choose a page';
+    const noun = provider.accountNoun;
+    const aNoun = `${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`;
+    const title = `Choose ${aNoun}`;
     const [filter, setFilter] = useState('');
     const form = useForm({
         account: accounts.some(({ id }) => id === connectedId)
@@ -76,8 +78,8 @@ export default function ProviderAccounts({
 
             {accounts.length === 0 ? (
                 <EmptyState
-                    title="No pages found"
-                    description={`${provider.label} shows no page you manage. Sign in with an account that manages the page, and allow the CRM to use it.`}
+                    title={`No ${noun}s found`}
+                    description={`${provider.label} shows no ${noun} you manage. Sign in with an account that manages the ${noun}, and allow the CRM to use it.`}
                 >
                     <Button asChild>
                         <a href={redirect.url(provider.key)}>Sign in again</a>
@@ -87,7 +89,9 @@ export default function ProviderAccounts({
                 <form onSubmit={submit} className="space-y-6">
                     {accounts.length > SHOWN_WITHOUT_FILTER && (
                         <div className="grid gap-2">
-                            <Label htmlFor="account-filter">Find a page</Label>
+                            <Label htmlFor="account-filter">
+                                {`Find ${aNoun}`}
+                            </Label>
                             <Input
                                 id="account-filter"
                                 type="search"
@@ -114,7 +118,7 @@ export default function ProviderAccounts({
                             form.errors.account ? 'account-error' : undefined
                         }
                     >
-                        <legend className="sr-only">Pages</legend>
+                        <legend className="sr-only">{title}</legend>
                         {shown.map((account) => (
                             <label
                                 key={account.id}
@@ -158,8 +162,7 @@ export default function ProviderAccounts({
                     />
                     {isReplacing && (
                         <p role="status" className="text-sm">
-                            This page replaces the one connected now, whose new
-                            leads no longer reach the CRM.
+                            {`This ${noun} replaces the one connected now, which the CRM then stops using.`}
                         </p>
                     )}
 
@@ -171,7 +174,7 @@ export default function ProviderAccounts({
                             }
                         >
                             {form.processing && <Spinner />}
-                            Connect page
+                            {`Connect ${noun}`}
                         </Button>
                         <Button variant="secondary" asChild>
                             <Link href={edit(provider.key)}>Cancel</Link>

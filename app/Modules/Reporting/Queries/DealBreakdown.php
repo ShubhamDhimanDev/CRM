@@ -109,9 +109,10 @@ class DealBreakdown
         $bounds = [$period->from, $period->until];
         $cameIn = 'deals.created_at >= ? and deals.created_at < ?';
         $closed = 'deals.status = ? and deals.closed_at >= ? and deals.closed_at < ?';
+        $online = array_column(SourceType::online(), 'value');
+        $types = implode(', ', array_fill(0, count($online), '?'));
         // Only a customer who wrote online waits for an answer, see LeadResponse.
-        $answered = "{$cameIn} and lead_sources.type in (?, ?) and deals.first_contacted_at is not null";
-        $online = [SourceType::Form->value, SourceType::AdPlatform->value];
+        $answered = "{$cameIn} and lead_sources.type in ({$types}) and deals.first_contacted_at is not null";
 
         return $this->deals->visibleTo($user)
             ->toBase()

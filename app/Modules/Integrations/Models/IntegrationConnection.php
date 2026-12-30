@@ -106,6 +106,14 @@ class IntegrationConnection extends Model
     }
 
     /**
+     * A plain value such as the id of an account.
+     */
+    public function setting(string $key): ?string
+    {
+        return $this->settings[$key] ?? null;
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

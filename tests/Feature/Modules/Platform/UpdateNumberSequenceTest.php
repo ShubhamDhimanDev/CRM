@@ -99,6 +99,7 @@ it('is for who may change the commerce settings', function (DefaultRole $role, i
 ]);
 
 it('hides the numbering of a module that is switched off', function () {
+    app(SetModuleEnabled::class)->handle(null, 'accounting', false);
     app(SetModuleEnabled::class)->handle(null, 'payments', false);
     app(SetModuleEnabled::class)->handle(null, 'billing', false);
 

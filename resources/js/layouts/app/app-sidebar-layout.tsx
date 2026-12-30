@@ -6,10 +6,15 @@ import { AppTopBar } from '@/components/app-top-bar';
 import { PageTransition } from '@/components/page-transition';
 import type { AppLayoutProps } from '@/types';
 
-/** Pages with their own side menu, which stays still between them. */
+/** Pages with a side menu or list of their own, which stays still between them. */
 function areaOf(component: string): string | null {
     if (component.startsWith('settings/')) {
         return 'settings';
+    }
+
+    // The list of chats stays still while another chat opens beside it.
+    if (component === 'communications/chats') {
+        return 'chats';
     }
 
     return component.includes('/admin/') ? 'admin' : null;

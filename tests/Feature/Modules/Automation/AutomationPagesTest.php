@@ -75,7 +75,7 @@ it('shows a rule in words', function () {
 it('says which module keeps a rule or a step from running', function () {
     $billing = AutomationRule::factory()->create(['name' => 'Zzz', 'trigger' => 'quotes.quote_sent', 'conditions' => [], 'steps' => [['key' => 'remind', 'action' => 'billing.mark_overdue', 'params' => []]]]);
     $unknown = AutomationRule::factory()->create(['name' => 'Aaa']);
-    app(UpdateSettings::class)->handle(null, ModuleSettings::class, ['states' => ['billing' => false, 'payments' => false]]);
+    app(UpdateSettings::class)->handle(null, ModuleSettings::class, ['states' => ['billing' => false, 'payments' => false, 'accounting' => false]]);
 
     $rules = collect($this->get(route('automation.rules.index'))->inertiaProps('rules'))->keyBy('id');
 

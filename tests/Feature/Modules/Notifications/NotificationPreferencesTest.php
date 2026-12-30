@@ -172,6 +172,16 @@ it('shows the types of enabled modules with the user\'s effective choices', func
                             ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
                         ],
                     ],
+                    [
+                        'key' => 'communications.chat_message',
+                        'label' => 'New chat message',
+                        'description' => 'When a customer you look after writes in WhatsApp, once until the chat is read.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => false, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                            ['channel' => 'push', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
                 ],
             ], [
                 'module' => 'pipelines',
@@ -335,6 +345,20 @@ it('shows the types of enabled modules with the user\'s effective choices', func
                     ],
                 ],
             ], [
+                'module' => 'accounting',
+                'label' => 'Accounting',
+                'types' => [
+                    [
+                        'key' => 'accounting.sync_problem',
+                        'label' => 'Accounting sync problem',
+                        'description' => 'When invoices could not be sent to the accounting system, or need something done there.',
+                        'inApp' => true,
+                        'channels' => [
+                            ['channel' => 'mail', 'enabled' => true, 'configurable' => true, 'mandatory' => false, 'available' => true],
+                        ],
+                    ],
+                ],
+            ], [
                 'module' => 'reporting',
                 'label' => 'Reporting',
                 'types' => [
@@ -439,8 +463,8 @@ it('refuses more entries than there are choosable type and channel pairs', funct
     $choice = ['type' => NotificationTypes::ENTRY_POSTED, 'channel' => 'mail', 'enabled' => false];
 
     $this->actingAs($user)
-        ->patch(route('notifications.preferences.update'), ['preferences' => array_fill(0, 43, $choice)])
-        ->assertSessionHasErrors(['preferences' => 'The preferences field must not have more than 42 items.']);
+        ->patch(route('notifications.preferences.update'), ['preferences' => array_fill(0, 46, $choice)])
+        ->assertSessionHasErrors(['preferences' => 'The preferences field must not have more than 45 items.']);
 
     expect(storedChoices($user))->toBe([]);
 });

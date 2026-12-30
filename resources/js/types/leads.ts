@@ -4,6 +4,7 @@ import type { MergeFieldGroup, TemplatePreview } from './templates';
 export type LeadSourceType =
     | 'form'
     | 'ad_platform'
+    | 'chat'
     | 'manual'
     | 'import'
     | 'phone';
@@ -193,6 +194,29 @@ export type LeadChannelsSettingsValues = { channels: LeadChannel[] };
 export type LeadCaptureSettingsValues = {
     dedupe_window_hours: number;
     manual_source_id: number | null;
+    chat_quiet_days: number;
+};
+
+export type ConversionSettingsValues = {
+    enabled: boolean;
+    qualified_stage_ids: number[];
+};
+
+export type ConversionOverview = {
+    /** The connected ad platforms events go to. */
+    platforms: string[];
+    connectUrl: string | null;
+    stages: { value: number; label: string; pipeline: string }[];
+    recent: {
+        id: number;
+        event: string;
+        status: 'queued' | 'sent' | 'failed' | 'skipped';
+        statusLabel: string;
+        error: string | null;
+        occurredAt: string;
+        /** Null when the user may not see the deal. */
+        deal: { title: string; url: string } | null;
+    }[];
 };
 
 export type LeadEscalationSettingsValues = {

@@ -52,6 +52,12 @@ to come.
 - **Email:** each user connects their own Google Workspace mailbox, writes to
   customers from a contact or deal and sees the answers there; a conversation can
   be private.
+- **WhatsApp:** customers write to the WhatsApp number of the business, staff read and answer
+  on the page Chats, and somebody new becomes a lead. Works once a WhatsApp Business account
+  is connected; Meta charges for some messages.
+- **Conversion events:** the CRM can tell Meta which leads of its ads became qualified or
+  bought. This sends customer data to Meta. Off until switched on under Admin, Leads,
+  Conversion events, where it says what is sent.
 - **Quotes:** catalogue with price changes and import, quotes with versions, PDF,
   a page where the customer accepts, follow-up tasks.
 - **Invoices and payments:** invoices by hand or automatic, voiding,
@@ -72,6 +78,13 @@ to come.
   conversion.
 - **Reports:** sales by owner, and leads, wins and won value by source, channel and
   campaign, as CSV and PDF, and by email every week or month once switched on.
+
+### Accounting
+
+- **Accounting sync with Xero:** issued invoices, credit notes, payments and refunds go to
+  Xero every few minutes, with the customer. What Xero refuses shows on the invoice, with the
+  reason. Off until Xero is connected and the sync is switched on under Admin, Commerce,
+  Accounting sync. Payments entered in Xero do not come back.
 
 ### Company accounts
 

@@ -18,6 +18,7 @@ related:
         DES-0013,
         TASK-0152,
         DES-0021,
+        DES-0036,
         ADR-0007,
     ]
 tags: [privacy, compliance, personal-data, client-setup]
@@ -42,50 +43,57 @@ privacy notice says and how long data may be kept.
 Only the services a client switches on get anything. List those in the privacy
 notice, with the country where each one keeps the data.
 
-| Service                                                       | When                           | What it gets                                                                                                                                             |
-| ------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hosting provider of the server                                | Always                         | Everything: the database, uploaded files and logs                                                                                                        |
-| Email provider (SMTP)                                         | Always                         | Address of the receiver and the whole email with its attachments (quotes, invoices, receipts, reminders, alerts to staff)                                |
-| Stripe                                                        | Online payments connected      | Amount, invoice number, the customer's email address, and the card details the customer types on Stripe's page; the CRM never sees the card              |
-| Meta (Facebook, Instagram)                                    | Meta lead forms connected      | Nothing about customers: the CRM collects the leads that people gave to Meta                                                                             |
-| Google reCAPTCHA or Cloudflare Turnstile                      | Chosen for a website form      | The visitor's IP address, and what the script of the service reads in the visitor's browser                                                              |
-| Google (Gmail)                                                | A user connects their mailbox  | The emails staff write in the CRM. The CRM reads the sender and recipients of each new email in that mailbox, and keeps only emails with a known contact |
-| Push services of browsers (Google, Mozilla, Apple, Microsoft) | A user switches on push alerts | An encrypted alert for that user's browser; it can name a customer or deal, but the push service cannot read it                                          |
-| Twilio                                                        | Connected for SMS and calls    | Phone numbers of customers and of staff who gave theirs, the text of every SMS, and when and how long a call was. Twilio keeps its own log               |
-| Object storage                                                | Files kept outside the server  | Uploaded files and PDFs                                                                                                                                  |
+| Service                                                       | When                                                              | What it gets                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hosting provider of the server                                | Always                                                            | Everything: the database, uploaded files and logs                                                                                                                                                                                                                                              |
+| Email provider (SMTP)                                         | Always                                                            | Address of the receiver and the whole email with its attachments (quotes, invoices, receipts, reminders, alerts to staff)                                                                                                                                                                      |
+| Stripe                                                        | Online payments connected                                         | Amount, invoice number, the customer's email address, and the card details the customer types on Stripe's page; the CRM never sees the card                                                                                                                                                    |
+| Meta (Facebook, Instagram)                                    | Meta lead forms connected                                         | Nothing about customers: the CRM collects the leads that people gave to Meta                                                                                                                                                                                                                   |
+| Xero                                                          | Xero connected and the accounting sync on                         | Name, email address, phone, address and business number of customers with an invoice, and their invoices, credit notes, payments and refunds. Erasing a contact in the CRM does not erase them in Xero                                                                                         |
+| Meta (WhatsApp)                                               | A WhatsApp number connected                                       | The messages staff write to customers, with the phone number or WhatsApp id of the customer. Meta also handles what customers write                                                                                                                                                            |
+| Meta (conversion events)                                      | Switched on under Admin, Leads, Conversion events; off by default | Only about customers who came from an ad of Meta: that they became a lead, were qualified or bought, and when; email address and phone number as a hash, which Meta can match with its users; the number of the lead or ad click; value and currency of a won deal. For WhatsApp ads no hashes |
+| Google reCAPTCHA or Cloudflare Turnstile                      | Chosen for a website form                                         | The visitor's IP address, and what the script of the service reads in the visitor's browser                                                                                                                                                                                                    |
+| Google (Gmail)                                                | A user connects their mailbox                                     | The emails staff write in the CRM. The CRM reads the sender and recipients of each new email in that mailbox, and keeps only emails with a known contact                                                                                                                                       |
+| Push services of browsers (Google, Mozilla, Apple, Microsoft) | A user switches on push alerts                                    | An encrypted alert for that user's browser; it can name a customer or deal, but the push service cannot read it                                                                                                                                                                                |
+| Twilio                                                        | Connected for SMS and calls                                       | Phone numbers of customers and of staff who gave theirs, the text of every SMS, and when and how long a call was. Twilio keeps its own log                                                                                                                                                     |
+| Object storage                                                | Files kept outside the server                                     | Uploaded files and PDFs                                                                                                                                                                                                                                                                        |
 
 - The font of the CRM is part of the release and comes from the client's own
   server, so no font service sees visitors.
 - There is no analytics or advertising script in the CRM.
 - Calls through Twilio are not recorded.
+- Conversion events share personal data for advertising. Before switching them on, name them in
+  the privacy notice and check whether the law asks for consent.
 - Tell staff before they connect a mailbox: colleagues who can see a contact can
   read its emails, unless the conversation is marked private
   ([DES-0012](../designs/DES-0012-mailbox-two-way-email.md)).
 
 ## What is kept, and for how long
 
-| Data                                                       | Kept                                                                                                                                              |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contacts, deals, quotes, invoices, payments, jobs          | Until somebody deletes or erases them; a deleted contact is erased after 30 days                                                                  |
-| Notes, calls, messages to customers                        | As long as their contact or deal; the texts of messages are encrypted in the database                                                             |
-| Service reminders, with the vehicle                        | As long as the contact; deleted when it is erased                                                                                                 |
-| Sign-in links to the customer portal, with the address     | Up to two days after the link ran out                                                                                                             |
-| Photos and signatures of jobs                              | As long as the job; deleted when the contact is erased                                                                                            |
-| Emails of connected mailboxes                              | As long as their contact, also after disconnecting; texts and addresses are encrypted in the database. Received files are not copied, only listed |
-| When an email of the CRM was first opened, and how often   | As long as the message; can be switched off under Admin, Reviews and tracking                                                                     |
-| Calls through the phone service                            | The record behind a call 90 days, or until the contact is erased; the entry on the timeline as long as the contact or deal                        |
-| Phone number of a user                                     | Until the user removes it                                                                                                                         |
-| Who unsubscribed from follow-up emails                     | For ever, as a hash of the address and phone number, so an erased customer is not written to again                                                |
-| Who agreed to marketing emails, how and when               | As long as the contact, with the address, also after withdrawing, as proof; deleted when it is erased                                             |
-| What a lead sent (with IP address and browser)             | 365 days; refused ones (spam, invalid) 30 days                                                                                                    |
-| What a visitor typed in a form they did not send           | Only when they ticked the box that asks. 30 minutes, then it becomes a lead; what was typed is deleted from the inbound log after 30 days         |
-| Name, time, IP address and browser of a quote's acceptance | As long as the quote; IP address and browser go when the contact is erased                                                                        |
-| Messages of outside services (webhooks), encrypted         | 30 days when handled, 90 days otherwise                                                                                                           |
-| Alerts to staff                                            | 90 days after creation when read, 180 days at most                                                                                                |
-| Files of exports and imports                               | 7 days                                                                                                                                            |
-| Automation log                                             | Finished steps 90 days                                                                                                                            |
-| Failed background jobs                                     | 30 days                                                                                                                                           |
-| Audit log (old and new values, IP address of staff)        | For ever; only erasing a contact removes names and values from its entries                                                                        |
+| Data                                                       | Kept                                                                                                                                                     |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contacts, deals, quotes, invoices, payments, jobs          | Until somebody deletes or erases them; a deleted contact is erased after 30 days                                                                         |
+| Notes, calls, messages to customers                        | As long as their contact or deal; the texts of messages are encrypted in the database                                                                    |
+| Service reminders, with the vehicle                        | As long as the contact; deleted when it is erased                                                                                                        |
+| Sign-in links to the customer portal, with the address     | Up to two days after the link ran out                                                                                                                    |
+| Photos and signatures of jobs                              | As long as the job; deleted when the contact is erased                                                                                                   |
+| Emails of connected mailboxes                              | As long as their contact, also after disconnecting; texts and addresses are encrypted in the database. Received files are not copied, only listed        |
+| WhatsApp chats, with photos and files                      | As long as the contact; texts are encrypted in the database. Deleted when the contact is erased. The first message of a new lead is also in its timeline |
+| Which conversion events were sent to Meta                  | As long as the deal, without customer data                                                                                                               |
+| When an email of the CRM was first opened, and how often   | As long as the message; can be switched off under Admin, Reviews and tracking                                                                            |
+| Calls through the phone service                            | The record behind a call 90 days, or until the contact is erased; the entry on the timeline as long as the contact or deal                               |
+| Phone number of a user                                     | Until the user removes it                                                                                                                                |
+| Who unsubscribed from follow-up emails                     | For ever, as a hash of the address and phone number, so an erased customer is not written to again                                                       |
+| Who agreed to marketing emails, how and when               | As long as the contact, with the address, also after withdrawing, as proof; deleted when it is erased                                                    |
+| What a lead sent (with IP address and browser)             | 365 days; refused ones (spam, invalid) 30 days                                                                                                           |
+| What a visitor typed in a form they did not send           | Only when they ticked the box that asks. 30 minutes, then it becomes a lead; what was typed is deleted from the inbound log after 30 days                |
+| Name, time, IP address and browser of a quote's acceptance | As long as the quote; IP address and browser go when the contact is erased                                                                               |
+| Messages of outside services (webhooks), encrypted         | 30 days when handled, 90 days otherwise                                                                                                                  |
+| Alerts to staff                                            | 90 days after creation when read, 180 days at most                                                                                                       |
+| Files of exports and imports                               | 7 days                                                                                                                                                   |
+| Automation log                                             | Finished steps 90 days                                                                                                                                   |
+| Failed background jobs                                     | 30 days                                                                                                                                                  |
+| Audit log (old and new values, IP address of staff)        | For ever; only erasing a contact removes names and values from its entries                                                                               |
 
 These times are part of the code, not settings. They only work while the
 scheduler runs ([queue workers and the scheduler](queue-workers-and-scheduler.md)).
@@ -125,7 +133,7 @@ scheduler runs ([queue workers and the scheduler](queue-workers-and-scheduler.md
 
 ### Delete a contact made by mistake
 
-1. A contact without deals, quotes, invoices, messages, emails and jobs can be
+1. A contact without deals, quotes, invoices, messages, chats, emails and jobs can be
    deleted on its page. It disappears from every page and list.
 2. After 30 days the scheduler erases its personal data for good. The same happens
    to a contact that was merged into another one.

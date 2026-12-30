@@ -289,8 +289,9 @@ final class CoreActions
             self::sensitive('integrations.connections.update', $area, "Change a connection. A key left out keeps its value. {$secrets}"),
             self::change('integrations.connections.check', $area, 'Check a connection now. The result is in the list a moment later.'),
             self::sensitive('integrations.connections.destroy', $area, 'Disconnect a service and delete its keys.'),
-            self::read('integrations.apps.edit', $area, 'Read the setup steps and addresses of a service that is connected by signing in, such as Meta or Google.'),
+            self::read('integrations.apps.edit', $area, 'Read the setup steps and addresses of a service that is connected by signing in, such as Meta, Google or Xero.'),
             self::sensitive('integrations.apps.update', $area, "Save the app details of such a service. The sign-in itself is done in the admin panel. {$secrets}"),
+            self::sensitive('accounting.sync.run', $area, 'Send invoices, credit notes, payments and refunds to the accounting system now, and try those with a problem again. It runs by itself every few minutes too. Needs no fields; how it went is in the settings section accounting, sync.'),
         ];
     }
 

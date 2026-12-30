@@ -18,6 +18,7 @@ import type { BreadcrumbItem, LeadSourcePageProps } from '@/types';
 const DESCRIPTIONS: Record<LeadSourcePageProps['type'], string> = {
     form: 'A form on a website that brings leads into the CRM.',
     ad_platform: 'Leads from the forms of an ad platform.',
+    chat: 'Customers who write in a messaging app. While this source is off, their chats still arrive, but do not become leads.',
     manual: 'Leads people enter by hand. This source is always on.',
     import: 'Leads from imported files. This source is always on.',
     phone: 'Calls to the business number that nobody answered, and SMS from people the CRM does not know. Needs a connected phone service.',
@@ -61,7 +62,9 @@ export default function LeadSourceAdmin({
                     )}
                     {source &&
                         !source.isArchived &&
-                        (type === 'ad_platform' || type === 'phone') && (
+                        (type === 'ad_platform' ||
+                            type === 'chat' ||
+                            type === 'phone') && (
                             <SourceSwitch source={source} />
                         )}
                 </div>

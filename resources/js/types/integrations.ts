@@ -31,7 +31,13 @@ export type ProviderAppField = ProviderField & {
 };
 
 export type ProviderSetupPageProps = {
-    provider: { key: string; label: string; description: string };
+    provider: {
+        key: string;
+        label: string;
+        description: string;
+        /** What one account is called there: a page, an organisation. */
+        accountNoun: string;
+    };
     /** What to do in the client's own app, in order. */
     steps: string[];
     fields: ProviderAppField[];
@@ -54,7 +60,7 @@ export type ProviderSetupPageProps = {
 export type ProviderAccount = { id: string; name: string };
 
 export type ProviderAccountsPageProps = {
-    provider: { key: string; label: string };
+    provider: { key: string; label: string; accountNoun: string };
     accounts: ProviderAccount[];
     /** The account that is connected now. */
     connectedId: string | null;

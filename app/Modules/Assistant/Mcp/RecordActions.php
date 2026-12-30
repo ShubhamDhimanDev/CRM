@@ -38,6 +38,7 @@ final class RecordActions
         'reporting.reports.export' => self::FILE,
         'reporting.ad-spend.export' => self::FILE,
         'communications.emails.attachment' => self::FILE,
+        'communications.chats.file' => self::FILE,
         'scheduling.bookings.photos.show' => self::FILE,
         'scheduling.bookings.signature.show' => self::FILE,
         'scheduling.bookings.signature.store' => 'The customer signs on the screen of the technician.',
@@ -96,6 +97,7 @@ final class RecordActions
             ...self::bookings(),
             ...self::catalogue(),
             ...self::emails(),
+            ...self::chats(),
             ...self::general(),
         ];
     }
@@ -429,6 +431,33 @@ final class RecordActions
             self::sensitive('communications.emails.threads.private', $area, 'Set who can read a conversation of your mailbox.', ['is_private' => 'required; true for only you, false for everybody who can see the record'], self::TARGET_PERMISSIONS),
             self::read('communications.mailbox.show', $area, 'See whether your own mailbox is connected. Connecting is done in the browser.'),
             self::sensitive('communications.mailbox.destroy', $area, 'Disconnect your own mailbox.'),
+        ];
+    }
+
+    /**
+     * @return list<AdminAction>
+     */
+    private static function chats(): array
+    {
+        $area = 'Chats';
+        $use = ['communications.chat.use'];
+
+        return [
+            self::read('communications.chats.index', $area, 'List the WhatsApp chats of the contacts you can see, the last one first. Ask for only ["list"].', [
+                'filter' => 'optional; open, unread or done',
+                'search' => 'optional; name, email or phone number of the customer',
+                'limit' => 'optional; how many to read',
+            ], $use),
+            self::read('communications.chats.show', $area, 'Read a chat. "windowEndsAt" is until when any text may be sent; without it only a template. Ask for only ["chat"].', ['messages' => 'optional; how many of the last messages to read'], $use),
+            self::read('communications.chats.templates', $area, 'List the texts Meta approved, which may be sent at any time. Meta charges for them.', permissions: $use),
+            self::sensitive('communications.chats.reply', $area, 'Send the customer a WhatsApp message. Give either a text or a template with its values. Meta may charge for it.', [
+                'key' => 'a new UUID for each message; the same key again sends nothing',
+                'text' => 'the message; only while "windowEndsAt" of communications.chats.show is set',
+                'template' => 'an object {name, language} from communications.chats.templates',
+                'values' => 'a list with one text for each place of the template',
+            ], $use),
+            self::change('communications.chats.read', $area, 'Mark a chat as read.', ['last_message_id' => 'required; id of the last message in communications.chats.show'], $use),
+            self::change('communications.chats.done', $area, 'Mark a chat as done, or open it again.', ['is_done' => 'required; true or false'], $use),
         ];
     }
 

@@ -51,8 +51,8 @@ class IntegrationsModule implements ModuleDefinition
     }
 
     /**
-     * Payments is guarded: its adapters are available only while it is
-     * switched on (`ProviderDefinition::$module`).
+     * Payments and Accounting are guarded: their adapters are available only
+     * while they are switched on (`ProviderDefinition::$module`).
      */
     public static function dependencies(): array
     {
@@ -63,6 +63,7 @@ class IntegrationsModule implements ModuleDefinition
             'communications' => DependencyKind::Hard,
             'leads' => DependencyKind::Hard,
             'payments' => DependencyKind::Guarded,
+            'accounting' => DependencyKind::Guarded,
         ];
     }
 }

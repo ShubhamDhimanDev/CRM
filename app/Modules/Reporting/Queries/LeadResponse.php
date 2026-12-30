@@ -62,7 +62,7 @@ class LeadResponse
      */
     private function sentIn(User $user, ReportPeriod $period): Builder
     {
-        $online = LeadSource::query()->whereIn('type', [SourceType::Form, SourceType::AdPlatform])->select('id');
+        $online = LeadSource::query()->whereIn('type', SourceType::online())->select('id');
 
         return $this->deals->visibleTo($user)
             ->where('created_at', '>=', $period->from)

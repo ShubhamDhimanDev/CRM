@@ -51,6 +51,14 @@ _Last updated: 2026-12-30_
   customers and staff and SMS campaigns through Twilio, the user's choice (#12, #13, #25, #32,
   #56, TASK-0340 to TASK-0344, in review). Off until an account is connected; not checked with a
   real one. [DES-0034](designs/DES-0034-sms-and-phone-calls.md) waits for the user.
+- **WhatsApp chats and conversion events (2026-12-30):** #11 and #10 built, in review
+  (TASK-0360 to TASK-0363), tried with simulated messages only. Conversion events send
+  customer data to Meta and stay off until the user decides.
+  [DES-0036](designs/DES-0036-whatsapp-chats-meta-conversions.md) waits for the user.
+- **Accounting sync (2026-12-30):** invoices, credit notes, payments and refunds go to Xero
+  (#51, TASK-0350 and TASK-0351, in review). Xero is a user decision (2026-12-30). Built with
+  simulated answers; a real account has to be connected to check it.
+  [DES-0035](designs/DES-0035-accounting-sync-xero.md) waits for the user.
 - **Requirements:**
   [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
   baseline (70 capabilities), approved 2026-12-10.

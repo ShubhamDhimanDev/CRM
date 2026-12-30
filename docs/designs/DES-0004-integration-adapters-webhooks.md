@@ -21,12 +21,17 @@ related:
         ADR-0006,
         ADR-0007,
     ]
-amended_by: [TASK-0032, TASK-0059, TASK-0063, TASK-0064, TASK-0080, TASK-0107]
+amended_by:
+    [TASK-0032, TASK-0059, TASK-0063, TASK-0064, TASK-0080, TASK-0107, DES-0035]
 superseded_by:
 tags: [integrations, adapters, oauth, webhooks, http, security]
 ---
 
 # DES-0004: Integration adapters, connections and webhook ingestion
+
+> **Amended 2026-12-30 by [DES-0035](DES-0035-accounting-sync-xero.md):** the accounting
+> contract is `AccountingSystem` in the new module Accounting, not `AccountingSync` in Billing.
+> `ProviderDefinition` gains `accountNoun`, what is chosen after the sign-in.
 
 > **Amended 2026-12-21 by [TASK-0032](../tasks/TASK-0032-webhook-pipeline-outbound-http.md)
 > (user decision 2026-12-21: Integrations is optional, DES-0001 D12):** I6 also
