@@ -52,11 +52,11 @@ test('the picture is left out while tracking is off', function (bool $isOn) {
 test('an admin sets the review link, which must be a safe web address', function () {
     $this->actingAs(staffMember(DefaultRole::Admin));
     $section = ['module' => 'communications', 'section' => 'follow-up'];
-    $values = ['review_url' => 'https://example.com/review', 'review_interval_days' => 90, 'track_opens' => false];
+    $values = ['review_url' => 'https://example.com/review', 'review_interval_days' => 90, 'track_opens' => false, 'campaign_emails_per_hour' => 60];
 
     $this->get(route('admin.settings.edit', $section))->assertInertia(fn (AssertableInertia $page) => $page
         ->component('communications/admin/settings/follow-up')
-        ->where('values', ['review_url' => null, 'review_interval_days' => 180, 'track_opens' => true]));
+        ->where('values', ['review_url' => null, 'review_interval_days' => 180, 'track_opens' => true, 'campaign_emails_per_hour' => 500]));
     $this->put(route('admin.settings.update', $section), [...$values, 'review_url' => 'javascript:alert(1)'])->assertSessionHasErrors('review_url');
     $this->put(route('admin.settings.update', $section), $values)->assertSessionHasNoErrors();
 

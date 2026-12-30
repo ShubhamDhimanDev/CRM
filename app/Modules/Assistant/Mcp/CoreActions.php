@@ -36,6 +36,10 @@ final class CoreActions
         'emails' => 'required; a list of 1 to 10 objects {id (null for a new one), wait_value (whole number), wait_unit (hours or days, from when the deal entered the stage), send_at (09:00 or null, days only), subject, body (Markdown with merge fields)}',
     ];
 
+    private const array CAMPAIGN_FILTERS = [
+        'filters' => 'a list of objects {filter, operator, value} from the filters of communications.campaigns.create; every one has to match; empty for all customers',
+    ];
+
     private const array SEQUENCE_PREVIEW = [
         'subject' => 'required; text with merge fields',
         'body' => 'required; Markdown with merge fields',
@@ -246,6 +250,19 @@ final class CoreActions
             self::sensitive('leads.email-sequences.update', $area, 'Change an email sequence. Customers receive the new texts from then on. Send every email back with its id; one that is left out is removed.', self::SEQUENCE_EMAILS),
             self::sensitive('leads.email-sequences.active', $area, 'Switch an email sequence on or off. On, deals that enter its stage from then on get its emails; off cancels the emails that wait.', ['active' => self::ACTIVE]),
             self::sensitive('leads.email-sequences.remove', $area, 'Delete an email sequence and cancel its emails that wait. Cannot be undone.'),
+            self::read('communications.campaigns.index', $area, 'List the email campaigns: one email to many customers, with how many were sent, opened and unsubscribed.'),
+            self::read('communications.campaigns.create', $area, 'Read the merge fields a campaign may use, the filters that choose the customers, and how many would get it.'),
+            self::read('communications.campaigns.show', $area, 'Read an email campaign: the draft with its filters and recipients, or what became of its emails.'),
+            self::read('communications.campaigns.preview', $area, 'Show how a campaign would look, without saving it.', ['subject' => 'required; text with merge fields', 'body' => 'required; Markdown with merge fields']),
+            self::read('communications.campaigns.audience', $area, 'Count who would get a campaign with these filters, and why others would not.', self::CAMPAIGN_FILTERS),
+            self::change('communications.campaigns.store', $area, 'Add the draft of an email campaign. Nothing is sent until communications.campaigns.send.', self::CAMPAIGN_FILTERS),
+            self::change('communications.campaigns.update', $area, 'Change the draft of an email campaign. Send every field back.', self::CAMPAIGN_FILTERS),
+            self::change('communications.campaigns.copy', $area, 'Make a new draft from a campaign.'),
+            self::sensitive('communications.campaigns.test', $area, 'Send a campaign to your own email address, with sample values.'),
+            self::sensitive('communications.campaigns.send', $area, 'Send a campaign to every customer its filters find who agreed to marketing emails. Read communications.campaigns.show first and tell the person how many get it. Emails that went out cannot be taken back.', ['scheduled_at' => 'optional; 2027-02-01T09:00 in the timezone of the CRM; leave out to send now']),
+            self::sensitive('communications.campaigns.stop', $area, 'Pause a campaign that is being sent, or make a scheduled one a draft again.'),
+            self::sensitive('communications.campaigns.resume', $area, 'Go on with a paused campaign. Customers get emails.'),
+            self::sensitive('communications.campaigns.remove', $area, 'Delete the draft of a campaign. Cannot be undone.'),
             self::read('automation.rules.index', $area, 'List the automation rules and their steps.'),
             self::sensitive('automation.rules.update', $area, 'Change the steps of an automation rule.'),
             self::sensitive('automation.rules.active', $area, 'Switch an automation rule on or off. A rule may send messages to customers.', ['active' => self::ACTIVE]),

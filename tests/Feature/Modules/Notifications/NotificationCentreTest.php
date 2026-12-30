@@ -109,3 +109,12 @@ it('marks all of the user\'s notifications read and no one else\'s', function ()
     expect(Notification::query()->ownedBy($user)->whereNull('read_at')->count())->toBe(0)
         ->and($someoneElses->fresh()->read_at)->toBeNull();
 });
+
+it('leads on to the older notifications', function () {
+    $user = User::factory()->create();
+    Notification::factory()->forUser($user)->count(21)->create();
+
+    $older = $this->actingAs($user)->get(route('notifications.notifications.index'))->assertOk()->inertiaProps('notifications.next_page_url');
+
+    $this->get($older)->assertInertia(fn (Assert $page) => $page->has('notifications.data', 1));
+});

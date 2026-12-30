@@ -3,6 +3,8 @@
 namespace App\Modules\Contacts\Actions;
 
 use App\Models\User;
+use App\Modules\Contacts\Contracts\ContactImportExtension;
+use App\Modules\Contacts\Contracts\ContactImportExtensions;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Contacts\Queries\ContactImportFields;
 use App\Modules\Contacts\Queries\ContactMatches;
@@ -33,6 +35,7 @@ class ContactImporter implements Importer
         private readonly ContactAttributes $attributes,
         private readonly ContactMatches $matches,
         private readonly FindOrCreateContact $findOrCreateContact,
+        private readonly ContactImportExtensions $extensions,
     ) {}
 
     public function key(): string
@@ -65,6 +68,7 @@ class ContactImporter implements Importer
         return [
             ...$this->contactFields->fields(),
             new ImportField('tags', __('Tags'), __('Contact'), takesSeveral: true),
+            ...array_merge(...array_map(fn (ContactImportExtension $extension): array => $extension->fields(), $this->extensions->all())),
             ...$this->customFields->fields(Contact::ALIAS, __('Custom fields')),
         ];
     }
@@ -116,10 +120,11 @@ class ContactImporter implements Importer
 
             $contact->saveCustomFields($values, $row->user, requiresAll: $isNew);
             $tags = ($names = $row->items('tags')) === [] ? [] : $contact->attachTags($names, $row->user)['added'];
+            $hasMore = array_filter(array_map(fn (ContactImportExtension $extension): bool => $extension->import($contact, $row), $this->extensions->all())) !== [];
 
             return match (true) {
                 $isNew => ImportRowResult::created(),
-                $contact->wasChanged() || $values !== [] || $tags !== [] => ImportRowResult::updated(),
+                $contact->wasChanged() || $values !== [] || $tags !== [] || $hasMore => ImportRowResult::updated(),
                 default => ImportRowResult::updated(__('Nothing to add: the contact already had these details.')),
             };
         });

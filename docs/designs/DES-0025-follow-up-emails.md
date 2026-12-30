@@ -6,7 +6,7 @@ status: draft
 owner: software-architect
 area: cross-cutting
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 related:
     [
         REQ-0001,
@@ -99,6 +99,7 @@ opening it again are sensitive now, because a sequence may write to the customer
 ## Open questions
 
 - Delivery tracking (delivered, bounced, spam) needs an email provider that reports it.
-- Consent: the CRM writes to its own customers and enquirers until they unsubscribe. There
-  is no field for consent given beforehand; some countries may ask for it.
+- Consent: the CRM writes to its own customers and enquirers until they unsubscribe. Consent
+  given beforehand is recorded since [DES-0033](DES-0033-email-campaigns.md), and only email
+  campaigns ask for it.
 - A reply stops a sequence only when it reaches a connected mailbox.

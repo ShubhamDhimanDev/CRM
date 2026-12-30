@@ -57,17 +57,17 @@ class EmailQuote
 
     /**
      * The link of the sent quote: the one it has, or a new one.
+     *
+     * @param  CarbonImmutable|null  $atLeastUntil  Lets the link of an old quote work until then
      */
-    public function link(Quote $quote): PublicLink
+    public function link(Quote $quote, ?CarbonImmutable $atLeastUntil = null): PublicLink
     {
         $lastDay = $quote->valid_until ?? throw new LogicException("The quote [{$quote->id}] was not sent.");
         $timezone = $this->settings->get(RegionalSettings::class)->timezone;
 
-        return $this->issuePublicLink->handle(
-            $quote,
-            Quote::LINK_PURPOSE,
-            CarbonImmutable::parse(substr($lastDay, 0, 10), $timezone)->addDays(self::LINK_DAYS_AFTER_EXPIRY)->endOfDay()->utc(),
-        );
+        $expiresAt = CarbonImmutable::parse(substr($lastDay, 0, 10), $timezone)->addDays(self::LINK_DAYS_AFTER_EXPIRY)->endOfDay()->utc();
+
+        return $this->issuePublicLink->handle($quote, Quote::LINK_PURPOSE, $atLeastUntil === null ? $expiresAt : $expiresAt->max($atLeastUntil));
     }
 
     /**

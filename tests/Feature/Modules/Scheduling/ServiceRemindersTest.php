@@ -218,3 +218,11 @@ test('reminders move with a merged contact and go with an erased one', function 
     app(ServiceRemindersOfErasedContact::class)->erase($survivor);
     expect(ServiceReminder::query()->count())->toBe(0);
 });
+
+test('a long list of service reminders goes on on the next page', function () {
+    ServiceReminder::factory()->count(51)->create(['contact_id' => $this->contact->id, 'due_on' => now()->addDays(5)->format('Y-m-d')]);
+
+    $next = $this->actingAs($this->office['admin'])->get(route('scheduling.service-reminders.index'))->assertOk()->inertiaProps('reminders.next_page_url');
+
+    $this->get($next)->assertInertia(fn (Assert $page) => $page->has('reminders.data', 1));
+});
