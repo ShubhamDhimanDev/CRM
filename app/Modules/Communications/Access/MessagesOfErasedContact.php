@@ -3,6 +3,7 @@
 namespace App\Modules\Communications\Access;
 
 use App\Modules\Communications\Enums\MessageStatus;
+use App\Modules\Communications\Models\ConsentRecord;
 use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Contacts\Contracts\ContactErasureParticipant;
 use App\Modules\Contacts\Data\ErasedRecords;
@@ -15,6 +16,7 @@ use App\Modules\Platform\Data\RecordIds;
  * template, state and time stay, and so does the key that keeps an automatic
  * message from being sent twice. That the contact unsubscribed stays as well,
  * with the hash of the address only, so nobody writes to them again (DES-0025).
+ * A consent to marketing emails holds the address, so it goes (DES-0033).
  */
 class MessagesOfErasedContact implements ContactErasureParticipant
 {
@@ -52,6 +54,8 @@ class MessagesOfErasedContact implements ContactErasureParticipant
                 'updated_at' => now(),
             ]);
         }
+
+        ConsentRecord::query()->where('contact_id', $contact->id)->delete();
 
         return new ErasedRecords(erased: (new RecordIds)->add(CustomerMessage::ALIAS, $ids));
     }

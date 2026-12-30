@@ -116,6 +116,8 @@ final class RecordActions
             self::change('contacts.update', $area, 'Change a contact.', ['company_id' => 'id of the company it works for, null for none; leave out to keep it', ...self::CUSTOM_FIELDS], ['contacts.contact.update']),
             self::sensitive('contacts.destroy', $area, 'Delete a contact that has no deals.', permissions: ['contacts.contact.delete']),
             self::sensitive('communications.contacts.marketing', $area, 'Switch follow-up emails to a contact off, or on again: review requests, service reminders, email sequences and win-back emails. Switch them on only when the customer asked for it.', ['allowed' => 'required; true or false'], ['contacts.contact.update']),
+            self::sensitive('communications.contacts.consent.store', $area, 'Note that a contact agreed to marketing emails, so that email campaigns can write to them. Only when the customer said so.', ['wording' => 'required; how the customer agreed, for example "Asked on the phone"; at most 500 characters'], ['contacts.contact.update']),
+            self::sensitive('communications.contacts.consent.destroy', $area, 'Remove the consent of a contact to marketing emails. Email campaigns no longer write to them.', permissions: ['contacts.contact.update']),
             self::read('contacts.merge.show', $area, 'Compare two contacts before merging them, and see what would move.', permissions: $merge),
             self::sensitive('contacts.merge', $area, 'Merge another contact into this one. Cannot be undone.', [
                 'contact' => 'id of the contact that goes away',

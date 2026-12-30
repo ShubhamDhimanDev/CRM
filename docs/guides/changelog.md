@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-26
-updated: 2026-12-29
+updated: 2026-12-30
 related: [TASK-0145, ADR-0008, PLAN-0001]
 tags: [release, changelog, versioning]
 ---
@@ -119,6 +119,10 @@ to come.
   later. The customer gets an email two weeks before, and a colleague a task to call a week
   after, unless a job is booked. On after the upgrade, for jobs marked done from then on;
   change it under Admin, Service reminders. The list is in the menu.
+- **Email campaigns:** one email to many customers, chosen with filters, now or at a set
+  time, under Admin, Email campaigns. Only customers who agreed to marketing emails get it:
+  noted on the contact page, by a tick box in a website form or by a contact import.
+  Existing customers have no consent on record until it is noted.
 - **Unsubscribe:** every one of these emails has a link to stop them, and staff can switch
   them off on the contact page.
 - **Opened emails:** the timeline notes when a customer first opens an email. A hint only,

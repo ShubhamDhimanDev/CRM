@@ -10,7 +10,8 @@ use App\Modules\Contacts\Models\Contact;
 
 /**
  * The contact page's panel about follow-up emails (DES-0025): whether the
- * customer gets them, and since when not.
+ * customer gets them, and since when not. Also whether they agreed to
+ * marketing emails, which campaigns need (DES-0033).
  */
 class ContactMarketingPanel
 {
@@ -30,7 +31,7 @@ class ContactMarketingPanel
     }
 
     /**
-     * @return array{contactId: int, isAllowed: bool, since: string|null, by: string|null, canChange: bool}|null
+     * @return array{contactId: int, isAllowed: bool, since: string|null, by: string|null, canChange: bool, hasEmail: bool, consent: array{since: string, source: string, wording: string|null, by: string|null}|null}|null
      */
     public function props(Contact $contact, User $user): ?array
     {
@@ -39,6 +40,7 @@ class ContactMarketingPanel
         }
 
         $optOut = $this->consent->latestOptOut($contact);
+        $consent = $optOut === null ? $this->consent->given($contact->id, $contact->email) : null;
 
         return [
             'contactId' => $contact->id,
@@ -46,6 +48,13 @@ class ContactMarketingPanel
             'since' => $optOut?->created_at?->toIso8601String(),
             'by' => $optOut?->creator?->name,
             'canChange' => $user->can('update', $contact),
+            'hasEmail' => $contact->email !== null,
+            'consent' => $consent === null ? null : [
+                'since' => $consent->given_at->toIso8601String(),
+                'source' => __($consent->source->label()),
+                'wording' => $consent->wording,
+                'by' => $consent->creator?->name,
+            ],
         ];
     }
 }

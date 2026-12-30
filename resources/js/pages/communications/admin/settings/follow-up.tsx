@@ -15,7 +15,7 @@ import { useAdminBreadcrumbs } from '@/hooks/use-admin-breadcrumbs';
 import { controlProps } from '@/lib/form-errors';
 import type { FollowUpSettingsValues, SettingsSectionPageProps } from '@/types';
 
-/** Where customers write a review, and open tracking (DES-0025, #55, #57). */
+/** Reviews, open tracking and the pace of campaigns (DES-0025, DES-0033). */
 export default function FollowUpSettings({
     section,
     values,
@@ -27,6 +27,7 @@ export default function FollowUpSettings({
         review_url: values.review_url ?? '',
         review_interval_days: String(values.review_interval_days),
         track_opens: values.track_opens,
+        campaign_emails_per_hour: String(values.campaign_emails_per_hour),
     });
 
     function submit(event: FormEvent) {
@@ -112,6 +113,33 @@ export default function FollowUpSettings({
                         message={form.errors.track_opens}
                     />
                 </div>
+
+                <FormField
+                    id="campaign_emails_per_hour"
+                    label="Campaign emails per hour"
+                    error={form.errors.campaign_emails_per_hour}
+                    description="How fast email campaigns go out, all of them together. Stay below the limit of your email provider."
+                >
+                    <Input
+                        {...controlProps(
+                            'campaign_emails_per_hour',
+                            form.errors.campaign_emails_per_hour,
+                        )}
+                        type="number"
+                        inputMode="numeric"
+                        min={10}
+                        max={3600}
+                        value={form.data.campaign_emails_per_hour}
+                        onChange={(event) =>
+                            form.setData(
+                                'campaign_emails_per_hour',
+                                event.target.value,
+                            )
+                        }
+                        className="max-w-32"
+                        required
+                    />
+                </FormField>
 
                 <SettingsFormFooter processing={form.processing} />
             </form>

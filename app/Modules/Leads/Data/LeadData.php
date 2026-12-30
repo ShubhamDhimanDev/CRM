@@ -19,6 +19,7 @@ final readonly class LeadData
      * @param  list<string>  $tags
      * @param  bool  $appliesAssignmentRules  Whether the rules choose the owner of a lead entered by hand; they always do for other leads
      * @param  int|null  $ownerId  The owner of a new deal and a new contact, instead of the assignment rules
+     * @param  string|null  $marketingConsent  The text the customer agreed to when they asked for marketing emails; null when they did not
      */
     public function __construct(
         public ContactData $contact = new ContactData,
@@ -34,5 +35,6 @@ final readonly class LeadData
         public AttributionData $attribution = new AttributionData,
         public bool $appliesAssignmentRules = false,
         public ?int $ownerId = null,
+        public ?string $marketingConsent = null,
     ) {}
 }

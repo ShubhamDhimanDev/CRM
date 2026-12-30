@@ -5,6 +5,8 @@ namespace App\Modules\Communications\Providers;
 use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Automation\Contracts\AutomationRegistry;
+use App\Modules\Communications\Access\ConsentInContactImport;
+use App\Modules\Communications\Access\ContactConsentFilter;
 use App\Modules\Communications\Access\ContactMarketingPanel;
 use App\Modules\Communications\Access\ContactsWithEmails;
 use App\Modules\Communications\Access\ContactsWithMessages;
@@ -16,36 +18,46 @@ use App\Modules\Communications\Actions\AllowMarketing;
 use App\Modules\Communications\Actions\ConnectMailbox;
 use App\Modules\Communications\Actions\EmailTimeline;
 use App\Modules\Communications\Actions\OptOutOfMarketing;
+use App\Modules\Communications\Actions\RecordMarketingConsent;
 use App\Modules\Communications\Actions\RecordMessageOpened;
 use App\Modules\Communications\Actions\SaveMessageTemplate;
 use App\Modules\Communications\Actions\SendCustomerMessage;
+use App\Modules\Communications\Actions\WithdrawMarketingConsent;
 use App\Modules\Communications\Automation\ContactReachable;
 use App\Modules\Communications\Automation\CustomerHasNotAnswered;
 use App\Modules\Communications\Automation\MarketingAllowed;
 use App\Modules\Communications\Automation\ReviewCanBeAsked;
 use App\Modules\Communications\Automation\SendCustomerMessageStep;
 use App\Modules\Communications\CommunicationsModule;
+use App\Modules\Communications\Console\Commands\SendCampaignsCommand;
 use App\Modules\Communications\Console\Commands\SyncMailboxesCommand;
 use App\Modules\Communications\Contracts\MergeFieldProviderRegistry;
 use App\Modules\Communications\Contracts\TemplateRegistry;
 use App\Modules\Communications\Data\Settings\FollowUpSettings;
+use App\Modules\Communications\Data\TemplateDefinition;
 use App\Modules\Communications\Database\PackSeeders\TemplatesSeeder;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Listeners\NotifyMailboxDisconnected;
 use App\Modules\Communications\MergeFields\BrandMergeFields;
 use App\Modules\Communications\MergeFields\ContactMergeFields;
+use App\Modules\Communications\Models\ConsentRecord;
 use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Communications\Models\Email;
+use App\Modules\Communications\Models\EmailCampaign;
 use App\Modules\Communications\Models\EmailThread;
 use App\Modules\Communications\Models\Mailbox;
 use App\Modules\Communications\Models\MarketingOptOut;
 use App\Modules\Communications\Models\MessageTemplate;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
 use App\Modules\Contacts\Contracts\ContactErasureParticipants;
+use App\Modules\Contacts\Contracts\ContactImportExtensions;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
 use App\Modules\Contacts\Contracts\ContactPanelRegistry;
+use App\Modules\Contacts\Queries\ContactList;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
+use App\Modules\Platform\Contracts\ListRegistry;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PackSectionRegistry;
@@ -98,7 +110,40 @@ class CommunicationsServiceProvider extends ServiceProvider
                 area: NavigationArea::Admin,
                 group: AdminGroup::Communications->value,
                 order: 10,
+            ), new NavigationItem(
+                key: 'communications.campaigns',
+                label: __('Email campaigns'),
+                route: 'communications.campaigns.index',
+                icon: 'megaphone',
+                module: CommunicationsModule::key(),
+                permission: EmailCampaign::PERMISSION,
+                area: NavigationArea::Admin,
+                group: AdminGroup::Communications->value,
+                order: 13,
             ));
+        });
+
+        $this->callAfterResolving(TemplateRegistry::class, function (TemplateRegistry $templates): void {
+            $templates->register(new TemplateDefinition(
+                key: EmailCampaign::TEMPLATE,
+                label: 'Email campaign',
+                module: CommunicationsModule::key(),
+                channels: [ChannelType::Email],
+                namespaces: ['brand', 'contact'],
+                subject: EmailCampaign::class,
+                // `SendCustomerMessage` adds the contact, who differs with each email.
+                records: fn (EmailCampaign $campaign): array => [],
+                isMarketing: true,
+                isInLibrary: false,
+            ));
+        });
+
+        $this->callAfterResolving(ListRegistry::class, function (ListRegistry $lists): void {
+            $lists->contribute(ContactList::KEY, $this->app->make(ContactConsentFilter::class)->contribution());
+        });
+
+        $this->callAfterResolving(ContactImportExtensions::class, function (ContactImportExtensions $extensions): void {
+            $extensions->register(ConsentInContactImport::class);
         });
 
         Relation::enforceMorphMap([
@@ -108,6 +153,8 @@ class CommunicationsServiceProvider extends ServiceProvider
             EmailThread::ALIAS => EmailThread::class,
             Email::ALIAS => Email::class,
             MarketingOptOut::ALIAS => MarketingOptOut::class,
+            ConsentRecord::ALIAS => ConsentRecord::class,
+            EmailCampaign::ALIAS => EmailCampaign::class,
         ]);
 
         $this->callAfterResolving(NotificationTypeRegistry::class, function (NotificationTypeRegistry $types): void {
@@ -122,10 +169,12 @@ class CommunicationsServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('communications:sync-mailboxes')->everyTwoMinutes()->withoutOverlapping()->onOneServer();
+            // The lock of a run that was killed goes after ten minutes.
+            $schedule->command('communications:send-campaigns')->everyMinute()->withoutOverlapping(10)->onOneServer();
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SyncMailboxesCommand::class]);
+            $this->commands([SyncMailboxesCommand::class, SendCampaignsCommand::class]);
         }
 
         $this->callAfterResolving(ModuleRegistry::class, function (ModuleRegistry $modules): void {
@@ -143,6 +192,8 @@ class CommunicationsServiceProvider extends ServiceProvider
                 new TimelineEntryType(RecordMessageOpened::EMAIL_OPENED, __('Email opened'), 'mail-open'),
                 new TimelineEntryType(OptOutOfMarketing::UNSUBSCRIBED, __('Unsubscribed'), 'mail-x'),
                 new TimelineEntryType(AllowMarketing::SUBSCRIBED, __('Follow-up emails on'), 'mail-check'),
+                new TimelineEntryType(RecordMarketingConsent::AGREED, __('Agreed to marketing emails'), 'mail-check'),
+                new TimelineEntryType(WithdrawMarketingConsent::WITHDRAWN, __('Marketing emails off'), 'mail-x'),
                 new TimelineEntryType(EmailTimeline::RECEIVED, __('Email received'), 'inbox'),
                 new TimelineEntryType(SendCustomerMessage::SMS_SENT, __('SMS sent'), 'message-square', countsAsContact: true),
                 new TimelineEntryType(SendCustomerMessage::SMS_NOT_SENT, __('SMS not sent'), 'circle-x'),
@@ -191,7 +242,7 @@ class CommunicationsServiceProvider extends ServiceProvider
             $sections->add(new SettingsSection(
                 key: FollowUpSettings::group(), module: CommunicationsModule::key(), label: 'Reviews and tracking', group: AdminGroup::Communications, order: 20,
                 page: 'communications/admin/settings/follow-up', permission: 'communications.settings.update', settingsClass: FollowUpSettings::class,
-                description: 'Where customers write a review, and whether the CRM notes that an email was opened.',
+                description: 'Where customers write a review, whether the CRM notes that an email was opened, and how fast campaigns go out.',
             ));
         });
 
@@ -203,9 +254,15 @@ class CommunicationsServiceProvider extends ServiceProvider
                 group: 'Communications',
                 defaultRoles: [DefaultRole::Admin->value],
             ), new PermissionDefinition(
+                name: EmailCampaign::PERMISSION,
+                label: 'Send email campaigns',
+                description: 'Write one email to many customers and send it to those who agreed to marketing emails.',
+                group: 'Communications',
+                defaultRoles: [DefaultRole::Admin->value],
+            ), new PermissionDefinition(
                 name: 'communications.settings.update',
-                label: 'Change the review link and tracking',
-                description: 'Set where customers write a review, and whether opened emails are noted.',
+                label: 'Change the review link, tracking and campaign pace',
+                description: 'Set where customers write a review, whether opened emails are noted and how fast campaigns go out.',
                 group: 'Communications',
                 defaultRoles: [DefaultRole::Admin->value],
             ), new PermissionDefinition(

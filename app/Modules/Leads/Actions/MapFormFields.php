@@ -2,11 +2,13 @@
 
 namespace App\Modules\Leads\Actions;
 
+use App\Modules\Communications\Data\ConsentAnswer;
 use App\Modules\Contacts\Data\ContactData;
 use App\Modules\Leads\Data\AdLead;
 use App\Modules\Leads\Data\AttributionData;
 use App\Modules\Leads\Data\FieldTargets;
 use App\Modules\Leads\Data\FormFields;
+use App\Modules\Leads\Data\FormOptions;
 use App\Modules\Leads\Data\LeadData;
 use App\Modules\Leads\Enums\SourceType;
 use App\Modules\Leads\Models\LeadSource;
@@ -83,7 +85,25 @@ class MapFormFields
             customFields: $this->customFieldValues($mapped),
             message: $this->message($mapped, $leftOver),
             attribution: $this->attribution($mapped, $byName, is_array($ad) ? $ad : []),
+            marketingConsent: $this->marketingConsent($source, $mapped[FieldTargets::MARKETING_CONSENT] ?? []),
         );
+    }
+
+    /**
+     * What the visitor ticked: the text next to the box, when the form has its
+     * own. Otherwise only the name of the field, as a website may show any text.
+     *
+     * @param  array<string, mixed>  $answers  By field name
+     */
+    private function marketingConsent(LeadSource $source, array $answers): ?string
+    {
+        foreach ($answers as $name => $answer) {
+            if (ConsentAnswer::isYes($answer)) {
+                return FormOptions::of($source)->fields[$name]['label'] ?? __('Agrees to marketing emails (field :field)', ['field' => $name]);
+            }
+        }
+
+        return null;
     }
 
     /**
