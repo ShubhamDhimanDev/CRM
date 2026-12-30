@@ -4,6 +4,7 @@ namespace App\Modules\Communications\Models;
 
 use App\Models\User;
 use App\Modules\Communications\Database\Factories\ConsentRecordFactory;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Enums\ConsentSource;
 use App\Modules\Contacts\Models\Contact;
 use Carbon\CarbonImmutable;
@@ -14,14 +15,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A customer's consent to marketing emails (DES-0033): for one address, with
- * how it was given as proof. Morph alias `communications.consent`. A row with
+ * A customer's consent to marketing messages (DES-0033): for one email
+ * address or, to SMS, for one phone number (DES-0034), with how it was given as proof. Morph alias `communications.consent`. A row with
  * `withdrawn_at` no longer counts and stays as history. Written by
  * `Actions\RecordMarketingConsent`.
  *
  * @property int $id
  * @property int $contact_id
- * @property string $email In lower case, as `contacts.email_normalized`
+ * @property string|null $email In lower case, as `contacts.email_normalized`
+ * @property string|null $phone As `contacts.phone_e164`
  * @property ConsentSource $source
  * @property string|null $wording What the customer agreed to, or how staff learned of it
  * @property int|null $created_by
@@ -31,7 +33,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $updated_at
  * @property-read User|null $creator
  */
-#[Fillable(['contact_id', 'email', 'source', 'wording', 'created_by', 'given_at', 'withdrawn_at'])]
+#[Fillable(['contact_id', 'email', 'phone', 'source', 'wording', 'created_by', 'given_at', 'withdrawn_at'])]
 #[UseFactory(ConsentRecordFactory::class)]
 class ConsentRecord extends Model
 {
@@ -46,6 +48,19 @@ class ConsentRecord extends Model
      * @var string
      */
     protected $table = 'marketing_consents';
+
+    /**
+     * The column that says what a consent to a channel is for.
+     *
+     * @return 'email'|'phone'
+     */
+    public static function columnFor(ChannelType $channel): string
+    {
+        return match ($channel) {
+            ChannelType::Email => 'email',
+            ChannelType::Sms => 'phone',
+        };
+    }
 
     /**
      * @return BelongsTo<Contact, $this>

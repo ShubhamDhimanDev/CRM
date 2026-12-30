@@ -74,6 +74,14 @@ export type TaskTypeEntry = {
 
 export type TaskTypesSettingsValues = { types: TaskTypeEntry[] };
 
+/** `App\Modules\Activities\Data\Settings\PhoneSettings`. */
+export type PhoneSettingsValues = {
+    /** In E.164 form, such as `+61412345678`. */
+    forward_to: string[];
+    ring_seconds: number;
+    missed_message: string;
+};
+
 export type AgendaSettingsValues = {
     enabled: boolean;
     /** `HH:MM` in the install timezone. */

@@ -6,14 +6,13 @@ use App\Models\User;
 use App\Modules\Communications\Contracts\TemplateRegistry;
 use App\Modules\Communications\Data\EmailCampaignData;
 use App\Modules\Communications\Enums\CampaignStatus;
-use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Models\EmailCampaign;
 use App\Modules\Communications\Queries\CampaignAudience;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Adds or changes the draft of an email campaign (DES-0033, #56). Nothing is
+ * Adds or changes the draft of a campaign (DES-0033, #56). Nothing is
  * sent. Audited through `RecordsAudit`. The caller authorises
  * `communications.campaign.send`.
  */
@@ -39,16 +38,17 @@ class SaveEmailCampaign
         }
 
         $template = $this->templates->get(EmailCampaign::TEMPLATE);
+        $channel = $campaign === null ? $data->channel : $campaign->channel;
         $values = [
             'name' => $name,
-            'subject' => (string) $this->texts->subject($template, ChannelType::Email, $data->subject),
-            'body' => $this->texts->body($template, ChannelType::Email, $data->body),
+            'subject' => (string) $this->texts->subject($template, $channel, $data->subject),
+            'body' => $this->texts->body($template, $channel, $data->body),
             'filters' => $this->audience->stored($this->audience->resolve($actor, $data->filters)),
         ];
 
-        return DB::transaction(function () use ($actor, $campaign, $values): EmailCampaign {
+        return DB::transaction(function () use ($actor, $campaign, $channel, $values): EmailCampaign {
             if ($campaign === null) {
-                return EmailCampaign::query()->create([...$values, 'status' => CampaignStatus::Draft, 'created_by' => $actor->id]);
+                return EmailCampaign::query()->create([...$values, 'channel' => $channel, 'status' => CampaignStatus::Draft, 'created_by' => $actor->id]);
             }
 
             $campaign = self::locked($campaign, CampaignStatus::Draft);

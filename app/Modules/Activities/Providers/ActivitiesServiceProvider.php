@@ -7,6 +7,7 @@ use App\Modules\Activities\Access\ActivitiesOfErasedContact;
 use App\Modules\Activities\Access\TasksOfMergedContact;
 use App\Modules\Activities\Access\TimelineOfMergedContact;
 use App\Modules\Activities\Actions\CompleteTask;
+use App\Modules\Activities\Actions\EndPhoneCall;
 use App\Modules\Activities\Actions\ManualEntryRules;
 use App\Modules\Activities\ActivitiesModule;
 use App\Modules\Activities\Automation\CreateTaskStep;
@@ -15,12 +16,15 @@ use App\Modules\Activities\Automation\SendDailyAgendasStep;
 use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
 use App\Modules\Activities\Contracts\TimelineTargetRegistry;
 use App\Modules\Activities\Data\Settings\AgendaSettings;
+use App\Modules\Activities\Data\Settings\PhoneSettings;
 use App\Modules\Activities\Data\Settings\TaskTypesSettings;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Activities\Data\TimelineTarget;
 use App\Modules\Activities\Jobs\SendDailyAgenda;
+use App\Modules\Activities\Listeners\NotifyMissedCall;
 use App\Modules\Activities\Listeners\NotifyTaskAssignee;
 use App\Modules\Activities\Models\Activity;
+use App\Modules\Activities\Models\PhoneCall;
 use App\Modules\Activities\Models\Task;
 use App\Modules\Activities\Policies\ActivityPolicy;
 use App\Modules\Activities\Policies\TaskPolicy;
@@ -48,6 +52,7 @@ use App\Modules\Platform\Data\SettingsSection;
 use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\VisibilityScope;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
@@ -79,6 +84,7 @@ class ActivitiesServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             Activity::ALIAS => Activity::class,
             Task::ALIAS => Task::class,
+            PhoneCall::ALIAS => PhoneCall::class,
         ]);
 
         Gate::policy(Activity::class, ActivityPolicy::class);
@@ -88,6 +94,7 @@ class ActivitiesServiceProvider extends ServiceProvider
             $types->register(
                 new TimelineEntryType(ManualEntryRules::NOTE, __('Note'), 'sticky-note', component: 'activities/note', isManual: true),
                 new TimelineEntryType(ManualEntryRules::CALL, __('Call'), 'phone', countsAsContact: true, component: 'activities/call', isManual: true),
+                new TimelineEntryType(EndPhoneCall::MISSED, __('Missed call'), 'phone-missed'),
                 new TimelineEntryType(CompleteTask::TIMELINE_TYPE, __('Task completed'), 'list-checks'),
                 new TimelineEntryType(TimelineEntryType::CONTACT_POSSIBLE_DUPLICATE, __('Possible duplicate'), 'users'),
                 new TimelineEntryType(TimelineEntryType::CONTACTS_MERGED, __('Contacts merged'), 'users'),
@@ -96,6 +103,10 @@ class ActivitiesServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(ContactErasureParticipants::class, function (ContactErasureParticipants $participants): void {
             $participants->register(ActivitiesOfErasedContact::class);
+        });
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('model:prune', ['--model' => [PhoneCall::class]])->dailyAt('03:10')->onOneServer();
         });
 
         $this->callAfterResolving(RecordTraceErasers::class, function (RecordTraceErasers $erasers): void {
@@ -139,15 +150,15 @@ class ActivitiesServiceProvider extends ServiceProvider
                 defaultRoles: [DefaultRole::Admin->value],
             ), new PermissionDefinition(
                 name: 'activities.settings.update',
-                label: 'Change task settings',
-                description: 'Change the types of task, and whether and when users get their daily agenda.',
+                label: 'Change task and phone settings',
+                description: 'Change the types of task, the daily agenda, and who answers calls to the business number.',
                 group: 'Activities',
                 defaultRoles: [DefaultRole::Admin->value],
             ));
         });
 
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
-            $sections->registerSettingsGroups(TaskTypesSettings::class, AgendaSettings::class);
+            $sections->registerSettingsGroups(TaskTypesSettings::class, AgendaSettings::class, PhoneSettings::class);
         });
 
         $this->callAfterResolving(AutomationRegistry::class, function (AutomationRegistry $automation): void {
@@ -166,6 +177,11 @@ class ActivitiesServiceProvider extends ServiceProvider
                 page: 'activities/admin/settings/agenda', permission: 'activities.settings.update', settingsClass: AgendaSettings::class,
                 description: 'The email with the tasks of the day.',
             ));
+            $sections->add(new SettingsSection(
+                key: PhoneSettings::group(), module: ActivitiesModule::key(), label: 'Phone calls', group: AdminGroup::Sales, order: 71,
+                page: 'activities/admin/settings/phone', permission: 'activities.settings.update', settingsClass: PhoneSettings::class,
+                description: 'Who answers calls to the business number.',
+            ));
         });
 
         $this->callAfterResolving(NotificationTypeRegistry::class, function (NotificationTypeRegistry $types): void {
@@ -181,6 +197,12 @@ class ActivitiesServiceProvider extends ServiceProvider
                 description: 'Every business day, your tasks that are due today or overdue.',
                 channels: [NotificationChannel::Mail],
                 defaults: [NotificationChannel::Mail],
+            ), new NotificationType(
+                key: NotifyMissedCall::TYPE,
+                label: 'Missed call',
+                description: 'When a customer with an open deal of yours calls the business number and nobody answers.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push, NotificationChannel::Sms],
+                defaults: [NotificationChannel::Push],
             ));
         });
 

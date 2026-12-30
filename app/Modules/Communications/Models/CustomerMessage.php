@@ -54,13 +54,14 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property CarbonImmutable|null $opened_at
  * @property int $open_count
  * @property CarbonImmutable|null $sent_at
+ * @property CarbonImmutable|null $delivered_at Null while the provider said nothing, and for emails
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Contact $contact
  * @property-read Model|null $context
  * @property-read User|null $sender
  */
-#[Fillable(['idempotency_key', 'template_key', 'channel', 'contact_id', 'context_type', 'context_id', 'about_type', 'about_id', 'to_address', 'subject', 'body', 'html', 'attachments', 'status', 'provider_message_id', 'error', 'sent_by', 'sent_at', 'link_token', 'is_marketing', 'opened_at', 'open_count'])]
+#[Fillable(['idempotency_key', 'template_key', 'channel', 'contact_id', 'context_type', 'context_id', 'about_type', 'about_id', 'to_address', 'subject', 'body', 'html', 'attachments', 'status', 'provider_message_id', 'error', 'sent_by', 'sent_at', 'delivered_at', 'link_token', 'is_marketing', 'opened_at', 'open_count'])]
 #[Hidden(['link_token'])]
 #[UseFactory(CustomerMessageFactory::class)]
 class CustomerMessage extends Model
@@ -117,6 +118,7 @@ class CustomerMessage extends Model
             'status' => MessageStatus::class,
             'sent_by' => 'integer',
             'sent_at' => 'immutable_datetime',
+            'delivered_at' => 'immutable_datetime',
             'is_marketing' => 'boolean',
             'opened_at' => 'immutable_datetime',
             'open_count' => 'integer',

@@ -92,7 +92,8 @@ class MapFormFields
             attribution: $this->attribution($mapped, $byName, is_array($ad) ? $ad : []),
             productIds: $searched['productIds'],
             productNames: $this->productNames($mapped),
-            marketingConsent: $this->marketingConsent($source, $mapped[FieldTargets::MARKETING_CONSENT] ?? []),
+            marketingConsent: $this->consent($source, $mapped[FieldTargets::MARKETING_CONSENT] ?? [], 'Agrees to marketing emails (field :field)'),
+            smsConsent: $this->consent($source, $mapped[FieldTargets::SMS_CONSENT] ?? [], 'Agrees to marketing SMS (field :field)'),
         );
     }
 
@@ -102,11 +103,11 @@ class MapFormFields
      *
      * @param  array<string, mixed>  $answers  By field name
      */
-    private function marketingConsent(LeadSource $source, array $answers): ?string
+    private function consent(LeadSource $source, array $answers, string $default): ?string
     {
         foreach ($answers as $name => $answer) {
             if (ConsentAnswer::isYes($answer)) {
-                return FormOptions::of($source)->fields[$name]['label'] ?? __('Agrees to marketing emails (field :field)', ['field' => $name]);
+                return FormOptions::of($source)->fields[$name]['label'] ?? __($default, ['field' => $name]);
             }
         }
 

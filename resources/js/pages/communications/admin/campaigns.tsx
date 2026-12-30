@@ -13,33 +13,47 @@ import { useAdminBreadcrumbs } from '@/hooks/use-admin-breadcrumbs';
 import { campaignBadge } from '@/lib/campaigns';
 import type { CampaignsPageProps } from '@/types';
 
-/** One email to many customers (DES-0033, #56). */
-export default function CampaignsAdmin({ campaigns }: CampaignsPageProps) {
-    useAdminBreadcrumbs('Email campaigns', index());
+/** One email or SMS to many customers (DES-0033, DES-0034, #56). */
+export default function CampaignsAdmin({
+    campaigns,
+    canSendSms,
+}: CampaignsPageProps) {
+    useAdminBreadcrumbs('Campaigns', index());
 
-    const addButton = (
-        <Button asChild>
-            <Link href={create()}>New campaign</Link>
-        </Button>
+    const addButtons = (
+        <div className="flex flex-wrap gap-2">
+            {canSendSms && (
+                <Button variant="outline" asChild>
+                    <Link href={create({ query: { channel: 'sms' } })}>
+                        New SMS campaign
+                    </Link>
+                </Button>
+            )}
+            <Button asChild>
+                <Link href={create()}>
+                    {canSendSms ? 'New email campaign' : 'New campaign'}
+                </Link>
+            </Button>
+        </div>
     );
 
     return (
         <>
-            <Head title="Email campaigns" />
+            <Head title="Campaigns" />
             <div className="page-header">
                 <Heading
                     variant="small"
-                    title="Email campaigns"
-                    description="One email to many customers. It only goes to those who agreed to marketing emails."
+                    title="Campaigns"
+                    description="One email or SMS to many customers. It only goes to those who agreed to it."
                 />
-                {campaigns.data.length > 0 && addButton}
+                {campaigns.data.length > 0 && addButtons}
             </div>
             {campaigns.data.length === 0 ? (
                 <EmptyState
                     title="There are no campaigns"
                     description="Write one, for example with an offer for the season."
                 >
-                    {addButton}
+                    {addButtons}
                 </EmptyState>
             ) : (
                 <ul className="space-y-2">
@@ -47,6 +61,7 @@ export default function CampaignsAdmin({ campaigns }: CampaignsPageProps) {
                         ({
                             id,
                             name,
+                            channel,
                             subject,
                             status,
                             statusLabel,
@@ -63,11 +78,14 @@ export default function CampaignsAdmin({ campaigns }: CampaignsPageProps) {
                                     <Badge variant={campaignBadge(status)}>
                                         {statusLabel}
                                     </Badge>
+                                    {channel === 'sms' && (
+                                        <Badge variant="outline">SMS</Badge>
+                                    )}
                                 </p>
                                 <p className="text-sm break-words text-muted-foreground">
                                     {subject}
                                     {results.sent > 0 &&
-                                        ` · ${results.sent.toLocaleString()} sent, ${results.opened.toLocaleString()} opened, ${results.unsubscribed.toLocaleString()} unsubscribed`}
+                                        ` · ${results.sent.toLocaleString()} sent, ${channel === 'sms' ? `${results.delivered.toLocaleString()} delivered` : `${results.opened.toLocaleString()} opened`}, ${results.unsubscribed.toLocaleString()} unsubscribed`}
                                 </p>
                             </li>
                         ),

@@ -110,7 +110,7 @@ All campaigns together keep to a number of emails per hour (Admin, Reviews and t
 
 ## Open questions
 
-- SMS campaigns need a provider.
+- SMS campaigns: built in [DES-0034](DES-0034-sms-and-phone-calls.md).
 - Clicks on links are not counted.
 - Filters see the contact only, not its deals, jobs or vehicles.
 - A lead import has no consent column yet; the contact import has.

@@ -16,6 +16,7 @@ use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Communications\Models\MessageTemplate;
 use App\Modules\Communications\Queries\ContactReachability;
 use App\Modules\Communications\Queries\MarketingConsent;
+use App\Modules\Communications\Queries\MessageChannels;
 use App\Modules\Communications\Queries\MessageRoutes;
 use App\Modules\Communications\Queries\RenderTemplate;
 use App\Modules\Platform\Contracts\Settings;
@@ -60,6 +61,7 @@ class SendCustomerMessage
         private readonly MessageRoutes $routes,
         private readonly ContactReachability $reachability,
         private readonly RenderTemplate $renderTemplate,
+        private readonly MessageChannels $channels,
         private readonly MarketingConsent $marketingConsent,
         private readonly Settings $settings,
         private readonly RecordTimelineEntry $recordTimelineEntry,
@@ -103,8 +105,8 @@ class SendCustomerMessage
             return $this->routes->to($message->template, $message->contact);
         }
 
-        return $this->reachability->addressFor($message->contact, ChannelType::Email) === null ? [] : [
-            new MessageTemplate(['channel' => ChannelType::Email, 'subject' => $message->text->subject, 'body' => $message->text->body]),
+        return $this->reachability->addressFor($message->contact, $message->text->channel) === null ? [] : [
+            new MessageTemplate(['channel' => $message->text->channel, 'subject' => $message->text->subject, 'body' => $message->text->body]),
         ];
     }
 
@@ -180,7 +182,10 @@ class SendCustomerMessage
     {
         $template = $this->templates->get($message->template);
         $tracksOpens = $this->settings->get(FollowUpSettings::class)->track_opens;
-        $linkToken = $text->channel === ChannelType::Email && ($template->isMarketing || $tracksOpens) ? Str::random(self::LINK_TOKEN_LENGTH) : null;
+        $needsLink = $text->channel === ChannelType::Email
+            ? $template->isMarketing || $tracksOpens
+            : $template->isMarketing && $this->channels->find($text->channel)?->acceptsReplies() === false;
+        $linkToken = $needsLink ? Str::random(self::LINK_TOKEN_LENGTH) : null;
         $rendered = $this->renderTemplate->handle($message->template, $text->channel, $text->subject, $text->body, [
             ...$template->recordsFor($message->subject),
             ...$message->records,
@@ -192,6 +197,7 @@ class SendCustomerMessage
             'status' => MessageStatus::Queued,
             'to_address' => $this->reachability->addressFor($message->contact, $text->channel),
             'body' => $rendered->text,
+            'link_token' => $linkToken,
         ];
 
         if ($text->channel !== ChannelType::Email) {
@@ -202,7 +208,6 @@ class SendCustomerMessage
             ...$content,
             'subject' => mb_substr((string) $rendered->subject, 0, MessageTemplateRules::SUBJECT_MAX),
             'html' => $rendered->html,
-            'link_token' => $linkToken,
             'attachments' => $message->attachments === [] ? null : array_map(fn (MessageAttachment $file): array => ['path' => $file->path, 'name' => $file->name], $message->attachments),
         ];
     }
@@ -212,12 +217,15 @@ class SendCustomerMessage
      */
     private function skipped(OutgoingMessage $message, bool $isRefused): array
     {
+        $channel = $message->text->channel ?? ChannelType::Email;
+
         return [
-            'channel' => ChannelType::Email,
+            'channel' => $channel,
             'status' => MessageStatus::Skipped,
             'body' => '',
             'error' => match (true) {
                 $isRefused => self::unsubscribedReason(),
+                $channel === ChannelType::Sms => __('The contact has no phone number that gets SMS.'),
                 $message->text !== null || $this->routes->hasText($message->template) => __('The contact has no email address.'),
                 default => __('The message template is switched off or has no text.'),
             },
@@ -226,7 +234,7 @@ class SendCustomerMessage
 
     public static function unsubscribedReason(): string
     {
-        return __('The customer unsubscribed from follow-up emails.');
+        return __('The customer unsubscribed from follow-up messages.');
     }
 
     /**
@@ -239,7 +247,7 @@ class SendCustomerMessage
 
         $this->recordTimelineEntry->handle(new TimelineEntry(
             type: match (true) {
-                $isSkipped => self::EMAIL_NOT_SENT,
+                $isSkipped => $isEmail ? self::EMAIL_NOT_SENT : self::SMS_NOT_SENT,
                 $isEmail => self::EMAIL_SENT,
                 default => self::SMS_SENT,
             },

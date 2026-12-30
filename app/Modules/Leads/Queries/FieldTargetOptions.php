@@ -76,6 +76,7 @@ class FieldTargetOptions
         }
 
         $contact[] = ['value' => FieldTargets::MARKETING_CONSENT, 'label' => __('Agrees to marketing emails (tick box)')];
+        $contact[] = ['value' => FieldTargets::SMS_CONSENT, 'label' => __('Agrees to marketing SMS (tick box)')];
         $attribution = [];
 
         foreach ([...FieldTargets::AUTOMATIC_ATTRIBUTION, ...FieldTargets::MAPPED_ATTRIBUTION, ...FieldTargets::CLICK_IDS] as $name) {

@@ -5,6 +5,7 @@ namespace App\Modules\Communications\Models;
 use App\Models\User;
 use App\Modules\Communications\Database\Factories\EmailCampaignFactory;
 use App\Modules\Communications\Enums\CampaignStatus;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Platform\Contracts\Concerns\RecordsAudit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -14,8 +15,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One email to the customers a filter finds (DES-0033, #56). Morph alias
- * `communications.campaign`; its emails are the `CustomerMessage`s about it.
+ * One email or SMS to the customers a filter finds (DES-0033, DES-0034, #56). Morph alias
+ * `communications.campaign`; its messages are the `CustomerMessage`s about it. The
+ * `subject` of an SMS is empty.
  *
  * `filters` are those of the contacts list and are read with the rights of
  * `sent_by`. The emails go out in the order of the contact ids, and
@@ -23,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property int $id
  * @property string $name
+ * @property ChannelType $channel Never changes
  * @property string $subject
  * @property string $body
  * @property list<array{filter: string, operator: string, value?: string|list<string>}> $filters
@@ -39,12 +42,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $updated_at
  * @property-read User|null $sender
  */
-#[Fillable(['name', 'subject', 'body', 'filters', 'status', 'pause_reason', 'scheduled_at', 'started_at', 'resumed_at', 'finished_at', 'last_contact_id', 'created_by', 'sent_by'])]
+#[Fillable(['name', 'channel', 'subject', 'body', 'filters', 'status', 'pause_reason', 'scheduled_at', 'started_at', 'resumed_at', 'finished_at', 'last_contact_id', 'created_by', 'sent_by'])]
 #[UseFactory(EmailCampaignFactory::class)]
 class EmailCampaign extends Model
 {
     /** @use HasFactory<EmailCampaignFactory> */
     use HasFactory, RecordsAudit;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['channel' => 'email'];
 
     public const string ALIAS = 'communications.campaign';
 
@@ -56,7 +64,7 @@ class EmailCampaign extends Model
     public const string TEMPLATE = 'campaign';
 
     /**
-     * One email for each address, also when several contacts have it.
+     * One message for each address or number, also when several contacts have it.
      */
     public function messageKey(string $address): string
     {
@@ -82,6 +90,7 @@ class EmailCampaign extends Model
     protected function casts(): array
     {
         return [
+            'channel' => ChannelType::class,
             'filters' => 'array',
             'status' => CampaignStatus::class,
             'scheduled_at' => 'immutable_datetime',

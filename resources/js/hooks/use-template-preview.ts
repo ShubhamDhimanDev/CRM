@@ -26,6 +26,8 @@ export type UseTemplatePreviewReturn = {
 export function useTemplatePreview(
     initial: TemplatePreview | null,
     route: RouteDefinition<'post'>,
+    /** Sent along with the text. */
+    extra: Record<string, string> = {},
 ): UseTemplatePreviewReturn {
     const [preview, setPreview] = useState(initial);
     const [status, setStatus] =
@@ -54,7 +56,7 @@ export function useTemplatePreview(
         setStatus('updating');
         window.clearTimeout(timer.current);
         timer.current = window.setTimeout(() => {
-            request.transform(() => text);
+            request.transform(() => ({ ...extra, ...text }));
             request
                 .submit(route, {
                     onSuccess: (rendered) => {

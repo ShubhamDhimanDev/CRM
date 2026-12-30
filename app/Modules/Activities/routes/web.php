@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Activities\ActivitiesModule;
+use App\Modules\Activities\Http\Controllers\PhoneCallController;
 use App\Modules\Activities\Http\Controllers\TaskController;
 use App\Modules\Activities\Http\Controllers\TimelineController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,7 @@ Route::middleware(['auth', 'verified', 'module:'.ActivitiesModule::key()])->grou
             Route::get('/', [TimelineController::class, 'index'])->name('index');
             Route::post('notes', [TimelineController::class, 'storeNote'])->name('notes.store');
             Route::post('calls', [TimelineController::class, 'storeCall'])->name('calls.store');
+            Route::post('phone-calls', [PhoneCallController::class, 'store'])->middleware('throttle:10,1')->name('phone-calls.store');
             Route::get('tasks', [TaskController::class, 'forRecord'])->name('tasks.index');
         });
 

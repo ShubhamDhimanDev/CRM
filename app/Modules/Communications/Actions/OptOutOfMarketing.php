@@ -16,9 +16,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Stops the follow-up emails to a customer (DES-0025, #55): asked for by the
- * customer with the link in an email, or by a user for them. Emails about
- * their quotes, invoices and jobs still go out. A consent to marketing emails
+ * Stops the follow-up emails and SMS to a customer (DES-0025, #55): asked for by the
+ * customer with the link in an email or STOP in an SMS, or by a user for them. Emails about
+ * their quotes, invoices and jobs still go out. A consent to marketing messages
  * ends too. Doing it twice changes
  * nothing. The caller authorises a user to change the contact.
  */
@@ -41,6 +41,14 @@ class OptOutOfMarketing
     public function throughMessage(CustomerMessage $message): void
     {
         $this->handle($message->contact, $message->to_address, null, $message);
+    }
+
+    /**
+     * With an SMS that says STOP: for the contact and the number it came from.
+     */
+    public function byText(Contact $contact, string $phone): void
+    {
+        $this->handle($contact, $phone, null, null);
     }
 
     public function byUser(User $actor, Contact $contact): void
@@ -72,8 +80,8 @@ class OptOutOfMarketing
                 type: self::UNSUBSCRIBED,
                 subject: $optOut,
                 summary: $actor === null
-                    ? __('The customer unsubscribed from follow-up emails')
-                    : __('Follow-up emails switched off'),
+                    ? __('The customer unsubscribed from follow-up messages')
+                    : __('Follow-up messages switched off'),
                 context: $message?->context,
                 contactId: $contact->id,
                 actor: $actor,

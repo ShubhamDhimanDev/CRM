@@ -13,41 +13,48 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { controlProps } from '@/lib/form-errors';
+import type { MessageChannel } from '@/types';
+
+type Consent = {
+    since: string;
+    source: string;
+    wording: string | null;
+    by: string | null;
+};
 
 export type ContactMarketingPanelProps = {
     contactId: number;
     isAllowed: boolean;
-    /** Null while the customer gets the emails. */
+    /** Null while the customer gets them. */
     since: string | null;
     /** The user who switched them off; null when the customer did. */
     by: string | null;
     canChange: boolean;
     hasEmail: boolean;
     /** The consent to marketing emails; null without one (DES-0033). */
-    consent: {
-        since: string;
-        source: string;
-        wording: string | null;
-        by: string | null;
-    } | null;
+    consent: Consent | null;
+    /** Null while no SMS service is connected (DES-0034). */
+    sms: { hasPhone: boolean; consent: Consent | null } | null;
 };
 
 /** Notes how the customer agreed, which is the proof of it. */
 function ConsentDialog({
     contactId,
+    channel,
     onClose,
     onReturnFocus,
 }: {
     contactId: number;
+    channel: MessageChannel;
     onClose: () => void;
     onReturnFocus: () => void;
 }) {
-    const form = useForm({ wording: '' });
+    const form = useForm({ channel, wording: '' });
 
     return (
         <FormDialog
             title="Note a consent"
-            description="Only when the customer told you that they want offers and news by email. Email campaigns can write to them from then on."
+            description={`Only when the customer told you that they want offers and news by ${channel === 'email' ? 'email' : 'SMS'}. Campaigns can write to them from then on.`}
             submitLabel="Save"
             isProcessing={form.processing}
             onSubmit={() =>
@@ -80,32 +87,42 @@ function ConsentDialog({
     );
 }
 
-/** Whether campaigns may write to the customer (DES-0033, #56). */
+const WORDS: Record<MessageChannel, { messages: string; address: string }> = {
+    email: { messages: 'marketing emails', address: 'an email address' },
+    sms: { messages: 'marketing SMS', address: 'a phone number' },
+};
+
+/** Whether campaigns may write to the customer this way (DES-0033, #56). */
 function MarketingConsent({
     contactId,
+    channel,
     canChange,
-    hasEmail,
+    hasAddress,
     consent,
-}: Pick<
-    ContactMarketingPanelProps,
-    'contactId' | 'canChange' | 'hasEmail' | 'consent'
->) {
+}: {
+    contactId: number;
+    channel: MessageChannel;
+    canChange: boolean;
+    hasAddress: boolean;
+    consent: Consent | null;
+}) {
     const [isNoting, setIsNoting] = useState(false);
     const noteButton = useRef<HTMLButtonElement>(null);
-    const form = useForm({});
+    const form = useForm({ channel });
+    const { messages, address } = WORDS[channel];
 
     return (
         <div className="space-y-2 border-t pt-3">
             <p className="font-medium">
                 {consent === null
-                    ? 'Has not agreed to marketing emails'
-                    : 'Agreed to marketing emails'}
+                    ? `Has not agreed to ${messages}`
+                    : `Agreed to ${messages}`}
             </p>
             <p className="break-words text-muted-foreground">
                 {consent === null
-                    ? hasEmail
-                        ? 'Email campaigns leave this customer out.'
-                        : 'Add an email address to note a consent.'
+                    ? hasAddress
+                        ? `Campaigns with ${messages} leave this customer out.`
+                        : `Add ${address} to note a consent.`
                     : [
                           `${consent.source}${consent.by ? ` (${consent.by})` : ''}, ${new Date(consent.since).toLocaleDateString()}`,
                           consent.wording,
@@ -113,7 +130,7 @@ function MarketingConsent({
                           .filter(Boolean)
                           .join('. ')}
             </p>
-            {canChange && hasEmail && consent === null && (
+            {canChange && hasAddress && consent === null && (
                 <Button
                     ref={noteButton}
                     variant="outline"
@@ -140,6 +157,7 @@ function MarketingConsent({
             {isNoting && (
                 <ConsentDialog
                     contactId={contactId}
+                    channel={channel}
                     onClose={() => setIsNoting(false)}
                     onReturnFocus={() => noteButton.current?.focus()}
                 />
@@ -148,7 +166,7 @@ function MarketingConsent({
     );
 }
 
-/** Whether the customer gets follow-up emails (DES-0025, #55). */
+/** Whether the customer gets follow-up messages (DES-0025, #55). */
 export function ContactMarketingPanel({
     contactId,
     isAllowed,
@@ -157,6 +175,7 @@ export function ContactMarketingPanel({
     canChange,
     hasEmail,
     consent,
+    sms,
 }: ContactMarketingPanelProps) {
     const form = useForm({});
     const error = Object.values<string | undefined>(form.errors)[0];
@@ -178,7 +197,7 @@ export function ContactMarketingPanel({
                         aria-describedby="follow-up-emails-description"
                     />
                     <Label htmlFor="follow-up-emails">
-                        Send follow-up emails
+                        Send follow-up messages
                     </Label>
                 </div>
                 <p
@@ -186,7 +205,7 @@ export function ContactMarketingPanel({
                     className="text-muted-foreground"
                 >
                     {since === null
-                        ? 'Review requests, service reminders, email sequences and win-back emails. Quotes, invoices and bookings are always sent.'
+                        ? 'Review requests, service reminders, email sequences, win-back emails and campaigns. Quotes, invoices and bookings are always sent.'
                         : `${by ?? 'The customer'} switched them off on ${new Date(since).toLocaleDateString()}. Switch them on again only when the customer asks for it.`}
                 </p>
                 <InputError role="alert" message={error} />
@@ -194,9 +213,19 @@ export function ContactMarketingPanel({
             {isAllowed && (
                 <MarketingConsent
                     contactId={contactId}
+                    channel="email"
                     canChange={canChange}
-                    hasEmail={hasEmail}
+                    hasAddress={hasEmail}
                     consent={consent}
+                />
+            )}
+            {isAllowed && sms !== null && (
+                <MarketingConsent
+                    contactId={contactId}
+                    channel="sms"
+                    canChange={canChange}
+                    hasAddress={sms.hasPhone}
+                    consent={sms.consent}
                 />
             )}
         </div>

@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     edit,
     update,
@@ -10,7 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { errorWithin } from '@/lib/form-errors';
+import { edit as editProfile } from '@/routes/profile';
 import type {
+    Auth,
     ChannelChoice,
     NotificationPreferenceGroup,
     PreferenceChannel,
@@ -20,6 +22,7 @@ import type {
 const channelLabels: Record<PreferenceChannel, string> = {
     mail: 'Email',
     push: 'Push',
+    sms: 'SMS',
 };
 
 type Props = {
@@ -44,6 +47,12 @@ export default function NotificationPreferences({
                 enabled,
             })),
     );
+    const { auth } = usePage<{ auth: Auth }>().props;
+    const needsPhone =
+        auth.user.phone === null &&
+        types.some(({ channels }) =>
+            channels.some(({ channel }) => channel === 'sms'),
+        );
     const form = useForm({ preferences: choices });
     const hasUnavailablePush = types.some(({ channels }) =>
         channels.some(
@@ -86,7 +95,7 @@ export default function NotificationPreferences({
                 <Heading
                     variant="small"
                     title="Notification preferences"
-                    description="Choose what you also get by email or push. Notifications always appear in the app."
+                    description="Choose what you also get by email, push or SMS. Notifications always appear in the app."
                 />
 
                 {pushKey !== null && pushDevices.length === 0 && (
@@ -100,6 +109,19 @@ export default function NotificationPreferences({
                     <p className="text-sm text-muted-foreground">
                         Push notifications are not available yet. Your choices
                         are kept for when they are.
+                    </p>
+                )}
+
+                {needsPhone && (
+                    <p className="text-sm text-muted-foreground">
+                        SMS reach you once you{' '}
+                        <Link
+                            href={editProfile()}
+                            className="text-foreground underline underline-offset-4"
+                        >
+                            add your phone number to your profile
+                        </Link>
+                        .
                     </p>
                 )}
 

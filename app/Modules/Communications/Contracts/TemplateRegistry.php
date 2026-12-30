@@ -3,7 +3,6 @@
 namespace App\Modules\Communications\Contracts;
 
 use App\Modules\Communications\Data\TemplateDefinition;
-use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use InvalidArgumentException;
 
@@ -45,11 +44,6 @@ final class TemplateRegistry
 
             if ($template->channels === []) {
                 throw new InvalidArgumentException("Template [{$template->key}] needs a channel.");
-            }
-
-            // An SMS has no unsubscribe link yet.
-            if ($template->isMarketing && $template->channels !== [ChannelType::Email]) {
-                throw new InvalidArgumentException("Template [{$template->key}] is a follow-up, which goes by email only.");
             }
 
             $this->templates[$template->key] = $template;

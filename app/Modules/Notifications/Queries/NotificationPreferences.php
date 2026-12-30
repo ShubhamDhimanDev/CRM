@@ -53,7 +53,8 @@ class NotificationPreferences
     /**
      * The preferences page: every type of an enabled module, grouped by
      * module in registration order, with the user's effective choice per
-     * mail and push channel the type supports.
+     * mail and push channel the type supports. SMS shows only while a service
+     * is connected: most installs have none.
      *
      * @return list<ModuleChoices>
      */
@@ -80,7 +81,8 @@ class NotificationPreferences
                         'mandatory' => in_array($channel, $type->mandatory, true),
                         'available' => $this->channels->isAvailable($channel),
                     ],
-                    array_filter($type->channels, fn (NotificationChannel $channel): bool => $channel->isUserConfigurable()),
+                    array_filter($type->channels, fn (NotificationChannel $channel): bool => $channel->isUserConfigurable()
+                        && ($channel !== NotificationChannel::Sms || $this->channels->isAvailable($channel))),
                 )),
             ];
         }

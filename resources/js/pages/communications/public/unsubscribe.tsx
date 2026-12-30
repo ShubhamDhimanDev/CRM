@@ -14,7 +14,7 @@ type Props = {
     contact: BusinessContact;
 };
 
-/** What a customer sees behind the unsubscribe link in an email. */
+/** What a customer sees behind the unsubscribe link in an email or SMS. */
 export default function Unsubscribe({ token, isUnsubscribed, contact }: Props) {
     const form = useForm({});
 
@@ -26,8 +26,9 @@ export default function Unsubscribe({ token, isUnsubscribed, contact }: Props) {
                 <div role="status" className="empty:hidden">
                     {isUnsubscribed && (
                         <CustomerNotice title="You are unsubscribed">
-                            We will not send you follow-up emails any more. You
-                            still get emails about what you order or book.
+                            We will not send you offers and follow-ups by email
+                            or SMS any more. You still hear from us about what
+                            you order or book.
                         </CustomerNotice>
                     )}
                 </div>
@@ -41,11 +42,12 @@ export default function Unsubscribe({ token, isUnsubscribed, contact }: Props) {
                         className="space-y-4"
                     >
                         <h1 className="text-xl font-medium">
-                            Stop follow-up emails?
+                            Stop offers and follow-ups?
                         </h1>
                         <p>
-                            We will not send you follow-up emails any more. You
-                            still get emails about what you order or book.
+                            We will not send you offers and follow-ups by email
+                            or SMS any more. You still hear from us about what
+                            you order or book.
                         </p>
                         <Button type="submit" disabled={form.processing}>
                             {form.processing && <Spinner />}

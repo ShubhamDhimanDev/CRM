@@ -21,7 +21,7 @@ final readonly class OutgoingMessage
      * @param  string|null  $idempotencyKey  The same key is never sent twice; at most 191 characters
      * @param  User|null  $sender  Null when the system sends it
      * @param  string|null  $note  What the sender wrote for this customer, as plain text; it goes above the template, in the email only
-     * @param  MessageText|null  $text  The email text to use instead of the one in the template library
+     * @param  MessageText|null  $text  The text to use instead of the one in the template library
      */
     public function __construct(
         public string $template,

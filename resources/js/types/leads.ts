@@ -6,7 +6,8 @@ export type LeadSourceType =
     | 'ad_platform'
     | 'chat'
     | 'manual'
-    | 'import';
+    | 'import'
+    | 'phone';
 
 export type LeadSourceSummary = {
     id: number;

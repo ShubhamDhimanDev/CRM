@@ -16,6 +16,7 @@ class CopyEmailCampaign
     {
         return EmailCampaign::query()->create([
             'name' => mb_substr(__('Copy of :name', ['name' => $campaign->name]), 0, SaveEmailCampaign::NAME_MAX),
+            'channel' => $campaign->channel,
             'subject' => $campaign->subject,
             'body' => $campaign->body,
             'filters' => $campaign->filters,

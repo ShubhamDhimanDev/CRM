@@ -3,10 +3,17 @@ import { useRef, useState } from 'react';
 import { audience as audienceRoute } from '@/actions/App/Modules/Communications/Http/Controllers/Admin/EmailCampaignController';
 import type { FilterQuery } from '@/lib/list-state';
 import { filterQuery } from '@/lib/list-state';
-import type { ActiveListFilter, CampaignAudience } from '@/types';
+import type {
+    ActiveListFilter,
+    CampaignAudience,
+    MessageChannel,
+} from '@/types';
 
 /** Who gets a campaign, counted again whenever its filters change. */
-export function useCampaignAudience(initial: CampaignAudience) {
+export function useCampaignAudience(
+    initial: CampaignAudience,
+    channel: MessageChannel,
+) {
     const [audience, setAudience] = useState(initial);
     const [status, setStatus] = useState<'current' | 'counting' | 'failed'>(
         'current',
@@ -16,7 +23,8 @@ export function useCampaignAudience(initial: CampaignAudience) {
 
     function count(filters: ActiveListFilter[]) {
         const number = ++latest.current;
-        const query: { filters: FilterQuery[] } = {
+        const query: { channel: MessageChannel; filters: FilterQuery[] } = {
+            channel,
             filters: filters.map(filterQuery),
         };
 

@@ -51,6 +51,11 @@ class LeadSource extends Model
     public const string MANUAL = 'manual';
 
     /**
+     * The key of the source of missed calls and SMS.
+     */
+    public const string PHONE = 'phone';
+
+    /**
      * The pipeline new leads go to; null means the default pipeline.
      *
      * @return BelongsTo<Pipeline, $this>

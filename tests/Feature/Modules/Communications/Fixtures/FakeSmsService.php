@@ -19,6 +19,8 @@ class FakeSmsService implements MessageChannel
 
     public bool $isAvailable = true;
 
+    public bool $acceptsReplies = true;
+
     public ?Throwable $failure = null;
 
     public static function register(): self
@@ -43,6 +45,11 @@ class FakeSmsService implements MessageChannel
     public function isAvailable(): bool
     {
         return $this->isAvailable;
+    }
+
+    public function acceptsReplies(): bool
+    {
+        return $this->acceptsReplies;
     }
 
     public function send(TextMessage $message): ?string

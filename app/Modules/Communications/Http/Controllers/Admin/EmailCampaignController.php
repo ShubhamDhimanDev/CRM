@@ -20,6 +20,7 @@ use App\Modules\Communications\Http\Requests\TemplateTextRequest;
 use App\Modules\Communications\Models\EmailCampaign;
 use App\Modules\Communications\Queries\CampaignAudience;
 use App\Modules\Communications\Queries\EmailCampaigns;
+use App\Modules\Communications\Queries\MessageChannels;
 use App\Modules\Communications\Queries\PreviewTemplate;
 use App\Modules\Communications\Queries\TemplateLibrary;
 use App\Modules\Platform\Contracts\Settings;
@@ -34,7 +35,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The email campaigns admin pages (DES-0033, #56). The routes require
+ * The campaigns admin pages (DES-0033, DES-0034, #56). The routes require
  * `communications.campaign.send`.
  */
 class EmailCampaignController extends Controller
@@ -45,12 +46,13 @@ class EmailCampaignController extends Controller
         private readonly TemplateRegistry $templates,
         private readonly TemplateLibrary $library,
         private readonly PreviewTemplate $previewTemplate,
+        private readonly MessageChannels $channels,
         private readonly Settings $settings,
     ) {}
 
     public function index(): Response
     {
-        return Inertia::render('communications/admin/campaigns', ['campaigns' => $this->campaigns->handle()]);
+        return Inertia::render('communications/admin/campaigns', ['campaigns' => $this->campaigns->handle(), 'canSendSms' => $this->channels->has(ChannelType::Sms)]);
     }
 
     public function create(Request $request): Response
@@ -71,7 +73,7 @@ class EmailCampaignController extends Controller
 
         return Inertia::render('communications/admin/campaign-results', [
             'campaign' => $this->campaigns->detail($campaign),
-            'audience' => $this->audienceOf($user, $campaign->filters),
+            'audience' => $this->audienceOf($user, $campaign->filters, $campaign->channel),
             'preview' => $this->savedPreview($user, $campaign),
             ...$this->pace(),
         ]);
@@ -132,7 +134,7 @@ class EmailCampaignController extends Controller
     {
         $user = $this->actor($request);
         $sendCampaignTest->handle($user, $campaign);
-        $this->flash(__('Test email sent to :address.', ['address' => $user->email]));
+        $this->flash(__('Test sent to :address.', ['address' => $campaign->channel === ChannelType::Email ? $user->email : $user->phone]));
 
         return to_route('communications.campaigns.show', $campaign);
     }
@@ -158,7 +160,7 @@ class EmailCampaignController extends Controller
      */
     public function preview(TemplateTextRequest $request): JsonResponse
     {
-        return response()->json($this->previewProps($this->rendered($this->actor($request), $request->subject(), $request->body())));
+        return response()->json($this->previewProps($this->rendered($this->actor($request), $this->channelOf($request), $request->subject(), $request->body())));
     }
 
     /**
@@ -168,14 +170,17 @@ class EmailCampaignController extends Controller
     {
         $request->validate(['filters' => ['nullable', 'array', 'list', 'max:'.ListQuery::MAX_FILTERS]]);
 
-        return response()->json($this->audienceProps($this->actor($request), $request->array('filters')));
+        return response()->json($this->audienceProps($this->actor($request), $request->array('filters'), $this->channelOf($request)));
     }
 
     private function form(Request $request, ?EmailCampaign $campaign): Response
     {
         $user = $this->actor($request);
+        $channel = $campaign === null ? $this->channelOf($request) : $campaign->channel;
 
         return Inertia::render('communications/admin/campaign', [
+            'channel' => $channel->value,
+            'canSend' => $this->channels->has($channel),
             'campaign' => $campaign === null ? null : [
                 'id' => $campaign->id,
                 'name' => $campaign->name,
@@ -183,11 +188,11 @@ class EmailCampaignController extends Controller
                 'body' => $campaign->body,
                 'filters' => $campaign->filters,
             ],
-            'audience' => $this->audienceOf($user, $campaign === null ? [] : $campaign->filters) ?? $this->audienceProps($user, []),
-            'hasBrokenFilters' => $campaign !== null && $this->audienceOf($user, $campaign->filters) === null,
+            'audience' => $this->audienceOf($user, $campaign === null ? [] : $campaign->filters, $channel) ?? $this->audienceProps($user, [], $channel),
+            'hasBrokenFilters' => $campaign !== null && $this->audienceOf($user, $campaign->filters, $channel) === null,
             'mergeFields' => $this->library->mergeFields($this->templates->get(EmailCampaign::TEMPLATE)),
             'preview' => $campaign === null ? null : $this->savedPreview($user, $campaign),
-            'testAddress' => $user->email,
+            'testAddress' => $channel === ChannelType::Email ? $user->email : $user->phone,
             ...$this->pace(),
         ]);
     }
@@ -198,10 +203,10 @@ class EmailCampaignController extends Controller
      * @param  array<array-key, mixed>  $filters
      * @return array{counts: array<string, int>, filters: list<array<string, mixed>>, active: list<array<string, mixed>>}|null
      */
-    private function audienceOf(User $user, array $filters): ?array
+    private function audienceOf(User $user, array $filters, ChannelType $channel): ?array
     {
         try {
-            return $this->audienceProps($user, $filters);
+            return $this->audienceProps($user, $filters, $channel);
         } catch (ValidationException) {
             return null;
         }
@@ -213,12 +218,12 @@ class EmailCampaignController extends Controller
      *
      * @throws ValidationException
      */
-    private function audienceProps(User $user, array $filters): array
+    private function audienceProps(User $user, array $filters, ChannelType $channel): array
     {
         $state = $this->audience->resolve($user, $filters);
 
         return [
-            'counts' => $this->audience->counts($user, $state),
+            'counts' => $this->audience->counts($user, $state, $channel),
             'filters' => $this->audience->filters($user, $state),
             'active' => $this->audience->stored($state),
         ];
@@ -233,15 +238,15 @@ class EmailCampaignController extends Controller
     private function savedPreview(User $user, EmailCampaign $campaign): ?array
     {
         try {
-            return $this->previewProps($this->rendered($user, $campaign->subject, $campaign->body));
+            return $this->previewProps($this->rendered($user, $campaign->channel, $campaign->subject, $campaign->body));
         } catch (ValidationException) {
             return null;
         }
     }
 
-    private function rendered(User $user, string $subject, string $body): RenderedMessage
+    private function rendered(User $user, ChannelType $channel, string $subject, string $body): RenderedMessage
     {
-        return $this->previewTemplate->handle($user, EmailCampaign::TEMPLATE, ChannelType::Email, $subject, $body, permission: EmailCampaign::PERMISSION);
+        return $this->previewTemplate->handle($user, EmailCampaign::TEMPLATE, $channel, $subject, $body, permission: EmailCampaign::PERMISSION);
     }
 
     /**
@@ -261,6 +266,14 @@ class EmailCampaignController extends Controller
             'timezone' => $this->settings->get(RegionalSettings::class)->timezone,
             'emailsPerHour' => $this->settings->get(FollowUpSettings::class)->campaign_emails_per_hour,
         ];
+    }
+
+    /**
+     * What a new campaign, its preview and its audience are for.
+     */
+    private function channelOf(Request $request): ChannelType
+    {
+        return $request->enum('channel', ChannelType::class) ?? ChannelType::Email;
     }
 
     private function flash(string $message): void

@@ -4,21 +4,24 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { storeNote } from '@/actions/App/Modules/Activities/Http/Controllers/TimelineController';
 import { FormField } from '@/components/admin/form-field';
+import { CallCustomer } from '@/components/timeline/call-customer';
 import { LogCallDialog } from '@/components/timeline/log-call-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { controlProps } from '@/lib/form-errors';
 import { ENTRY_TEXT_MAX } from '@/lib/timeline';
-import type { CallOptions, TimelineRecord } from '@/types';
+import type { CallOptions, TimelinePage, TimelineRecord } from '@/types';
 
-/** Writes a note on a record's timeline, or opens the form to log a call. */
+/** Writes a note on a record's timeline, calls the customer or logs a call. */
 export function AddNoteForm({
     record,
     callOptions,
+    clickToCall,
 }: {
     record: TimelineRecord;
     callOptions: CallOptions;
+    clickToCall: TimelinePage['clickToCall'];
 }) {
     const [isCallOpen, setIsCallOpen] = useState(false);
     const noteInput = useRef<HTMLTextAreaElement>(null);
@@ -80,6 +83,9 @@ export function AddNoteForm({
                         Log a call
                     </Button>
                 </div>
+                {clickToCall !== null && (
+                    <CallCustomer record={record} state={clickToCall} />
+                )}
             </form>
             {/* Outside the form: React passes a submit in a dialog on to it. */}
             {isCallOpen && (

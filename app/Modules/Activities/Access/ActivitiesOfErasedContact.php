@@ -3,6 +3,7 @@
 namespace App\Modules\Activities\Access;
 
 use App\Modules\Activities\Models\Activity;
+use App\Modules\Activities\Models\PhoneCall;
 use App\Modules\Activities\Models\Task;
 use App\Modules\Contacts\Contracts\ContactErasureParticipant;
 use App\Modules\Contacts\Data\ErasedRecords;
@@ -40,6 +41,8 @@ class ActivitiesOfErasedContact implements ContactErasureParticipant, RecordTrac
 
     public function erase(Contact $contact): ErasedRecords
     {
+        PhoneCall::query()->where('contact_id', $contact->id)->when($contact->phone_e164 !== null, fn (Builder $calls) => $calls->orWhere('phone', $contact->phone_e164))->delete();
+
         return new ErasedRecords(erased: $this->delete(
             Activity::withTrashed()->where('contact_id', $contact->id),
             Task::withTrashed()->where('contact_id', $contact->id),

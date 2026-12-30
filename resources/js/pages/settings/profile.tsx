@@ -35,7 +35,7 @@ export default function Profile({
                 <Heading
                     variant="small"
                     title="Profile"
-                    description="Update your name and email address"
+                    description="Update your name, email address and phone number"
                 />
 
                 <Form
@@ -86,6 +86,35 @@ export default function Profile({
                                 <InputError
                                     className="mt-2"
                                     message={errors.email}
+                                />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="phone">Phone (optional)</Label>
+
+                                <Input
+                                    id="phone"
+                                    type="tel"
+                                    className="mt-1 block w-full"
+                                    defaultValue={auth.user.phone ?? ''}
+                                    name="phone"
+                                    autoComplete="tel"
+                                    placeholder="+61 412 345 678"
+                                    aria-describedby="phone-description"
+                                />
+
+                                <p
+                                    id="phone-description"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    With + and the country code. It rings when
+                                    you call a customer from the CRM, and gets
+                                    alerts by SMS. Customers do not see it.
+                                </p>
+
+                                <InputError
+                                    className="mt-2"
+                                    message={errors.phone}
                                 />
                             </div>
 

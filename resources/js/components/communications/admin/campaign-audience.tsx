@@ -6,17 +6,25 @@ import type {
     ActiveListFilter,
     CampaignAudience as Audience,
     ListFilterDefinition,
+    MessageChannel,
 } from '@/types';
 
 /** Who gets the campaign and why others do not. */
-export function AudienceCounts({ counts }: { counts: Audience['counts'] }) {
+export function AudienceCounts({
+    counts,
+    channel,
+}: {
+    counts: Audience['counts'];
+    channel: MessageChannel;
+}) {
+    const isEmail = channel === 'email';
     const leftOut = [
         counts.withoutConsent > 0 &&
-            `${counts.withoutConsent.toLocaleString()} did not agree to marketing emails or unsubscribed`,
-        counts.withoutEmail > 0 &&
-            `${counts.withoutEmail.toLocaleString()} without an email address`,
+            `${counts.withoutConsent.toLocaleString()} did not agree to marketing ${isEmail ? 'emails' : 'SMS'} or unsubscribed`,
+        counts.withoutAddress > 0 &&
+            `${counts.withoutAddress.toLocaleString()} without ${isEmail ? 'an email address' : 'a phone number'}`,
         counts.sameAddress > 0 &&
-            `${counts.sameAddress.toLocaleString()} with the same address as another contact`,
+            `${counts.sameAddress.toLocaleString()} with the same ${isEmail ? 'address' : 'number'} as another contact`,
     ].filter((reason) => reason !== false);
 
     return (
@@ -33,6 +41,7 @@ export function AudienceCounts({ counts }: { counts: Audience['counts'] }) {
 }
 
 type Props = {
+    channel: MessageChannel;
     definitions: ListFilterDefinition[];
     active: ActiveListFilter[];
     counts: Audience['counts'];
@@ -44,6 +53,7 @@ type Props = {
 
 /** Chooses the customers of a campaign with the filters of the contacts list. */
 export function CampaignAudience({
+    channel,
     definitions,
     active,
     counts,
@@ -82,7 +92,7 @@ export function CampaignAudience({
                     </span>
                 ) : (
                     <div className={status === 'counting' ? 'opacity-50' : ''}>
-                        <AudienceCounts counts={counts} />
+                        <AudienceCounts counts={counts} channel={channel} />
                     </div>
                 )}
             </div>

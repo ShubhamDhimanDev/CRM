@@ -20,6 +20,10 @@ class ProfileUpdateRequest extends FormRequest
         if (config('fortify.lowercase_usernames') && is_string($this->input('email'))) {
             $this->merge(['email' => Str::lower($this->input('email'))]);
         }
+
+        if (is_string($this->input('phone'))) {
+            $this->merge(['phone' => preg_replace('/[\s().-]/', '', $this->input('phone')) ?: null]);
+        }
     }
 
     /**
@@ -32,7 +36,16 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             ...$this->profileRules($this->user()->id),
+            'phone' => $this->phoneRules(),
             'current_password' => $this->input('email') === $this->user()->email ? ['exclude'] : $this->currentPasswordRules(),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['phone.regex' => __('Start with + and the country code, for example +61 412 345 678.')];
     }
 }

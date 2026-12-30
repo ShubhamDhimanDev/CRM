@@ -21,6 +21,7 @@ const DESCRIPTIONS: Record<LeadSourcePageProps['type'], string> = {
     chat: 'Customers who write in a messaging app. While this source is off, their chats still arrive, but do not become leads.',
     manual: 'Leads people enter by hand. This source is always on.',
     import: 'Leads from imported files. This source is always on.',
+    phone: 'Calls to the business number that nobody answered, and SMS from people the CRM does not know. Needs a connected phone service.',
 };
 
 /** Adds a website form, or changes a lead source (DES-0007 K18). */
@@ -61,7 +62,9 @@ export default function LeadSourceAdmin({
                     )}
                     {source &&
                         !source.isArchived &&
-                        (type === 'ad_platform' || type === 'chat') && (
+                        (type === 'ad_platform' ||
+                            type === 'chat' ||
+                            type === 'phone') && (
                             <SourceSwitch source={source} />
                         )}
                 </div>

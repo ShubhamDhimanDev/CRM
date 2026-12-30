@@ -32,7 +32,7 @@ class IntegrationsModule implements ModuleDefinition
 
     public static function description(): string
     {
-        return 'Connections to outside services such as ad platforms, payment gateways and mailboxes, with their credentials and status.';
+        return 'Connections to outside services such as ad platforms, payment gateways, mailboxes and phone services, with their credentials and status.';
     }
 
     public static function icon(): string
@@ -59,6 +59,7 @@ class IntegrationsModule implements ModuleDefinition
         return [
             'platform' => DependencyKind::Hard,
             'notifications' => DependencyKind::Hard,
+            'activities' => DependencyKind::Hard,
             'communications' => DependencyKind::Hard,
             'leads' => DependencyKind::Hard,
             'payments' => DependencyKind::Guarded,

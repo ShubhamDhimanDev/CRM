@@ -23,7 +23,15 @@ class ProviderAddresses
     {
         return $provider->webhookHandler === null
             ? null
-            : $this->absolute(route('integrations.webhooks.store', ['provider' => $provider->key], absolute: false));
+            : $this->urlFor($provider->key);
+    }
+
+    /**
+     * Where a provider sends its webhooks, by its key.
+     */
+    public function urlFor(string $provider): string
+    {
+        return $this->absolute(route('integrations.webhooks.store', ['provider' => $provider], absolute: false));
     }
 
     private function absolute(string $path): string

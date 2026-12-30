@@ -15,6 +15,7 @@ use App\Modules\Activities\Enums\CallOutcome;
 use App\Modules\Activities\Http\Requests\CallLogRequest;
 use App\Modules\Activities\Http\Requests\NoteRequest;
 use App\Modules\Activities\Models\Activity;
+use App\Modules\Activities\Queries\Telephony;
 use App\Modules\Activities\Queries\Timeline;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +37,7 @@ class TimelineController extends Controller
      * A page of a timeline, which the record's page loads by itself and as
      * the user scrolls, with the choices of the call form.
      */
-    public function index(Request $request, string $target, int $id, Timeline $timeline): JsonResponse
+    public function index(Request $request, string $target, int $id, Timeline $timeline, Telephony $telephony): JsonResponse
     {
         $user = $this->actor($request);
         [, $record] = $this->targets->resolve($target, $id);
@@ -50,6 +51,7 @@ class TimelineController extends Controller
                 'directions' => array_map(fn (CallDirection $direction): array => ['value' => $direction->value, 'label' => $direction->label()], CallDirection::cases()),
                 'outcomes' => array_map(fn (CallOutcome $outcome): array => ['value' => $outcome->value, 'label' => $outcome->label()], CallOutcome::cases()),
             ],
+            'clickToCall' => $telephony->stateFor($user),
         ]);
     }
 

@@ -60,4 +60,4 @@ One more query on the job page; none on the lists.
 
 ## Open questions
 
-- SMS: needs a provider (REQ-0001 C2). Then only the SMS text of the template is missing.
+- SMS: built in [DES-0034](DES-0034-sms-and-phone-calls.md).

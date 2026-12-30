@@ -10,7 +10,7 @@ use App\Modules\Communications\Enums\ChannelType;
  * A provider that brings short texts to customers, such as an SMS service
  * (DES-0004 "Phase 1 contracts and adapters"). Integrations supplies the
  * adapters and tags them with this contract; `Queries\MessageChannels` finds
- * them. Phase 1 has none, so every message goes by email.
+ * them.
  */
 interface MessageChannel
 {
@@ -25,6 +25,12 @@ interface MessageChannel
      * Whether it is connected and switched on.
      */
     public function isAvailable(): bool;
+
+    /**
+     * Whether customers can write back, for example STOP to opt out. A sender
+     * that is a name instead of a number takes no replies.
+     */
+    public function acceptsReplies(): bool;
 
     /**
      * Hands the text to the provider. Called again with the same reference

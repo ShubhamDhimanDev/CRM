@@ -5,6 +5,7 @@ namespace App\Modules\Communications\Automation;
 use App\Modules\Activities\Models\Activity;
 use App\Modules\Automation\Contracts\Condition;
 use App\Modules\Communications\Actions\EmailTimeline;
+use App\Modules\Communications\Actions\ReceiveCustomerText;
 use App\Modules\Communications\CommunicationsModule;
 use App\Modules\Communications\Enums\ChatDirection;
 use App\Modules\Communications\Enums\ChatMessageKind;
@@ -56,7 +57,7 @@ class CustomerHasNotAnswered implements Condition
 
         return ! Activity::query()
             ->where('contact_id', $contact->id)
-            ->where('type', EmailTimeline::RECEIVED)
+            ->whereIn('type', [EmailTimeline::RECEIVED, ReceiveCustomerText::RECEIVED])
             ->where('occurred_at', '>=', $since)
             ->exists()
             && ! ChatMessage::query()

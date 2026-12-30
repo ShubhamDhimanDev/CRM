@@ -116,9 +116,9 @@ export default function FollowUpSettings({
 
                 <FormField
                     id="campaign_emails_per_hour"
-                    label="Campaign emails per hour"
+                    label="Campaign messages per hour"
                     error={form.errors.campaign_emails_per_hour}
-                    description="How fast email campaigns go out, all of them together. Stay below the limit of your email provider."
+                    description="How fast campaigns go out, all of them together, by email and SMS. Stay below the limits of your providers."
                 >
                     <Input
                         {...controlProps(

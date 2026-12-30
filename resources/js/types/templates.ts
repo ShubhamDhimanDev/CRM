@@ -69,13 +69,16 @@ export type CampaignStatus =
     | 'paused'
     | 'sent';
 
-/** What became of the emails of a campaign. */
+/** What became of the messages of a campaign. */
 export type CampaignResults = {
     queued: number;
     sent: number;
     failed: number;
     /** Not sent, because the customer unsubscribed meanwhile. */
     skipped: number;
+    /** SMS only: the phone company said so. */
+    delivered: number;
+    /** Emails only. */
     opened: number;
     unsubscribed: number;
 };
@@ -83,6 +86,8 @@ export type CampaignResults = {
 export type CampaignSummary = {
     id: number;
     name: string;
+    channel: MessageChannel;
+    /** The start of the text, for an SMS. */
     subject: string;
     status: CampaignStatus;
     statusLabel: string;
@@ -93,6 +98,8 @@ export type CampaignSummary = {
 
 export type CampaignsPageProps = {
     campaigns: CursorPaginated<CampaignSummary>;
+    /** Whether an SMS service is connected. */
+    canSendSms: boolean;
 };
 
 /** Who the filters of a campaign find (DES-0033). */
@@ -100,8 +107,9 @@ export type CampaignAudience = {
     counts: {
         matching: number;
         recipients: number;
-        withoutEmail: number;
-        /** Did not agree to marketing emails, or unsubscribed. */
+        /** Without an email address, or a phone number for an SMS. */
+        withoutAddress: number;
+        /** Did not agree to marketing messages of this kind, or unsubscribed. */
         withoutConsent: number;
         /** Contacts whose address another one has too. */
         sameAddress: number;
@@ -111,6 +119,9 @@ export type CampaignAudience = {
 };
 
 export type CampaignPageProps = {
+    channel: MessageChannel;
+    /** Whether a service that sends this kind of message is connected. */
+    canSend: boolean;
     /** Null for a new one. */
     campaign: {
         id: number;
@@ -124,8 +135,8 @@ export type CampaignPageProps = {
     hasBrokenFilters: boolean;
     mergeFields: MergeFieldGroup[];
     preview: TemplatePreview | null;
-    /** Where a test email goes: to the user. */
-    testAddress: string;
+    /** Where a test goes: to the user. Null without a phone in their profile. */
+    testAddress: string | null;
     timezone: string;
     emailsPerHour: number;
 };

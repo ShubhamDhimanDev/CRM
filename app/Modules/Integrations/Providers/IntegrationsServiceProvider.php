@@ -3,9 +3,11 @@
 namespace App\Modules\Integrations\Providers;
 
 use App\Modules\Accounting\Contracts\AccountingSystem;
+use App\Modules\Activities\Contracts\TelephonyProvider;
 use App\Modules\Communications\Actions\ConnectMailbox;
 use App\Modules\Communications\Contracts\ChatProvider;
 use App\Modules\Communications\Contracts\MailboxProvider;
+use App\Modules\Communications\Contracts\MessageChannel;
 use App\Modules\Integrations\Adapters\Captcha\RecaptchaCaptcha;
 use App\Modules\Integrations\Adapters\Captcha\TurnstileCaptcha;
 use App\Modules\Integrations\Adapters\Google\GmailMailbox;
@@ -23,6 +25,11 @@ use App\Modules\Integrations\Adapters\Stripe\StripeApi;
 use App\Modules\Integrations\Adapters\Stripe\StripeConnectionChecker;
 use App\Modules\Integrations\Adapters\Stripe\StripePaymentGateway;
 use App\Modules\Integrations\Adapters\Stripe\StripeWebhookHandler;
+use App\Modules\Integrations\Adapters\Twilio\TwilioApi;
+use App\Modules\Integrations\Adapters\Twilio\TwilioCalls;
+use App\Modules\Integrations\Adapters\Twilio\TwilioConnectionChecker;
+use App\Modules\Integrations\Adapters\Twilio\TwilioSms;
+use App\Modules\Integrations\Adapters\Twilio\TwilioWebhookHandler;
 use App\Modules\Integrations\Adapters\WhatsApp\WhatsAppChats;
 use App\Modules\Integrations\Adapters\WhatsApp\WhatsAppConnectionChecker;
 use App\Modules\Integrations\Adapters\WhatsApp\WhatsAppWebhookHandler;
@@ -115,7 +122,7 @@ class IntegrationsServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(ProviderRegistry::class, function (ProviderRegistry $providers): void {
-            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->messagingApps(), ...$this->accountingSystems());
+            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->phoneServices(), ...$this->messagingApps(), ...$this->accountingSystems());
         });
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
@@ -270,6 +277,28 @@ class IntegrationsServiceProvider extends ServiceProvider
                 checker: StripeConnectionChecker::class,
                 webhookHandler: StripeWebhookHandler::class,
                 setupSteps: StripePaymentGateway::setupSteps(),
+            ),
+        ];
+    }
+
+    /**
+     * SMS and calls (#12, #13, #32).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function phoneServices(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: TwilioApi::KEY,
+                label: TwilioApi::LABEL,
+                description: 'Sends SMS to customers and staff, calls customers from the CRM, and catches missed calls.',
+                fields: TwilioApi::fields(),
+                capabilities: [MessageChannel::class => TwilioSms::class, TelephonyProvider::class => TwilioCalls::class],
+                module: 'communications',
+                checker: TwilioConnectionChecker::class,
+                webhookHandler: TwilioWebhookHandler::class,
+                setupSteps: TwilioApi::setupSteps(),
             ),
         ];
     }

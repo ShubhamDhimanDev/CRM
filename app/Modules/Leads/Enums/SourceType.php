@@ -15,13 +15,18 @@ enum SourceType: string
     case Import = 'import';
 
     /**
+     * Missed calls and SMS to the business number (DES-0034).
+     */
+    case Phone = 'phone';
+
+    /**
      * Those customers send themselves, so that they wait for an answer.
      *
      * @return list<self>
      */
     public static function online(): array
     {
-        return [self::Form, self::AdPlatform, self::Chat];
+        return [self::Form, self::AdPlatform, self::Chat, self::Phone];
     }
 
     public function label(): string
@@ -32,6 +37,7 @@ enum SourceType: string
             self::Chat => 'Messaging app',
             self::Manual => 'Manual entry',
             self::Import => 'Import',
+            self::Phone => 'Phone',
         };
     }
 }
