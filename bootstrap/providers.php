@@ -13,6 +13,7 @@ use App\Modules\Notifications\Providers\NotificationsServiceProvider;
 use App\Modules\Payments\Providers\PaymentsServiceProvider;
 use App\Modules\Pipelines\Providers\PipelinesServiceProvider;
 use App\Modules\Platform\Providers\PlatformServiceProvider;
+use App\Modules\Portal\Providers\PortalServiceProvider;
 use App\Modules\Quotes\Providers\QuotesServiceProvider;
 use App\Modules\Reporting\Providers\ReportingServiceProvider;
 use App\Modules\Scheduling\Providers\SchedulingServiceProvider;
@@ -42,5 +43,6 @@ return [
     BillingServiceProvider::class,
     PaymentsServiceProvider::class,
     ReportingServiceProvider::class,
+    PortalServiceProvider::class,
     AssistantServiceProvider::class,
 ];

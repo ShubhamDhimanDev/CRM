@@ -4,6 +4,7 @@ namespace App\Modules\Notifications\Http\Controllers;
 
 use App\Models\User;
 use App\Modules\Notifications\Models\Notification;
+use App\Modules\Platform\Data\CursorPage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,12 +32,14 @@ class NotificationController
     {
         $user = $this->user($request);
 
-        $notifications = Notification::query()
+        $page = Notification::query()
             ->ownedBy($user)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->cursorPaginate(self::PER_PAGE, ['id', 'data', 'read_at', 'created_at'])
-            ->through(fn (Notification $notification): array => [
+            ->cursorPaginate(self::PER_PAGE, ['id', 'data', 'read_at', 'created_at']);
+
+        return Inertia::render('notifications/index', [
+            'notifications' => CursorPage::of($page, fn (Notification $notification): array => [
                 'id' => $notification->id,
                 'typeKey' => $notification->data['type_key'] ?? null,
                 'title' => $notification->data['title'] ?? '',
@@ -44,10 +47,7 @@ class NotificationController
                 'url' => $notification->data['url'] ?? null,
                 'readAt' => $notification->read_at?->toIso8601String(),
                 'createdAt' => $notification->created_at?->toIso8601String(),
-            ]);
-
-        return Inertia::render('notifications/index', [
-            'notifications' => $notifications,
+            ]),
             'unreadCount' => $this->unread($user),
         ]);
     }

@@ -17,6 +17,7 @@ export type * from './navigation';
 export type * from './notifications';
 export type * from './pipelines';
 export type * from './platform';
+export type * from './portal';
 export type * from './quotes';
 export type * from './reporting';
 export type * from './scheduling';

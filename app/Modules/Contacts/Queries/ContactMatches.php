@@ -4,6 +4,7 @@ namespace App\Modules\Contacts\Queries;
 
 use App\Modules\Contacts\Contracts\PhoneNormalizer;
 use App\Modules\Contacts\Models\Contact;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Finds the contact an email or phone number belongs to (DES-0007 "Lead
@@ -20,14 +21,25 @@ class ContactMatches
      */
     public function byEmail(?string $email): ?Contact
     {
+        return $this->allByEmail($email)->first();
+    }
+
+    /**
+     * Everybody with the address, such as a couple that shares one.
+     *
+     * @return Collection<int, Contact>
+     */
+    public function allByEmail(?string $email): Collection
+    {
         $email = mb_strtolower(trim((string) $email));
 
-        return $email === '' ? null : Contact::query()
+        return $email === '' ? new Collection : Contact::query()
             ->where('email_normalized', $email)
             ->whereNull('merged_into_id')
             ->orderBy('id')
             ->get()
-            ->first(fn (Contact $contact): bool => $contact->email_normalized === $email);
+            ->filter(fn (Contact $contact): bool => $contact->email_normalized === $email)
+            ->values();
     }
 
     public function byPhone(?string $phone, ?string $countryCode = null): ?Contact
