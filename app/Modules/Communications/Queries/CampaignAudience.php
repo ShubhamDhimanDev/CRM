@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Modules\Communications\Queries;
+
+use App\Models\User;
+use App\Modules\Contacts\Models\Contact;
+use App\Modules\Contacts\Queries\ContactList;
+use App\Modules\Platform\Contracts\ListRegistry;
+use App\Modules\Platform\Data\Lists\ActiveFilter;
+use App\Modules\Platform\Data\Lists\ListState;
+use App\Modules\Platform\Queries\ListQuery;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Who a campaign goes to (DES-0033): the contacts the filters of the contacts
+ * list find among those the user may see, less everybody without an email
+ * address and everybody who did not agree to marketing emails or unsubscribed.
+ */
+class CampaignAudience
+{
+    public function __construct(
+        private readonly ListRegistry $lists,
+        private readonly ListQuery $listQuery,
+        private readonly MarketingConsent $consent,
+    ) {}
+
+    /**
+     * @param  array<array-key, mixed>  $filters
+     *
+     * @throws ValidationException keyed `filters.<index>.<part>` for a filter that is gone or has no such value, so a campaign never goes to more people than chosen
+     */
+    public function resolve(User $user, array $filters): ListState
+    {
+        return $this->listQuery->resolve($this->lists->schemaFor(ContactList::KEY, $user), [
+            'filters' => $filters,
+            'sort' => '',
+            'columns' => 'display_name',
+        ])->state;
+    }
+
+    /**
+     * The filters as they are stored.
+     *
+     * @return list<array{filter: string, operator: string, value?: string|list<string>}>
+     */
+    public function stored(ListState $state): array
+    {
+        return array_map(fn (ActiveFilter $filter): array => $filter->toArray(), $state->filters);
+    }
+
+    /**
+     * How many get the email, and why the others do not.
+     *
+     * @return array{matching: int, recipients: int, withoutEmail: int, withoutConsent: int, sameAddress: int}
+     */
+    public function counts(User $user, ListState $state): array
+    {
+        $matching = $this->contacts($user, $state)->count();
+        $withoutEmail = $this->contacts($user, $state)->whereNull('contacts.email_normalized')->count();
+        $agreed = $this->recipients($user, $state)->count();
+        $recipients = $this->recipients($user, $state)->distinct()->count('contacts.email_normalized');
+
+        return [
+            'matching' => $matching,
+            'recipients' => $recipients,
+            'withoutEmail' => $withoutEmail,
+            'withoutConsent' => $matching - $withoutEmail - $agreed,
+            'sameAddress' => $agreed - $recipients,
+        ];
+    }
+
+    /**
+     * Several contacts can have the same address; `SendDueCampaigns` writes to
+     * it once.
+     *
+     * @return Builder<Contact>
+     */
+    public function recipients(User $user, ListState $state): Builder
+    {
+        return $this->consent->constrain($this->contacts($user, $state)->whereNotNull('contacts.email_normalized'));
+    }
+
+    /**
+     * The filters a user can choose from, with the names of the values the
+     * state uses.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function filters(User $user, ListState $state): array
+    {
+        return $this->lists->schemaFor(ContactList::KEY, $user)->toArray($state)['filters'];
+    }
+
+    /**
+     * @return Builder<Contact>
+     */
+    private function contacts(User $user, ListState $state): Builder
+    {
+        /** @var Builder<Contact> $query The model of the contacts list */
+        $query = $this->listQuery->query($this->lists->schemaFor(ContactList::KEY, $user), $state, $user);
+
+        return $query->reorder();
+    }
+}

@@ -53,7 +53,7 @@ test('every list and settings section can be read', function () {
     expect($reads->count())->toBeGreaterThan(15);
 
     // The totals of a draft need the draft, and a preview needs its text.
-    foreach ($reads->whereNotIn('action', ['quotes.calculate', 'catalogue.price-changes.preview', 'leads.email-sequences.preview']) as $action) {
+    foreach ($reads->whereNotIn('action', ['quotes.calculate', 'catalogue.price-changes.preview', 'leads.email-sequences.preview', 'communications.campaigns.preview']) as $action) {
         toolData(callTool($owner, 'read-admin', ['action' => $action['action']]));
     }
 });

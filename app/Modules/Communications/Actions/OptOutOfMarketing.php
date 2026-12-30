@@ -12,12 +12,14 @@ use App\Modules\Contacts\Models\Contact;
 use App\Modules\Platform\Actions\RecordAudit;
 use App\Modules\Platform\Data\AuditEntry;
 use App\Modules\Platform\Enums\ActorType;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Stops the follow-up emails to a customer (DES-0025, #55): asked for by the
  * customer with the link in an email, or by a user for them. Emails about
- * their quotes, invoices and jobs still go out. Doing it twice changes
+ * their quotes, invoices and jobs still go out. A consent to marketing emails
+ * ends too. Doing it twice changes
  * nothing. The caller authorises a user to change the contact.
  */
 class OptOutOfMarketing
@@ -62,6 +64,9 @@ class OptOutOfMarketing
                 'customer_message_id' => $message?->id,
                 'created_by' => $actor?->id,
             ]);
+
+            // Agreeing again takes a new consent (DES-0033).
+            $this->consent->givenBy($contact->id, $address)->update(['withdrawn_at' => CarbonImmutable::now()]);
 
             $this->recordTimelineEntry->handle(new TimelineEntry(
                 type: self::UNSUBSCRIBED,

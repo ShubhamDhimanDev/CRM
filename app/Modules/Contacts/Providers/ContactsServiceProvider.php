@@ -9,6 +9,7 @@ use App\Modules\Contacts\Contracts\CompanyPanelRegistry;
 use App\Modules\Contacts\Contracts\ContactAccessContributors;
 use App\Modules\Contacts\Contracts\ContactDeletionGuards;
 use App\Modules\Contacts\Contracts\ContactErasureParticipants;
+use App\Modules\Contacts\Contracts\ContactImportExtensions;
 use App\Modules\Contacts\Contracts\ContactMergeParticipants;
 use App\Modules\Contacts\Contracts\ContactPanelRegistry;
 use App\Modules\Contacts\Data\Settings\CompanyAssetSettings;
@@ -60,6 +61,7 @@ class ContactsServiceProvider extends ServiceProvider
         $this->app->singleton(ContactDeletionGuards::class);
         $this->app->singleton(ContactErasureParticipants::class);
         $this->app->singleton(ContactMergeParticipants::class);
+        $this->app->singleton(ContactImportExtensions::class);
         $this->app->singleton(ContactPanelRegistry::class);
     }
 

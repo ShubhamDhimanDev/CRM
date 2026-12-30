@@ -14,6 +14,9 @@ final class FieldTargets
 
     public const string DEAL_TITLE = 'deal.title';
 
+    /** The box a visitor ticks to get marketing emails (DES-0033). */
+    public const string MARKETING_CONSENT = 'marketing.consent';
+
     public const string CUSTOM_FIELD_PREFIX = 'cf.';
 
     public const string ATTRIBUTION_PREFIX = 'attribution.';
@@ -50,6 +53,7 @@ final class FieldTargets
     {
         return [
             ...self::CONTACT,
+            self::MARKETING_CONSENT,
             self::DEAL_TITLE,
             self::MESSAGE,
             ...array_map(

@@ -7,6 +7,8 @@ use App\Modules\Activities\Actions\RecordTimelineEntry;
 use App\Modules\Activities\Data\TimelineEntry;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Activities\Models\Activity;
+use App\Modules\Communications\Actions\RecordMarketingConsent;
+use App\Modules\Communications\Enums\ConsentSource;
 use App\Modules\Contacts\Actions\FindOrCreateContact;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Contacts\Queries\ContactMatches;
@@ -48,6 +50,9 @@ use LogicException;
  * A form the visitor did not finish makes a deal marked as incomplete
  * (DES-0021 "Unfinished forms"); the mark goes when they send a form.
  *
+ * A visitor who ticked the box for marketing emails gave their consent for the
+ * address in the form (DES-0033).
+ *
  * Captures run one at a time: two posts of the same form a moment apart
  * would otherwise both find no contact and create two. The submission may
  * be unsaved; it is then stored in the same transaction, so a refused
@@ -78,6 +83,7 @@ class CaptureLead
         private readonly RecordAttribution $recordAttribution,
         private readonly AssignLead $assignLead,
         private readonly RecordTimelineEntry $recordTimelineEntry,
+        private readonly RecordMarketingConsent $recordMarketingConsent,
         private readonly Settings $settings,
     ) {}
 
@@ -162,6 +168,11 @@ class CaptureLead
                 'skipped_fields' => $skippedFields,
             ]),
         ));
+
+        // A tick in a form that was not sent is no consent, and without an address there is nothing to agree to.
+        if ($lead->marketingConsent !== null && ! $submission->is_incomplete && $lead->contact->email !== null) {
+            $this->recordMarketingConsent->handle($contact, ConsentSource::Form, __(':source: :wording', ['source' => $source->name, 'wording' => $lead->marketingConsent]), $actor, $lead->contact->email);
+        }
 
         if ($isNewDeal && $owner === null && ($actor === null || $lead->appliesAssignmentRules)) {
             $deal = $this->assignLead->handle($deal);
