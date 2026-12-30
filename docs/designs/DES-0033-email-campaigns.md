@@ -2,7 +2,7 @@
 id: DES-0033
 title: Email campaigns and the consent to marketing emails
 type: design
-status: draft
+status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-30

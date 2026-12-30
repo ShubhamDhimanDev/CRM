@@ -2,7 +2,7 @@
 id: DES-0031
 title: Customer portal
 type: design
-status: draft
+status: approved
 owner: software-architect
 area: cross-cutting
 created: 2026-12-30
