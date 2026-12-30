@@ -4,6 +4,7 @@ namespace App\Modules\Integrations\Providers;
 
 use App\Modules\Accounting\Contracts\AccountingSystem;
 use App\Modules\Communications\Actions\ConnectMailbox;
+use App\Modules\Communications\Contracts\ChatProvider;
 use App\Modules\Communications\Contracts\MailboxProvider;
 use App\Modules\Integrations\Adapters\Captcha\RecaptchaCaptcha;
 use App\Modules\Integrations\Adapters\Captcha\TurnstileCaptcha;
@@ -12,6 +13,8 @@ use App\Modules\Integrations\Adapters\Google\GoogleApi;
 use App\Modules\Integrations\Adapters\Google\GoogleConnectionChecker;
 use App\Modules\Integrations\Adapters\Google\GoogleWorkspaceOAuth;
 use App\Modules\Integrations\Adapters\Meta\MetaConnectionChecker;
+use App\Modules\Integrations\Adapters\Meta\MetaConversions;
+use App\Modules\Integrations\Adapters\Meta\MetaConversionsChecker;
 use App\Modules\Integrations\Adapters\Meta\MetaGraph;
 use App\Modules\Integrations\Adapters\Meta\MetaLeadSource;
 use App\Modules\Integrations\Adapters\Meta\MetaOAuth;
@@ -20,6 +23,9 @@ use App\Modules\Integrations\Adapters\Stripe\StripeApi;
 use App\Modules\Integrations\Adapters\Stripe\StripeConnectionChecker;
 use App\Modules\Integrations\Adapters\Stripe\StripePaymentGateway;
 use App\Modules\Integrations\Adapters\Stripe\StripeWebhookHandler;
+use App\Modules\Integrations\Adapters\WhatsApp\WhatsAppChats;
+use App\Modules\Integrations\Adapters\WhatsApp\WhatsAppConnectionChecker;
+use App\Modules\Integrations\Adapters\WhatsApp\WhatsAppWebhookHandler;
 use App\Modules\Integrations\Adapters\Xero\XeroAccounting;
 use App\Modules\Integrations\Adapters\Xero\XeroApi;
 use App\Modules\Integrations\Adapters\Xero\XeroConnectionChecker;
@@ -37,6 +43,7 @@ use App\Modules\Integrations\Models\IntegrationApp;
 use App\Modules\Integrations\Models\IntegrationConnection;
 use App\Modules\Integrations\Models\WebhookCall;
 use App\Modules\Integrations\Policies\IntegrationConnectionPolicy;
+use App\Modules\Leads\Contracts\AdConversions;
 use App\Modules\Leads\Contracts\AdLeadSource;
 use App\Modules\Leads\Contracts\CaptchaVerifier;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
@@ -108,7 +115,7 @@ class IntegrationsServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(ProviderRegistry::class, function (ProviderRegistry $providers): void {
-            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->accountingSystems());
+            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->messagingApps(), ...$this->accountingSystems());
         });
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
@@ -211,7 +218,8 @@ class IntegrationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * The ad platforms whose lead forms go to Leads (#8).
+     * The ad platforms whose lead forms go to Leads (#8), and that learn what
+     * became of the leads (#10).
      *
      * @return list<ProviderDefinition>
      */
@@ -230,6 +238,16 @@ class IntegrationsServiceProvider extends ServiceProvider
                 appFields: MetaOAuth::appFields(),
                 oauth: MetaOAuth::class,
                 setupSteps: MetaOAuth::setupSteps(),
+            ),
+            new ProviderDefinition(
+                key: MetaConversions::KEY,
+                label: MetaConversions::LABEL,
+                description: 'Tells Meta which leads from its ads became customers. Sends customer data, so it also has a switch of its own.',
+                fields: MetaConversions::fields(),
+                capabilities: [AdConversions::class => MetaConversions::class],
+                module: 'leads',
+                checker: MetaConversionsChecker::class,
+                setupSteps: MetaConversions::setupSteps(),
             ),
         ];
     }
@@ -278,6 +296,28 @@ class IntegrationsServiceProvider extends ServiceProvider
                 setupSteps: GoogleWorkspaceOAuth::setupSteps(),
                 permission: ConnectMailbox::PERMISSION,
                 ownPage: 'communications.mailbox.show',
+            ),
+        ];
+    }
+
+    /**
+     * The messaging apps customers write with (#11).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function messagingApps(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: WhatsAppChats::KEY,
+                label: WhatsAppChats::LABEL,
+                description: 'Brings messages from WhatsApp into the CRM as chats and leads, and sends your answers.',
+                fields: WhatsAppChats::fields(),
+                capabilities: [ChatProvider::class => WhatsAppChats::class],
+                module: 'communications',
+                checker: WhatsAppConnectionChecker::class,
+                webhookHandler: WhatsAppWebhookHandler::class,
+                setupSteps: WhatsAppChats::setupSteps(),
             ),
         ];
     }

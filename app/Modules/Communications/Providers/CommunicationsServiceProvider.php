@@ -5,9 +5,13 @@ namespace App\Modules\Communications\Providers;
 use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Automation\Contracts\AutomationRegistry;
+use App\Modules\Communications\Access\ChatsOfErasedContact;
+use App\Modules\Communications\Access\ChatsOfMergedContact;
 use App\Modules\Communications\Access\ConsentInContactImport;
+use App\Modules\Communications\Access\ContactChatsPanel;
 use App\Modules\Communications\Access\ContactConsentFilter;
 use App\Modules\Communications\Access\ContactMarketingPanel;
+use App\Modules\Communications\Access\ContactsWithChats;
 use App\Modules\Communications\Access\ContactsWithEmails;
 use App\Modules\Communications\Access\ContactsWithMessages;
 use App\Modules\Communications\Access\EmailsOfErasedContact;
@@ -15,6 +19,7 @@ use App\Modules\Communications\Access\EmailsOfMergedContact;
 use App\Modules\Communications\Access\MessagesOfErasedContact;
 use App\Modules\Communications\Access\MessagesOfMergedContact;
 use App\Modules\Communications\Actions\AllowMarketing;
+use App\Modules\Communications\Actions\ChatTimeline;
 use App\Modules\Communications\Actions\ConnectMailbox;
 use App\Modules\Communications\Actions\EmailTimeline;
 use App\Modules\Communications\Actions\OptOutOfMarketing;
@@ -37,9 +42,12 @@ use App\Modules\Communications\Data\Settings\FollowUpSettings;
 use App\Modules\Communications\Data\TemplateDefinition;
 use App\Modules\Communications\Database\PackSeeders\TemplatesSeeder;
 use App\Modules\Communications\Enums\ChannelType;
+use App\Modules\Communications\Listeners\NotifyChatMessage;
 use App\Modules\Communications\Listeners\NotifyMailboxDisconnected;
 use App\Modules\Communications\MergeFields\BrandMergeFields;
 use App\Modules\Communications\MergeFields\ContactMergeFields;
+use App\Modules\Communications\Models\Chat;
+use App\Modules\Communications\Models\ChatMessage;
 use App\Modules\Communications\Models\ConsentRecord;
 use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Communications\Models\Email;
@@ -120,6 +128,14 @@ class CommunicationsServiceProvider extends ServiceProvider
                 area: NavigationArea::Admin,
                 group: AdminGroup::Communications->value,
                 order: 13,
+            ), new NavigationItem(
+                key: 'communications.chats',
+                label: __('Chats'),
+                route: 'communications.chats.index',
+                icon: 'message-square',
+                module: CommunicationsModule::key(),
+                permission: Chat::PERMISSION,
+                order: 17,
             ));
         });
 
@@ -155,6 +171,8 @@ class CommunicationsServiceProvider extends ServiceProvider
             MarketingOptOut::ALIAS => MarketingOptOut::class,
             ConsentRecord::ALIAS => ConsentRecord::class,
             EmailCampaign::ALIAS => EmailCampaign::class,
+            Chat::ALIAS => Chat::class,
+            ChatMessage::ALIAS => ChatMessage::class,
         ]);
 
         $this->callAfterResolving(NotificationTypeRegistry::class, function (NotificationTypeRegistry $types): void {
@@ -164,6 +182,12 @@ class CommunicationsServiceProvider extends ServiceProvider
                 description: 'When the CRM can no longer read and send emails with your mailbox.',
                 channels: [NotificationChannel::Database, NotificationChannel::Mail],
                 defaults: [NotificationChannel::Mail],
+            ), new NotificationType(
+                key: NotifyChatMessage::TYPE,
+                label: 'New chat message',
+                description: 'When a customer you look after writes in WhatsApp, once until the chat is read.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
+                defaults: [NotificationChannel::Push],
             ));
         });
 
@@ -197,6 +221,9 @@ class CommunicationsServiceProvider extends ServiceProvider
                 new TimelineEntryType(EmailTimeline::RECEIVED, __('Email received'), 'inbox'),
                 new TimelineEntryType(SendCustomerMessage::SMS_SENT, __('SMS sent'), 'message-square', countsAsContact: true),
                 new TimelineEntryType(SendCustomerMessage::SMS_NOT_SENT, __('SMS not sent'), 'circle-x'),
+                new TimelineEntryType(ChatTimeline::RECEIVED, __('Chat message received'), 'message-square'),
+                new TimelineEntryType(ChatTimeline::SENT, __('Chat message sent'), 'message-square', countsAsContact: true),
+                new TimelineEntryType(ChatTimeline::NOT_SENT, __('Chat message not sent'), 'circle-x'),
             );
         });
 
@@ -213,6 +240,7 @@ class CommunicationsServiceProvider extends ServiceProvider
         $this->callAfterResolving(ContactErasureParticipants::class, function (ContactErasureParticipants $participants): void {
             $participants->register(MessagesOfErasedContact::class);
             $participants->register(EmailsOfErasedContact::class);
+            $participants->register(ChatsOfErasedContact::class);
         });
 
         $this->callAfterResolving(RecordTraceErasers::class, function (RecordTraceErasers $erasers): void {
@@ -222,11 +250,13 @@ class CommunicationsServiceProvider extends ServiceProvider
         $this->callAfterResolving(ContactMergeParticipants::class, function (ContactMergeParticipants $participants): void {
             $participants->register(MessagesOfMergedContact::class);
             $participants->register(EmailsOfMergedContact::class);
+            $participants->register(ChatsOfMergedContact::class);
         });
 
         $this->callAfterResolving(ContactDeletionGuards::class, function (ContactDeletionGuards $guards): void {
             $guards->register(ContactsWithMessages::class);
             $guards->register(ContactsWithEmails::class);
+            $guards->register(ContactsWithChats::class);
         });
 
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
@@ -235,7 +265,7 @@ class CommunicationsServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(ContactPanelRegistry::class, function (ContactPanelRegistry $panels): void {
-            $panels->register($this->app->make(ContactMarketingPanel::class)->panel());
+            $panels->register($this->app->make(ContactMarketingPanel::class)->panel(), $this->app->make(ContactChatsPanel::class)->panel());
         });
 
         $this->callAfterResolving(SettingsSectionRegistry::class, function (SettingsSectionRegistry $sections): void {
@@ -265,6 +295,12 @@ class CommunicationsServiceProvider extends ServiceProvider
                 description: 'Set where customers write a review, whether opened emails are noted and how fast campaigns go out.',
                 group: 'Communications',
                 defaultRoles: [DefaultRole::Admin->value],
+            ), new PermissionDefinition(
+                name: Chat::PERMISSION,
+                label: 'Read and answer chats',
+                description: 'Read the WhatsApp chats of the contacts they can see, and answer them.',
+                group: 'Communications',
+                defaultRoles: [DefaultRole::Admin->value, DefaultRole::Manager->value, DefaultRole::Agent->value],
             ), new PermissionDefinition(
                 name: ConnectMailbox::PERMISSION,
                 label: 'Connect their mailbox',

@@ -36,6 +36,7 @@ export default function LeadCaptureSettings({
             values.manual_source_id === null
                 ? null
                 : String(values.manual_source_id),
+        chat_quiet_days: String(values.chat_quiet_days),
     });
 
     function submit(event: FormEvent) {
@@ -87,6 +88,30 @@ export default function LeadCaptureSettings({
                     emptyLabel="The standard source"
                     error={form.errors.manual_source_id}
                 />
+
+                <FormField
+                    id="chat_quiet_days"
+                    label="Days in which a chat message is no new enquiry"
+                    error={form.errors.chat_quiet_days}
+                    description="Counted from when the customer's last deal was closed or their last chat became a lead, so that a thank you does not become a deal. After that, a WhatsApp message of a customer without an open deal is a new lead. A message from an ad always is one."
+                >
+                    <Input
+                        {...controlProps(
+                            'chat_quiet_days',
+                            form.errors.chat_quiet_days,
+                        )}
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={365}
+                        value={form.data.chat_quiet_days}
+                        onChange={(event) =>
+                            form.setData('chat_quiet_days', event.target.value)
+                        }
+                        className="max-w-32"
+                        required
+                    />
+                </FormField>
 
                 <SettingsFormFooter processing={form.processing} />
             </form>

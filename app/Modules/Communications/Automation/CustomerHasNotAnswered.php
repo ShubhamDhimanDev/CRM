@@ -6,13 +6,18 @@ use App\Modules\Activities\Models\Activity;
 use App\Modules\Automation\Contracts\Condition;
 use App\Modules\Communications\Actions\EmailTimeline;
 use App\Modules\Communications\CommunicationsModule;
+use App\Modules\Communications\Enums\ChatDirection;
+use App\Modules\Communications\Enums\ChatMessageKind;
+use App\Modules\Communications\Models\Chat;
+use App\Modules\Communications\Models\ChatMessage;
 use App\Modules\Communications\Queries\ContactReachability;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * The rule condition "the customer has not written back" since the rule
- * started (DES-0025). Only emails that a connected mailbox brings in count.
+ * started (DES-0025). Emails that a connected mailbox brings in count, and
+ * messages in a chat (DES-0036).
  */
 class CustomerHasNotAnswered implements Condition
 {
@@ -43,10 +48,22 @@ class CustomerHasNotAnswered implements Condition
         $contact = $this->reachability->contactOf($subject);
         $since = $context['occurred_at'] ?? null;
 
-        return $contact === null || ! is_string($since) || ! Activity::query()
+        if ($contact === null || ! is_string($since)) {
+            return true;
+        }
+
+        $since = CarbonImmutable::parse($since)->utc();
+
+        return ! Activity::query()
             ->where('contact_id', $contact->id)
             ->where('type', EmailTimeline::RECEIVED)
-            ->where('occurred_at', '>=', CarbonImmutable::parse($since)->utc())
-            ->exists();
+            ->where('occurred_at', '>=', $since)
+            ->exists()
+            && ! ChatMessage::query()
+                ->whereIn('chat_id', Chat::query()->select('id')->where('contact_id', $contact->id))
+                ->where('direction', ChatDirection::Inbound)
+                ->where('kind', '!=', ChatMessageKind::Notice)
+                ->where('occurred_at', '>=', $since)
+                ->exists();
     }
 }

@@ -3,6 +3,7 @@ import { InvoiceSyncPanel } from '@/components/accounting/invoice-sync-panel';
 import { ScheduledStepsPanel } from '@/components/automation/scheduled-steps-panel';
 import { CompanyCreditPanel } from '@/components/billing/company-credit-panel';
 import { DealInvoicesPanel } from '@/components/billing/deal-invoices-panel';
+import { ChatsPanel } from '@/components/communications/chats-panel';
 import { ContactMarketingPanel } from '@/components/communications/contact-marketing-panel';
 import { DealAttributionPanel } from '@/components/leads/deal-attribution-panel';
 import { DealProductsPanel } from '@/components/leads/deal-products-panel';
@@ -32,6 +33,7 @@ const components: Record<string, PanelComponent> = {
         ScheduledStepsPanel as unknown as PanelComponent,
     'billing/company-credit': CompanyCreditPanel as unknown as PanelComponent,
     'billing/deal-invoices': DealInvoicesPanel as unknown as PanelComponent,
+    'communications/chats': ChatsPanel as unknown as PanelComponent,
     'communications/contact-marketing':
         ContactMarketingPanel as unknown as PanelComponent,
     'leads/deal-attribution': DealAttributionPanel as unknown as PanelComponent,

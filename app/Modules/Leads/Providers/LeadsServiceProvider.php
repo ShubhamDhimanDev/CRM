@@ -10,6 +10,8 @@ use App\Modules\Communications\Contracts\MergeFieldProviderRegistry;
 use App\Modules\Communications\Contracts\TemplateRegistry;
 use App\Modules\Communications\Data\TemplateDefinition;
 use App\Modules\Communications\Enums\ChannelType;
+use App\Modules\Communications\Models\Chat;
+use App\Modules\Communications\Queries\ChatsOfContact;
 use App\Modules\Contacts\Contracts\ContactErasureParticipants;
 use App\Modules\Leads\Access\LeadsOfErasedContact;
 use App\Modules\Leads\Actions\AlertHighScore;
@@ -24,6 +26,7 @@ use App\Modules\Leads\Automation\LeadSentByCustomer;
 use App\Modules\Leads\Automation\SendSequenceEmailStep;
 use App\Modules\Leads\Console\Commands\RetryLeadSubmissionsCommand;
 use App\Modules\Leads\Console\Commands\TakeInUnfinishedFormsCommand;
+use App\Modules\Leads\Data\Settings\ConversionSettings;
 use App\Modules\Leads\Data\Settings\LeadAssignmentSettings;
 use App\Modules\Leads\Data\Settings\LeadCaptureSettings;
 use App\Modules\Leads\Data\Settings\LeadChannelsSettings;
@@ -47,6 +50,7 @@ use App\Modules\Leads\Models\LeadSource;
 use App\Modules\Leads\Models\LeadSubmission;
 use App\Modules\Leads\Models\ServiceArea;
 use App\Modules\Leads\Queries\AttributionForDeal;
+use App\Modules\Leads\Queries\ConversionOverview;
 use App\Modules\Leads\Queries\DealAttributionList;
 use App\Modules\Leads\Queries\DealScoreList;
 use App\Modules\Leads\Queries\NewLeads;
@@ -244,6 +248,12 @@ class LeadsServiceProvider extends ServiceProvider
                 description: 'What makes a lead promising, and when the managers are told.',
                 props: fn (): array => ['choices' => app(ScoringChoices::class)->handle()],
             ));
+            $sections->add(new SettingsSection(
+                key: ConversionSettings::group(), module: LeadsModule::key(), label: 'Conversion events', group: AdminGroup::Leads, order: 58,
+                page: 'leads/admin/settings/conversions', permission: 'leads.conversions.update', settingsClass: ConversionSettings::class,
+                description: 'Whether Meta is told which leads from its ads became customers. This sends customer data to Meta.',
+                props: fn (): array => ['overview' => app(ConversionOverview::class)->handle()],
+            ));
         });
 
         $this->callAfterResolving(MergeFieldProviderRegistry::class, function (MergeFieldProviderRegistry $fields): void {
@@ -353,6 +363,15 @@ class LeadsServiceProvider extends ServiceProvider
                 component: 'leads/deal-products',
                 props: fn (Deal $deal, User $user): ?array => app(ProductsForDeal::class)->handle($deal, $user),
                 order: 4,
+            ), new DealPanel(
+                // Communications does not know deals, so Leads shows its chats there.
+                key: 'leads.chats',
+                label: __('Chats'),
+                module: LeadsModule::key(),
+                component: 'communications/chats',
+                props: fn (Deal $deal, User $user): ?array => $user->can('view', $deal->contact) ? app(ChatsOfContact::class)->panel($deal->contact_id) : null,
+                order: 2,
+                permission: Chat::PERMISSION,
             ));
         });
 
@@ -368,7 +387,7 @@ class LeadsServiceProvider extends ServiceProvider
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
             $sections->register(LeadSourcesSeeder::class);
             $sections->register(ChannelRulesSeeder::class);
-            $sections->registerSettingsGroups(LeadCaptureSettings::class, LeadChannelsSettings::class, LeadAssignmentSettings::class, LeadEscalationSettings::class, LeadScoringSettings::class);
+            $sections->registerSettingsGroups(LeadCaptureSettings::class, LeadChannelsSettings::class, LeadAssignmentSettings::class, LeadEscalationSettings::class, LeadScoringSettings::class, ConversionSettings::class);
         });
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
@@ -469,6 +488,13 @@ class LeadsServiceProvider extends ServiceProvider
                 name: 'leads.settings.update',
                 label: 'Change lead settings',
                 description: 'Change the channels, how repeat leads are handled, how leads are scored and what happens when nobody contacts a new lead in time.',
+                group: 'Leads',
+                defaultRoles: [DefaultRole::Admin->value],
+            ),
+            new PermissionDefinition(
+                name: 'leads.conversions.update',
+                label: 'Send conversion events to ad platforms',
+                description: 'Decide whether details of customers from ads are sent to Meta, and which stages count as qualified.',
                 group: 'Leads',
                 defaultRoles: [DefaultRole::Admin->value],
             ),
