@@ -19,6 +19,7 @@ it('lists only the types of enabled modules as active', function () {
         'activities.task_assigned',
         'activities.daily_agenda',
         'communications.mailbox_disconnected',
+        'communications.chat_message',
         'pipelines.deal_assigned',
         'pipelines.deal_won',
         'leads.new_lead_assigned',

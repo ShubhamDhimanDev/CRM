@@ -6,7 +6,7 @@
  * what the link says, then the site the visitor came from.
  */
 $searchClicks = ['gclid', 'gbraid', 'wbraid', 'msclkid'];
-$socialClicks = ['fbclid', 'ttclid'];
+$socialClicks = ['fbclid', 'ctwa_clid', 'ttclid'];
 $socialSources = ['facebook', 'fb', 'instagram', 'ig', 'meta', 'tiktok', 'linkedin', 'twitter', 'x', 'pinterest', 'snapchat', 'reddit', 'youtube'];
 $socialSites = ['facebook.com', 'fb.com', 'fb.me', 'instagram.com', 'tiktok.com', 'linkedin.com', 'lnkd.in', 'twitter.com', 'x.com', 't.co', 'pinterest.*', 'youtube.com', 'reddit.com', 'snapchat.com', 'threads.net', 'threads.com', 'whatsapp.com'];
 $searchSites = ['google.*', 'bing.com', 'yahoo.*', 'duckduckgo.com', 'ecosia.org', 'baidu.com', 'yandex.*', 'startpage.com', 'search.brave.com'];

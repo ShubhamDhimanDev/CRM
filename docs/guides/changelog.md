@@ -52,6 +52,12 @@ to come.
 - **Email:** each user connects their own Google Workspace mailbox, writes to
   customers from a contact or deal and sees the answers there; a conversation can
   be private.
+- **WhatsApp:** customers write to the WhatsApp number of the business, staff read and answer
+  on the page Chats, and somebody new becomes a lead. Works once a WhatsApp Business account
+  is connected; Meta charges for some messages.
+- **Conversion events:** the CRM can tell Meta which leads of its ads became qualified or
+  bought. This sends customer data to Meta. Off until switched on under Admin, Leads,
+  Conversion events, where it says what is sent.
 - **Quotes:** catalogue with price changes and import, quotes with versions, PDF,
   a page where the customer accepts, follow-up tasks.
 - **Invoices and payments:** invoices by hand or automatic, voiding,

@@ -6,8 +6,8 @@ use App\Modules\Platform\Contracts\ModuleDefinition;
 use App\Modules\Platform\Enums\DependencyKind;
 
 /**
- * Communications (DES-0001, DES-0008): the message templates and the
- * messages sent to customers.
+ * Communications (DES-0001, DES-0008): the message templates, the
+ * messages sent to customers and the chats with them.
  *
  * Core: other modules send their emails through it.
  */
@@ -25,7 +25,7 @@ class CommunicationsModule implements ModuleDefinition
 
     public static function description(): string
     {
-        return 'Message templates and the emails sent to customers.';
+        return 'Message templates, and the emails and chats with customers.';
     }
 
     public static function icon(): string

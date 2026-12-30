@@ -47,6 +47,10 @@ _Last updated: 2026-12-30_
   emails (#56 without SMS, TASK-0330 and TASK-0331, in review).
   Consent beforehand is a user decision (2026-12-30).
   [DES-0033](designs/DES-0033-email-campaigns.md) approved.
+- **WhatsApp chats and conversion events (2026-12-30):** #11 and #10 built, in review
+  (TASK-0360 to TASK-0363), tried with simulated messages only. Conversion events send
+  customer data to Meta and stay off until the user decides.
+  [DES-0036](designs/DES-0036-whatsapp-chats-meta-conversions.md) waits for the user.
 - **Requirements:**
   [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
   baseline (70 capabilities), approved 2026-12-10.

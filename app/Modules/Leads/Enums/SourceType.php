@@ -10,14 +10,26 @@ enum SourceType: string
 {
     case Form = 'form';
     case AdPlatform = 'ad_platform';
+    case Chat = 'chat';
     case Manual = 'manual';
     case Import = 'import';
+
+    /**
+     * Those customers send themselves, so that they wait for an answer.
+     *
+     * @return list<self>
+     */
+    public static function online(): array
+    {
+        return [self::Form, self::AdPlatform, self::Chat];
+    }
 
     public function label(): string
     {
         return match ($this) {
             self::Form => 'Website form',
             self::AdPlatform => 'Ad platform',
+            self::Chat => 'Messaging app',
             self::Manual => 'Manual entry',
             self::Import => 'Import',
         };

@@ -4,6 +4,7 @@ use App\Modules\Communications\Actions\ConnectMailbox;
 use App\Modules\Communications\Actions\SaveMessageTemplate;
 use App\Modules\Communications\Http\Controllers\Admin\EmailCampaignController;
 use App\Modules\Communications\Http\Controllers\Admin\TemplateController;
+use App\Modules\Communications\Http\Controllers\ChatController;
 use App\Modules\Communications\Http\Controllers\ContactMarketingController;
 use App\Modules\Communications\Http\Controllers\EmailContentController;
 use App\Modules\Communications\Http\Controllers\EmailThreadController;
@@ -11,6 +12,7 @@ use App\Modules\Communications\Http\Controllers\MailboxController;
 use App\Modules\Communications\Http\Controllers\MarketingConsentController;
 use App\Modules\Communications\Http\Controllers\MessageLinkController;
 use App\Modules\Communications\Http\Controllers\RecordEmailController;
+use App\Modules\Communications\Models\Chat;
 use App\Modules\Communications\Models\EmailCampaign;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
@@ -106,5 +108,22 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             ->whereNumber('email')
             ->where('attachment', '[0-9.]+')
             ->name('attachment');
+    });
+});
+
+/*
+ * The chats with customers in messaging apps (DES-0036, #11). Which ones a
+ * user may open is decided by `Access\ChatAccess`.
+ */
+Route::middleware(['auth', 'verified', 'can:'.Chat::PERMISSION])->prefix('chats')->name('communications.chats.')->group(function (): void {
+    Route::get('/', [ChatController::class, 'index'])->name('index');
+
+    Route::prefix('{chat}')->whereNumber('chat')->group(function (): void {
+        Route::get('/', [ChatController::class, 'show'])->name('show');
+        Route::get('templates', [ChatController::class, 'templates'])->name('templates');
+        Route::post('messages', [ChatController::class, 'reply'])->middleware('throttle:60,1')->name('reply');
+        Route::put('read', [ChatController::class, 'markRead'])->name('read');
+        Route::put('done', [ChatController::class, 'setDone'])->name('done');
+        Route::get('files/{message}', [ChatController::class, 'file'])->whereNumber('message')->name('file');
     });
 });

@@ -3,6 +3,7 @@ export type * from './assistant';
 export type * from './auth';
 export type * from './automation';
 export type * from './catalogue';
+export type * from './chats';
 export type * from './contacts';
 export type * from './custom-fields';
 export type * from './dashboard';
