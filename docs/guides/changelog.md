@@ -113,6 +113,8 @@ to come.
   under Admin, Email sequences.
 - **Win-back emails:** one email 30 days after a deal was lost. On after the upgrade, for
   deals lost from then on; switch it off under Admin, Automation rules.
+- **Customer portal:** at `/portal` customers sign in with a link sent to their email
+  address and see their quotes, invoices and bookings. Switch it off under Admin, Modules.
 - **Service reminders:** after a job the next service of the vehicle is planned, 6 months
   later. The customer gets an email two weeks before, and a colleague a task to call a week
   after, unless a job is booked. On after the upgrade, for jobs marked done from then on;

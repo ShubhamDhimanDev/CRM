@@ -265,6 +265,9 @@ _Last updated: 2026-12-29_
 - **Technician on the way (2026-12-29):** an email to the customer when the technician sets
   off (#32, TASK-0300, in review); SMS is open until there is a provider.
   [DES-0029](designs/DES-0029-technician-on-the-way.md) waits for the user.
+- **Customer portal (2026-12-30):** customers sign in with a link by email and see their
+  quotes, invoices and bookings (#69, TASK-0310, TASK-0311, in review); it needs a working
+  mail server. [DES-0031](designs/DES-0031-customer-portal.md) waits for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none
