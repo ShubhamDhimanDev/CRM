@@ -35,6 +35,8 @@ bookings.
 ## Decisions made
 
 - Signing in by a link in an email (user, 2026-12-30). DES-0031 is a draft for the user.
+- Contacts who share an email address see each other's records in the portal (user,
+  2026-12-30, after this session).
 
 ## Blockers / risks
 
