@@ -45,7 +45,8 @@ _Last updated: 2026-12-30_
   [DES-0025](designs/DES-0025-follow-up-emails.md) waits for the user.
 - **Email campaigns (2026-12-30):** one email to filtered customers who agreed to marketing
   emails (#56 without SMS, TASK-0330 and TASK-0331, in review).
-  [DES-0033](designs/DES-0033-email-campaigns.md) and its consent rule wait for the user.
+  Consent beforehand is a user decision (2026-12-30); the rest of
+  [DES-0033](designs/DES-0033-email-campaigns.md) waits for the user.
 - **Requirements:**
   [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
   baseline (70 capabilities), approved 2026-12-10.
@@ -276,7 +277,8 @@ _Last updated: 2026-12-30_
   website needs access to it.
 - **Customer portal (2026-12-30):** customers sign in with a link by email and see their
   quotes, invoices and bookings (#69, TASK-0310, TASK-0311, in review); it needs a working
-  mail server. [DES-0031](designs/DES-0031-customer-portal.md) waits for the user.
+  mail server. Contacts with the same address share one account (user decision 2026-12-30);
+  the rest of [DES-0031](designs/DES-0031-customer-portal.md) waits for the user.
 - **User decisions pending:** [DES-0014](designs/DES-0014-claude-admin-mcp-server.md)
   with the packages `laravel/mcp` and `laravel/passport`
 - **Open blockers:** none
