@@ -34,6 +34,7 @@ customers who agreed to marketing emails, which the CRM now records.
 - none; DES-0033 is a draft for the user. Asking for consent first is our default.
 - Campaigns go only to customers who agreed to marketing emails (user, 2026-12-30, after
   this session).
+- DES-0033 approved (user, 2026-12-30, after this session).
 
 ## Blockers / risks
 
