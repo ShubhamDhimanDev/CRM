@@ -14,6 +14,11 @@ use App\Modules\Integrations\Adapters\Google\GmailMailbox;
 use App\Modules\Integrations\Adapters\Google\GoogleApi;
 use App\Modules\Integrations\Adapters\Google\GoogleConnectionChecker;
 use App\Modules\Integrations\Adapters\Google\GoogleWorkspaceOAuth;
+use App\Modules\Integrations\Adapters\GoogleAds\GoogleAdsLeadForms;
+use App\Modules\Integrations\Adapters\GoogleAds\GoogleAdsWebhookHandler;
+use App\Modules\Integrations\Adapters\Messenger\MessengerChats;
+use App\Modules\Integrations\Adapters\Messenger\MessengerConnectionChecker;
+use App\Modules\Integrations\Adapters\Messenger\MessengerWebhookHandler;
 use App\Modules\Integrations\Adapters\Meta\MetaConnectionChecker;
 use App\Modules\Integrations\Adapters\Meta\MetaConversions;
 use App\Modules\Integrations\Adapters\Meta\MetaConversionsChecker;
@@ -225,7 +230,7 @@ class IntegrationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * The ad platforms whose lead forms go to Leads (#8), and that learn what
+     * The ad platforms whose lead forms go to Leads (#8, #15), and that learn what
      * became of the leads (#10).
      *
      * @return list<ProviderDefinition>
@@ -255,6 +260,16 @@ class IntegrationsServiceProvider extends ServiceProvider
                 module: 'leads',
                 checker: MetaConversionsChecker::class,
                 setupSteps: MetaConversions::setupSteps(),
+            ),
+            new ProviderDefinition(
+                key: GoogleAdsLeadForms::KEY,
+                label: GoogleAdsLeadForms::LABEL,
+                description: 'Takes over the leads of the lead forms in your ads on Google Search, YouTube and Display.',
+                fields: GoogleAdsLeadForms::fields(),
+                capabilities: [AdLeadSource::class => GoogleAdsLeadForms::class],
+                module: 'leads',
+                webhookHandler: GoogleAdsWebhookHandler::class,
+                setupSteps: GoogleAdsLeadForms::setupSteps(),
             ),
         ];
     }
@@ -330,7 +345,7 @@ class IntegrationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * The messaging apps customers write with (#11).
+     * The messaging apps customers write with (#11, #15).
      *
      * @return list<ProviderDefinition>
      */
@@ -347,6 +362,17 @@ class IntegrationsServiceProvider extends ServiceProvider
                 checker: WhatsAppConnectionChecker::class,
                 webhookHandler: WhatsAppWebhookHandler::class,
                 setupSteps: WhatsAppChats::setupSteps(),
+            ),
+            new ProviderDefinition(
+                key: MessengerChats::KEY,
+                label: MessengerChats::LABEL,
+                description: 'Brings messages to your Facebook page, and from the Chat button of your Google listing, into the CRM as chats and leads, and sends your answers.',
+                fields: MessengerChats::fields(),
+                capabilities: [ChatProvider::class => MessengerChats::class],
+                module: 'communications',
+                checker: MessengerConnectionChecker::class,
+                webhookHandler: MessengerWebhookHandler::class,
+                setupSteps: MessengerChats::setupSteps(),
             ),
         ];
     }

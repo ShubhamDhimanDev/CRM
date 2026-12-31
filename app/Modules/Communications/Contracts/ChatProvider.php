@@ -8,7 +8,7 @@ use App\Modules\Communications\Data\OutgoingChatMessage;
 
 /**
  * A messaging app customers write to the business with, such as WhatsApp
- * (DES-0036, #11). Integrations has the adapters; what comes in is handed to
+ * or Messenger (DES-0036, #11). Integrations has the adapters; what comes in is handed to
  * `Actions\ReceiveChatMessage` and `Actions\RecordChatMessageStatus`.
  */
 interface ChatProvider
@@ -26,9 +26,19 @@ interface ChatProvider
     public function isAvailable(): bool;
 
     /**
-     * The business's own number that is connected now; null without one.
+     * The business's own number or page that is connected now; null without one.
      */
     public function accountId(): ?string;
+
+    /**
+     * The longest text it takes.
+     */
+    public function textMax(): int;
+
+    /**
+     * Whether it has approved texts, which may be sent when no free text may.
+     */
+    public function hasTemplates(): bool;
 
     /**
      * Hands over one message.

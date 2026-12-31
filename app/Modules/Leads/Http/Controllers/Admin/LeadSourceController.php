@@ -42,7 +42,7 @@ class LeadSourceController extends Controller
     public function index(AdPlatforms $adPlatforms): Response
     {
         return Inertia::render('leads/admin/sources', [
-            'adPlatforms' => array_map(fn (AdLeadSource $platform): string => $platform->label(), $adPlatforms->available()),
+            'adPlatforms' => array_map(fn (AdLeadSource $platform): string => $platform->label(), $adPlatforms->withForms()),
             'sources' => LeadSource::query()->with('pipeline')->orderBy('name')->orderBy('id')->get()->map(fn (LeadSource $source): array => [
                 'id' => $source->id,
                 'name' => $source->name,

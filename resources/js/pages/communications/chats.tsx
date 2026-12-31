@@ -11,7 +11,7 @@ import type { ChatsPageProps } from '@/types';
 /** How often new messages are asked for, in milliseconds. */
 const REFRESH = 10_000;
 
-/** The WhatsApp chats with customers (DES-0036, #11). */
+/** The chats in messaging apps with customers (DES-0036, DES-0041). */
 export default function Chats({
     chat,
     isConnected,
@@ -34,16 +34,16 @@ export default function Chats({
                     <Heading
                         variant="small"
                         title="Chats"
-                        description="What customers write to you in WhatsApp. Somebody new becomes a lead."
+                        description="What customers write to you in WhatsApp and Messenger. Somebody new becomes a lead."
                     />
                 </div>
                 {!isConnected && !hasChats ? (
                     <EmptyState
-                        title="WhatsApp is not connected yet"
+                        title="No messaging app is connected yet"
                         description={
                             connectUrl
-                                ? 'Connect your WhatsApp Business number. Messages of customers then arrive here and become leads.'
-                                : 'An administrator can connect the WhatsApp Business number of the business. Messages of customers then arrive here.'
+                                ? 'Connect your WhatsApp Business number or your Facebook page. Messages of customers then arrive here and become leads.'
+                                : 'An administrator can connect the WhatsApp Business number or the Facebook page of the business. Messages of customers then arrive here.'
                         }
                     >
                         {connectUrl && (

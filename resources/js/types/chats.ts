@@ -45,8 +45,12 @@ export type ChatDetails = {
     about: { title: string; url: string | null } | null;
     isDone: boolean;
     unreadCount: number;
-    /** Whether the number it was written to is still connected. */
+    /** Whether the number or page it was written to is still connected. */
     isConnected: boolean;
+    /** The longest text the app takes; null while it is not connected. */
+    textMax: number | null;
+    /** Whether the app has approved texts for later than 24 hours. */
+    hasTemplates: boolean;
     /** Until when any text may be sent; null when only a template may. */
     windowEndsAt: string | null;
     messages: ChatMessageDetails[];

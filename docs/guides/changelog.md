@@ -55,6 +55,11 @@ to come.
 - **WhatsApp:** customers write to the WhatsApp number of the business, staff read and answer
   on the page Chats, and somebody new becomes a lead. Works once a WhatsApp Business account
   is connected; Meta charges for some messages.
+- **Google Ads lead forms:** leads that people leave in an ad on Google come in like those of
+  Meta. Works once the key is entered in each lead form at Google.
+- **Messenger:** messages to the Facebook page come to the page Chats and can be answered there.
+  The Chat button of the Google business listing can open Messenger, WhatsApp or SMS. Works once
+  a Facebook page is connected.
 - **Conversion events:** the CRM can tell Meta which leads of its ads became qualified or
   bought. This sends customer data to Meta. Off until switched on under Admin, Leads,
   Conversion events, where it says what is sent.

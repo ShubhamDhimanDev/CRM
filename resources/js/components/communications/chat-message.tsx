@@ -110,8 +110,7 @@ function ChatFile({
     if (!file.isStored) {
         return (
             <p className="italic">
-                {kindLabel}.{' '}
-                {file.problem ?? 'It is being fetched from WhatsApp.'}
+                {kindLabel}. {file.problem ?? 'It is being fetched.'}
             </p>
         );
     }

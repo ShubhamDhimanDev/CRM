@@ -31,6 +31,8 @@ class ChatDetail
         $limit = max(self::PAGE, min($limit, self::MAX));
         $messages = $chat->messages()->with('sender:id,name')->orderByDesc('occurred_at')->orderByDesc('id')->limit($limit + 1)->get();
 
+        $provider = $this->providers->working($chat);
+
         return [
             'id' => $chat->id,
             'app' => $this->providers->label($chat->channel),
@@ -43,7 +45,9 @@ class ChatDetail
             'about' => $this->about($user, $chat),
             'isDone' => $chat->done_at !== null,
             'unreadCount' => $chat->unread_count,
-            'isConnected' => $this->providers->working($chat) !== null,
+            'isConnected' => $provider !== null,
+            'textMax' => $provider?->textMax(),
+            'hasTemplates' => $provider?->hasTemplates() === true,
             'windowEndsAt' => $chat->windowEndsAt()?->toIso8601String(),
             'messages' => array_values($messages->take($limit)->reverse()->map($this->message(...))->all()),
             'hasOlder' => $messages->count() > $limit,

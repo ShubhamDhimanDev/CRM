@@ -16,17 +16,14 @@ import { useLoaded } from '@/hooks/use-loaded';
 import { controlProps, fieldError } from '@/lib/form-errors';
 import type { ChatDetails, ChatTemplatesResponse } from '@/types';
 
-/** The longest text WhatsApp takes. */
-const TEXT_MAX = 4096;
-
 const until = new Intl.DateTimeFormat(undefined, {
     dateStyle: 'medium',
     timeStyle: 'short',
 });
 
 /**
- * Answers a customer: any text while WhatsApp allows it, else one of the
- * templates Meta approved.
+ * Answers a customer: any text while the app allows it, else one of the
+ * templates Meta approved, if the app has them.
  */
 export function ChatComposer({ chat }: { chat: ChatDetails }) {
     const [wantsTemplate, setWantsTemplate] = useState(false);
@@ -34,8 +31,18 @@ export function ChatComposer({ chat }: { chat: ChatDetails }) {
     if (!chat.isConnected) {
         return (
             <p className="text-sm text-muted-foreground">
-                The number this chat was written to is not connected any more,
+                The account this chat was written to is not connected any more,
                 so you cannot answer here.
+            </p>
+        );
+    }
+
+    if (chat.windowEndsAt === null && !chat.hasTemplates) {
+        return (
+            <p className="text-sm text-muted-foreground">
+                The customer last wrote more than 24 hours ago. {chat.app} takes
+                no answer until they write again. If you have their number or
+                address, call or email them.
             </p>
         );
     }
@@ -53,6 +60,8 @@ export function ChatComposer({ chat }: { chat: ChatDetails }) {
     return (
         <TextForm
             chatId={chat.id}
+            textMax={chat.textMax ?? undefined}
+            hasTemplates={chat.hasTemplates}
             windowEndsAt={chat.windowEndsAt}
             onWantsTemplate={() => setWantsTemplate(true)}
         />
@@ -61,10 +70,14 @@ export function ChatComposer({ chat }: { chat: ChatDetails }) {
 
 function TextForm({
     chatId,
+    textMax,
+    hasTemplates,
     windowEndsAt,
     onWantsTemplate,
 }: {
     chatId: number;
+    textMax: number | undefined;
+    hasTemplates: boolean;
     windowEndsAt: string;
     onWantsTemplate: () => void;
 }) {
@@ -103,7 +116,7 @@ function TextForm({
                 {...controlProps('chat-text', error)}
                 aria-describedby="chat-text-description chat-text-error"
                 rows={3}
-                maxLength={TEXT_MAX}
+                maxLength={textMax}
                 placeholder="Write a message"
                 value={form.data.text}
                 onChange={(event) => form.setData('text', event.target.value)}
@@ -123,17 +136,19 @@ function TextForm({
                     className="text-xs text-muted-foreground"
                 >
                     You can write freely until{' '}
-                    {until.format(new Date(windowEndsAt))}. Meta may charge for
-                    messages.
+                    {until.format(new Date(windowEndsAt))}.
+                    {hasTemplates && ' Meta may charge for messages.'}
                 </p>
                 <div className="flex gap-2">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={onWantsTemplate}
-                    >
-                        Use a template
-                    </Button>
+                    {hasTemplates && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={onWantsTemplate}
+                        >
+                            Use a template
+                        </Button>
+                    )}
                     <Button
                         type="submit"
                         disabled={
