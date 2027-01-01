@@ -4,6 +4,7 @@ use App\Modules\Communications\Actions\ConnectMailbox;
 use App\Modules\Communications\Actions\SaveMessageTemplate;
 use App\Modules\Communications\Http\Controllers\Admin\EmailCampaignController;
 use App\Modules\Communications\Http\Controllers\Admin\TemplateController;
+use App\Modules\Communications\Http\Controllers\BouncedEmailController;
 use App\Modules\Communications\Http\Controllers\ChatController;
 use App\Modules\Communications\Http\Controllers\ContactMarketingController;
 use App\Modules\Communications\Http\Controllers\EmailContentController;
@@ -72,6 +73,11 @@ Route::prefix('contacts/{contact}/marketing-consent')->whereNumber('contact')->m
     Route::post('/', [MarketingConsentController::class, 'store'])->name('store');
     Route::delete('/', [MarketingConsentController::class, 'destroy'])->name('destroy');
 });
+
+Route::delete('contacts/{contact}/bounced-email', [BouncedEmailController::class, 'destroy'])
+    ->middleware(['auth', 'verified', 'throttle:30,1'])
+    ->whereNumber('contact')
+    ->name('communications.contacts.bounced-email.destroy');
 
 /*
  * The mailbox of the signed-in user and the emails logged from mailboxes

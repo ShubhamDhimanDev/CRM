@@ -20,11 +20,28 @@ use Symfony\Component\Mime\Email;
  */
 class CustomerEmail extends Mailable
 {
-    public function __construct(public readonly CustomerMessage $message) {}
+    /**
+     * @param  bool  $isForService  Whether it goes to an email service, which gets what `EmailServiceTransport` needs in metadata
+     */
+    public function __construct(
+        public readonly CustomerMessage $message,
+        private readonly bool $isForService = false,
+    ) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->message->subject, using: [$this->answerToOwner(...)]);
+        return new Envelope(subject: $this->message->subject, metadata: $this->isForService ? $this->serviceMetadata() : [], using: [$this->answerToOwner(...)]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function serviceMetadata(): array
+    {
+        return [
+            ...($this->message->exists ? [EmailServiceTransport::REFERENCE => $this->message->reference()] : []),
+            ...($this->message->is_marketing ? [EmailServiceTransport::MARKETING => '1'] : []),
+        ];
     }
 
     /**

@@ -54,14 +54,16 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property CarbonImmutable|null $opened_at
  * @property int $open_count
  * @property CarbonImmutable|null $sent_at
- * @property CarbonImmutable|null $delivered_at Null while the provider said nothing, and for emails
+ * @property CarbonImmutable|null $delivered_at Null while the provider said nothing, and for emails without an email service
+ * @property CarbonImmutable|null $bounced_at When the email came back (DES-0039)
+ * @property CarbonImmutable|null $complained_at When the customer marked the email as spam
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Contact $contact
  * @property-read Model|null $context
  * @property-read User|null $sender
  */
-#[Fillable(['idempotency_key', 'template_key', 'channel', 'contact_id', 'context_type', 'context_id', 'about_type', 'about_id', 'to_address', 'subject', 'body', 'html', 'attachments', 'status', 'provider_message_id', 'error', 'sent_by', 'sent_at', 'delivered_at', 'link_token', 'is_marketing', 'opened_at', 'open_count'])]
+#[Fillable(['idempotency_key', 'template_key', 'channel', 'contact_id', 'context_type', 'context_id', 'about_type', 'about_id', 'to_address', 'subject', 'body', 'html', 'attachments', 'status', 'provider_message_id', 'error', 'sent_by', 'sent_at', 'delivered_at', 'bounced_at', 'complained_at', 'link_token', 'is_marketing', 'opened_at', 'open_count'])]
 #[Hidden(['link_token'])]
 #[UseFactory(CustomerMessageFactory::class)]
 class CustomerMessage extends Model
@@ -75,6 +77,15 @@ class CustomerMessage extends Model
      * The width of `error`; longer messages are cut.
      */
     public const int MAX_ERROR_LENGTH = 1000;
+
+    /**
+     * What a provider gets to name the message in its reports, the same for
+     * every try.
+     */
+    public function reference(): string
+    {
+        return "message-{$this->id}";
+    }
 
     /**
      * @return BelongsTo<Contact, $this>
@@ -119,6 +130,8 @@ class CustomerMessage extends Model
             'sent_by' => 'integer',
             'sent_at' => 'immutable_datetime',
             'delivered_at' => 'immutable_datetime',
+            'bounced_at' => 'immutable_datetime',
+            'complained_at' => 'immutable_datetime',
             'is_marketing' => 'boolean',
             'opened_at' => 'immutable_datetime',
             'open_count' => 'integer',

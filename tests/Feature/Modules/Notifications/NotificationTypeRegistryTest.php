@@ -21,6 +21,7 @@ it('lists only the types of enabled modules as active', function () {
         'activities.missed_call',
         'communications.mailbox_disconnected',
         'communications.sms_received',
+        'communications.email_bounced',
         'communications.chat_message',
         'pipelines.deal_assigned',
         'pipelines.deal_won',

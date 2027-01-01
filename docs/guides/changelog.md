@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-26
-updated: 2026-12-30
+updated: 2026-12-31
 related: [TASK-0145, ADR-0008, PLAN-0001]
 tags: [release, changelog, versioning]
 ---
@@ -52,6 +52,9 @@ to come.
 - **Email:** each user connects their own Google Workspace mailbox, writes to
   customers from a contact or deal and sees the answers there; a conversation can
   be private.
+- **Delivered and returned emails:** quotes, invoices, campaigns and the timeline show whether
+  an email arrived. The CRM stops writing to an address that does not exist and tells whoever
+  sent the email. Works once Postmark is connected.
 - **WhatsApp:** customers write to the WhatsApp number of the business, staff read and answer
   on the page Chats, and somebody new becomes a lead. Works once a WhatsApp Business account
   is connected; Meta charges for some messages.

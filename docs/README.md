@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-30_
+_Last updated: 2026-12-31_
 
 - **Phase:** M0 and M1 (lead capture and pipeline) are built except the
   staging server, M2 (quotes, invoices, payments) is built, and M3 (automation, bookings,
@@ -55,6 +55,10 @@ _Last updated: 2026-12-30_
   (TASK-0360 to TASK-0363), tried with simulated messages only. Conversion events send
   customer data to Meta and stay off until the user decides.
   [DES-0036](designs/DES-0036-whatsapp-chats-meta-conversions.md) waits for the user.
+- **Delivered and bounced emails (2026-12-31):** the open part of #55, through Postmark
+  (TASK-0390, in review). Off until an account is connected; tried with simulated reports only.
+  Postmark is not confirmed by the user. [DES-0039](designs/DES-0039-email-delivery-tracking.md)
+  waits for the user.
 - **Accounting sync (2026-12-30):** invoices, credit notes, payments and refunds go to Xero
   (#51, TASK-0350 and TASK-0351, in review). Xero is a user decision (2026-12-30). Built with
   simulated answers; a real account has to be connected to check it.

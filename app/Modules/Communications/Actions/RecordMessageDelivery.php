@@ -2,20 +2,32 @@
 
 namespace App\Modules\Communications\Actions;
 
+use App\Modules\Activities\Actions\RecordTimelineEntry;
+use App\Modules\Activities\Data\TimelineEntry;
 use App\Modules\Communications\Data\MessageNotDelivered;
+use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Enums\MessageStatus;
 use App\Modules\Communications\Models\CustomerMessage;
+use App\Modules\Communications\Models\EmailCampaign;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Notes what a provider says about a message it took earlier (DES-0034): it
- * reached the customer's phone, or it did not. The reports can come twice and
+ * Notes what a provider says about a message it took earlier (DES-0034,
+ * DES-0039): it reached the customer, or it did not. The reports can come twice and
  * in any order; that it arrived is the last word.
  */
 class RecordMessageDelivery
 {
-    public function __construct(private readonly MarkMessageFailed $markFailed) {}
+    /**
+     * Timeline entry type.
+     */
+    public const string EMAIL_DELIVERED = 'communications.email_delivered';
+
+    public function __construct(
+        private readonly MarkMessageFailed $markFailed,
+        private readonly RecordTimelineEntry $recordTimelineEntry,
+    ) {}
 
     /**
      * @param  string  $reference  Of the `TextMessage`
@@ -45,6 +57,17 @@ class RecordMessageDelivery
 
             $now = CarbonImmutable::now();
             $message->update(['status' => MessageStatus::Sent, 'sent_at' => $message->sent_at ?? $now, 'delivered_at' => $now]);
+
+            // A campaign counts its own, and can have thousands.
+            if ($message->channel === ChannelType::Email && $message->about_type !== EmailCampaign::ALIAS) {
+                $this->recordTimelineEntry->handle(new TimelineEntry(
+                    type: self::EMAIL_DELIVERED,
+                    subject: $message,
+                    summary: __('Email delivered: :subject', ['subject' => $message->subject]),
+                    context: $message->context,
+                    contactId: $message->contact_id,
+                ));
+            }
 
             return true;
         });
