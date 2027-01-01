@@ -26,6 +26,7 @@ class PaymentsOfInvoice
     public function __construct(
         private readonly Settings $settings,
         private readonly PaymentGateways $gateways,
+        private readonly CardReaders $cardReaders,
     ) {}
 
     /**
@@ -42,6 +43,7 @@ class PaymentsOfInvoice
         $mayRefund = $user->can(PaymentRefund::CREATE_PERMISSION);
         $refundDue = $invoice->refundDue();
         $mayAcknowledge = $user->can(PaymentRefund::ACKNOWLEDGE_PERMISSION);
+        $canRecord = in_array($invoice->status, InvoiceStates::UNPAID, true) && $user->can('create', [Payment::class, $invoice]);
         $payments = Payment::query()
             ->where('invoice_id', $invoice->id)
             ->with(['recorder:id,name', 'reverser:id,name', 'refunds' => fn (HasMany $refunds): HasMany => $refunds->orderBy('id'), 'refunds.acknowledger:id,name', 'refunds.requester:id,name'])
@@ -55,7 +57,9 @@ class PaymentsOfInvoice
             'balanceDue' => $invoice->balance_due->storageValue(),
             'refundDue' => $refundDue->storageValue(),
             'uncreditedRefunds' => $invoice->uncreditedRefunds()->storageValue(),
-            'canRecord' => in_array($invoice->status, InvoiceStates::UNPAID, true) && $user->can('create', [Payment::class, $invoice]),
+            'canRecord' => $canRecord,
+            'cardReaders' => $canRecord ? $this->cardReaders->choices($invoice) : null,
+            'readerPayment' => $canRecord ? $this->readerPayment($invoice) : null,
             'today' => CarbonImmutable::now($timezone)->toDateString(),
             'methods' => array_map(fn (PaymentMethod $method): array => ['value' => $method->value, 'label' => __($method->label())], PaymentMethod::manual()),
             'receiptAddress' => $invoice->contact->email,
@@ -75,7 +79,7 @@ class PaymentsOfInvoice
                 'reverseReason' => $payment->reverse_reason,
                 'canReverse' => $mayReverse
                     && $payment->status === PaymentStatus::Succeeded
-                    && $payment->method !== PaymentMethod::Online
+                    && $payment->gateway === null
                     && $payment->refunds->every(fn (PaymentRefund $refund): bool => $refund->failed_at !== null),
                 'refund' => $mayRefund ? $this->refund($payment, $refundDue) : null,
                 'refunds' => array_values($payment->refunds->map(fn (PaymentRefund $refund): array => [
@@ -94,6 +98,20 @@ class PaymentsOfInvoice
                     'canAcknowledge' => $mayAcknowledge && $refund->acknowledged_at === null,
                 ])->all()),
             ])->all()),
+        ];
+    }
+
+    /**
+     * @return array{id: int, amount: string, reader: string}|null Null when no reader is asking for a card
+     */
+    private function readerPayment(Invoice $invoice): ?array
+    {
+        $checkout = $this->cardReaders->underWay($invoice);
+
+        return $checkout === null ? null : [
+            'id' => $checkout->id,
+            'amount' => $checkout->amount->storageValue(),
+            'reader' => (string) $checkout->reader_name,
         ];
     }
 
@@ -118,7 +136,9 @@ class PaymentsOfInvoice
         $methods = array_map(fn (PaymentMethod $method): array => ['value' => $method->value, 'label' => __($method->label())], PaymentMethod::manual());
 
         if ($gateway instanceof RefundsPayments && $gateway->isAvailable()) {
-            array_unshift($methods, ['value' => PaymentMethod::Online->value, 'label' => __('Online with :gateway', ['gateway' => $gateway->label()])]);
+            array_unshift($methods, ['value' => PaymentMethod::Online->value, 'label' => $payment->method === PaymentMethod::CardTerminal
+                ? __('Back to the card, with :gateway', ['gateway' => $gateway->label()])
+                : __('Online with :gateway', ['gateway' => $gateway->label()])]);
         } else {
             usort($methods, fn (array $a, array $b): int => ($b['value'] === $payment->method->value) <=> ($a['value'] === $payment->method->value));
         }

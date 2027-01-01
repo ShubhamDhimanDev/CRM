@@ -23,6 +23,8 @@ export function AudienceCounts({
             `${counts.withoutConsent.toLocaleString()} did not agree to marketing ${isEmail ? 'emails' : 'SMS'} or unsubscribed`,
         counts.withoutAddress > 0 &&
             `${counts.withoutAddress.toLocaleString()} without ${isEmail ? 'an email address' : 'a phone number'}`,
+        counts.bounced > 0 &&
+            `${counts.bounced.toLocaleString()} whose emails came back`,
         counts.sameAddress > 0 &&
             `${counts.sameAddress.toLocaleString()} with the same ${isEmail ? 'address' : 'number'} as another contact`,
     ].filter((reason) => reason !== false);

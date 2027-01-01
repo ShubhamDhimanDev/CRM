@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-11
-updated: 2026-12-28
+updated: 2027-01-01
 related:
     [
         TASK-0009,
@@ -39,6 +39,7 @@ amended_by:
         TASK-0111,
         TASK-0113,
         DES-0023,
+        DES-0040,
     ]
 superseded_by:
 tags: [billing, invoices, payments, stripe, paypal, receipts, overdue]
@@ -46,6 +47,10 @@ tags: [billing, invoices, payments, stripe, paypal, receipts, overdue]
 
 # DES-0011: Invoices, payments, receipts and the multi-gateway contract
 
+> **Amended 2027-01-01 by [DES-0040](DES-0040-card-reader-payments.md):**
+> payments on a card reader are built (#47). A checkout can also be a payment on
+> a reader, and a payment from a provider can be refunded but not undone.
+>
 > **Amended 2026-12-28 by [DES-0023](DES-0023-credit-notes-refunds.md):**
 > credit notes and refunds from the CRM are built (V6, V7). A refund now counts
 > in the balance once a credit note covers it.

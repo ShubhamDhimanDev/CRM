@@ -5,6 +5,7 @@ namespace App\Modules\Communications\Providers;
 use App\Modules\Activities\Contracts\TimelineEntryTypeRegistry;
 use App\Modules\Activities\Data\TimelineEntryType;
 use App\Modules\Automation\Contracts\AutomationRegistry;
+use App\Modules\Communications\Access\BouncedEmailPanel;
 use App\Modules\Communications\Access\ChatsOfErasedContact;
 use App\Modules\Communications\Access\ChatsOfMergedContact;
 use App\Modules\Communications\Access\ConsentInContactImport;
@@ -18,14 +19,18 @@ use App\Modules\Communications\Access\EmailsOfErasedContact;
 use App\Modules\Communications\Access\EmailsOfMergedContact;
 use App\Modules\Communications\Access\MessagesOfErasedContact;
 use App\Modules\Communications\Access\MessagesOfMergedContact;
+use App\Modules\Communications\Actions\AllowEmailAgain;
 use App\Modules\Communications\Actions\AllowMarketing;
 use App\Modules\Communications\Actions\ChatTimeline;
 use App\Modules\Communications\Actions\ConnectMailbox;
 use App\Modules\Communications\Actions\EmailTimeline;
 use App\Modules\Communications\Actions\OptOutOfMarketing;
 use App\Modules\Communications\Actions\ReceiveCustomerText;
+use App\Modules\Communications\Actions\RecordEmailBounce;
 use App\Modules\Communications\Actions\RecordMarketingConsent;
+use App\Modules\Communications\Actions\RecordMessageDelivery;
 use App\Modules\Communications\Actions\RecordMessageOpened;
+use App\Modules\Communications\Actions\RecordSpamComplaint;
 use App\Modules\Communications\Actions\SaveMessageTemplate;
 use App\Modules\Communications\Actions\SendCustomerMessage;
 use App\Modules\Communications\Actions\WithdrawMarketingConsent;
@@ -45,8 +50,10 @@ use App\Modules\Communications\Database\PackSeeders\TemplatesSeeder;
 use App\Modules\Communications\Enums\ChannelType;
 use App\Modules\Communications\Listeners\NotifyChatMessage;
 use App\Modules\Communications\Listeners\NotifyMailboxDisconnected;
+use App\Modules\Communications\Mail\EmailServiceTransport;
 use App\Modules\Communications\MergeFields\BrandMergeFields;
 use App\Modules\Communications\MergeFields\ContactMergeFields;
+use App\Modules\Communications\Models\BouncedAddress;
 use App\Modules\Communications\Models\Chat;
 use App\Modules\Communications\Models\ChatMessage;
 use App\Modules\Communications\Models\ConsentRecord;
@@ -84,6 +91,7 @@ use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\NavigationArea;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -110,6 +118,11 @@ class CommunicationsServiceProvider extends ServiceProvider
         });
 
         $this->loadRoutesFrom(__DIR__.'/../routes/links.php');
+
+        config(['mail.mailers.'.EmailServiceTransport::MAILER => ['transport' => EmailServiceTransport::MAILER]]);
+        $this->callAfterResolving('mail.manager', function (MailManager $mail): void {
+            $mail->extend(EmailServiceTransport::MAILER, fn (): EmailServiceTransport => $this->app->make(EmailServiceTransport::class));
+        });
 
         $this->callAfterResolving(NavigationRegistry::class, function (NavigationRegistry $navigation): void {
             $navigation->add(new NavigationItem(
@@ -177,6 +190,7 @@ class CommunicationsServiceProvider extends ServiceProvider
             EmailCampaign::ALIAS => EmailCampaign::class,
             Chat::ALIAS => Chat::class,
             ChatMessage::ALIAS => ChatMessage::class,
+            BouncedAddress::ALIAS => BouncedAddress::class,
         ]);
 
         $this->callAfterResolving(NotificationTypeRegistry::class, function (NotificationTypeRegistry $types): void {
@@ -193,9 +207,15 @@ class CommunicationsServiceProvider extends ServiceProvider
                 channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
                 defaults: [NotificationChannel::Mail, NotificationChannel::Push],
             ), new NotificationType(
+                key: RecordEmailBounce::NOTIFICATION,
+                label: 'Email came back',
+                description: 'When an email to a customer of yours does not arrive. Needs a connected email service.',
+                channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
+                defaults: [NotificationChannel::Mail],
+            ), new NotificationType(
                 key: NotifyChatMessage::TYPE,
                 label: 'New chat message',
-                description: 'When a customer you look after writes in WhatsApp, once until the chat is read.',
+                description: 'When a customer you look after writes in WhatsApp or Messenger, once until the chat is read.',
                 channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
                 defaults: [NotificationChannel::Push],
             ));
@@ -228,6 +248,9 @@ class CommunicationsServiceProvider extends ServiceProvider
                 new TimelineEntryType(SendCustomerMessage::EMAIL_SENT, __('Email sent'), 'mail', countsAsContact: true),
                 new TimelineEntryType(SendCustomerMessage::EMAIL_NOT_SENT, __('Email not sent'), 'circle-x'),
                 new TimelineEntryType(RecordMessageOpened::EMAIL_OPENED, __('Email opened'), 'mail-open'),
+                new TimelineEntryType(RecordMessageDelivery::EMAIL_DELIVERED, __('Email delivered'), 'mail-check'),
+                new TimelineEntryType(RecordSpamComplaint::COMPLAINED, __('Marked as spam'), 'mail-x'),
+                new TimelineEntryType(AllowEmailAgain::ALLOWED, __('Emails allowed again'), 'mail-check'),
                 new TimelineEntryType(OptOutOfMarketing::UNSUBSCRIBED, __('Unsubscribed'), 'mail-x'),
                 new TimelineEntryType(AllowMarketing::SUBSCRIBED, __('Follow-up messages on'), 'mail-check'),
                 new TimelineEntryType(RecordMarketingConsent::AGREED, __('Agreed to marketing'), 'mail-check'),
@@ -280,7 +303,7 @@ class CommunicationsServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(ContactPanelRegistry::class, function (ContactPanelRegistry $panels): void {
-            $panels->register($this->app->make(ContactMarketingPanel::class)->panel(), $this->app->make(ContactChatsPanel::class)->panel());
+            $panels->register($this->app->make(ContactMarketingPanel::class)->panel(), $this->app->make(ContactChatsPanel::class)->panel(), $this->app->make(BouncedEmailPanel::class)->panel());
         });
 
         $this->callAfterResolving(SettingsSectionRegistry::class, function (SettingsSectionRegistry $sections): void {
@@ -313,7 +336,7 @@ class CommunicationsServiceProvider extends ServiceProvider
             ), new PermissionDefinition(
                 name: Chat::PERMISSION,
                 label: 'Read and answer chats',
-                description: 'Read the WhatsApp chats of the contacts they can see, and answer them.',
+                description: 'Read the WhatsApp and Messenger chats of the contacts they can see, and answer them.',
                 group: 'Communications',
                 defaultRoles: [DefaultRole::Admin->value, DefaultRole::Manager->value, DefaultRole::Agent->value],
             ), new PermissionDefinition(

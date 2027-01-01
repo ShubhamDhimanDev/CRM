@@ -3,6 +3,7 @@
 namespace App\Modules\Communications\Access;
 
 use App\Modules\Communications\Enums\MessageStatus;
+use App\Modules\Communications\Models\BouncedAddress;
 use App\Modules\Communications\Models\ConsentRecord;
 use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Contacts\Contracts\ContactErasureParticipant;
@@ -16,7 +17,8 @@ use App\Modules\Platform\Data\RecordIds;
  * template, state and time stay, and so does the key that keeps an automatic
  * message from being sent twice. That the contact unsubscribed stays as well,
  * with the hash of the address only, so nobody writes to them again (DES-0025).
- * A consent to marketing emails holds the address, so it goes (DES-0033).
+ * A consent to marketing emails holds the address, so it goes (DES-0033), and
+ * so does the note that emails to it came back (DES-0039).
  */
 class MessagesOfErasedContact implements ContactErasureParticipant
 {
@@ -46,6 +48,8 @@ class MessagesOfErasedContact implements ContactErasureParticipant
     {
         $ids = CustomerMessage::query()->where('contact_id', $contact->id)->get(['id'])->map(fn (CustomerMessage $message): int => $message->id)->values()->all();
         $body = (new CustomerMessage)->forceFill(['body' => ''])->getAttributes()['body'];
+
+        BouncedAddress::query()->whereIn('customer_message_id', CustomerMessage::query()->where('contact_id', $contact->id)->select('id'))->delete();
 
         foreach (array_chunk($ids, RecordIds::CHUNK) as $chunk) {
             CustomerMessage::query()->whereKey($chunk)->toBase()->update([

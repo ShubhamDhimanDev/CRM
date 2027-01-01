@@ -20,7 +20,8 @@ use UnexpectedValueException;
  *
  * Gateways repeat events and send them in any order, so every event can be
  * handled again: a payment is known by the gateway's id of it and stored
- * once, under the lock of its invoice.
+ * once, under the lock of its invoice. Payments on a card reader come here
+ * too, from its webhook or from asking the provider (DES-0040).
  */
 class HandleGatewayEvent
 {
@@ -62,7 +63,7 @@ class HandleGatewayEvent
             match ($event->type) {
                 GatewayEventType::PaymentSucceeded => $this->recordPayment($event, $checkout, $invoice),
                 GatewayEventType::PaymentPending => $this->markProcessing($checkout),
-                GatewayEventType::PaymentFailed => $this->recordFailure($checkout, $invoice),
+                GatewayEventType::PaymentFailed => $this->recordFailure($event, $checkout, $invoice),
                 default => $this->close($checkout, CheckoutStatus::Expired),
             };
         }, attempts: 3);
@@ -93,17 +94,18 @@ class HandleGatewayEvent
         $payment = Payment::query()->create([
             'invoice_id' => $invoice->id,
             'checkout_id' => $checkout->id,
-            'method' => PaymentMethod::Online,
+            'method' => $checkout->reader_id === null ? PaymentMethod::Online : PaymentMethod::CardTerminal,
             'gateway' => $event->gateway,
             'external_id' => $event->paymentExternalId,
             'amount' => $event->amount,
             'currency' => $invoice->currency,
             'status' => PaymentStatus::Succeeded,
             'paid_at' => $event->occurredAt->utc(),
+            'recorded_by' => $checkout->started_by,
         ]);
 
         $checkout->update(['status' => CheckoutStatus::Completed]);
-        $this->applyPayment->handle($payment, $invoice);
+        $this->applyPayment->handle($payment, $invoice, $checkout->starter);
     }
 
     /**
@@ -116,8 +118,16 @@ class HandleGatewayEvent
         }
     }
 
-    private function recordFailure(PaymentCheckout $checkout, Invoice $invoice): void
+    private function recordFailure(GatewayEvent $event, PaymentCheckout $checkout, Invoice $invoice): void
     {
+        // Whoever stands at the reader sees it and tries again, so the timeline does not need it.
+        if ($checkout->reader_id !== null) {
+            $checkout->failure_reason = $event->failureReason;
+            $this->close($checkout, CheckoutStatus::Failed);
+
+            return;
+        }
+
         if ($this->close($checkout, CheckoutStatus::Failed)) {
             $this->timeline->failed($invoice, $checkout);
             DB::afterCommit(fn () => PaymentFailed::dispatch($checkout->id));

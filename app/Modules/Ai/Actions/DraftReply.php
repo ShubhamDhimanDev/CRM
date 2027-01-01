@@ -10,6 +10,7 @@ use App\Modules\Ai\Queries\MessageEntries;
 use App\Modules\Communications\Models\Chat;
 use App\Modules\Communications\Models\ChatMessage;
 use App\Modules\Communications\Models\EmailThread;
+use App\Modules\Communications\Queries\ChatProviders;
 use App\Modules\Pipelines\Models\Deal;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Data\Settings\RegionalSettings;
@@ -26,6 +27,7 @@ class DraftReply
     public function __construct(
         private readonly AiHelp $help,
         private readonly MessageEntries $messages,
+        private readonly ChatProviders $chats,
         private readonly WritingRules $rules,
         private readonly Settings $settings,
     ) {}
@@ -44,7 +46,7 @@ class DraftReply
             $chat->contact->display_name,
             $chat->context,
             $notes,
-        ), 0, ChatMessage::TEXT_MAX);
+        ), 0, $this->chats->working($chat)?->textMax() ?? ChatMessage::TEXT_MAX);
     }
 
     /**

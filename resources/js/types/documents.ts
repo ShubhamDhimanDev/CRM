@@ -64,6 +64,8 @@ export type DocumentEmail = {
     status: 'queued' | 'sent' | 'failed' | 'skipped';
     address: string | null;
     error: string | null;
+    /** Null while no email service reported it. */
+    deliveredAt: string | null;
     createdAt: string | null;
 };
 

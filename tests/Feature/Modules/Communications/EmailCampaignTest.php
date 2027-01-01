@@ -66,7 +66,7 @@ test('a campaign goes once to everybody who agreed, and to nobody else', functio
 
     $this->get(route('communications.campaigns.show', $campaign))->assertInertia(fn (AssertableInertia $page) => $page
         ->component('communications/admin/campaign')
-        ->where('audience.counts', ['matching' => 6, 'recipients' => 2, 'withoutAddress' => 1, 'withoutConsent' => 2, 'sameAddress' => 1]));
+        ->where('audience.counts', ['matching' => 6, 'recipients' => 2, 'withoutAddress' => 1, 'withoutConsent' => 2, 'bounced' => 0, 'sameAddress' => 1]));
 
     ($this->minute)();
     expect(CustomerMessage::query()->count())->toBe(0);
@@ -259,7 +259,7 @@ test('the results count opened emails and customers who unsubscribed with the li
 
     $this->get(route('communications.campaigns.show', $campaign))->assertInertia(fn (AssertableInertia $page) => $page
         ->component('communications/admin/campaign-results')
-        ->where('campaign.results', ['queued' => 0, 'sent' => 2, 'failed' => 0, 'skipped' => 0, 'delivered' => 0, 'opened' => 1, 'unsubscribed' => 1]));
+        ->where('campaign.results', ['queued' => 0, 'sent' => 2, 'failed' => 0, 'skipped' => 0, 'delivered' => 0, 'bounced' => 0, 'complained' => 0, 'opened' => 1, 'unsubscribed' => 1]));
     $this->get(route('communications.campaigns.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('campaigns.data.0.results.sent', 2));
 });
 

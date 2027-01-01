@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  * Campaigns as the admin pages show them (DES-0033), the newest first,
  * with what became of their messages.
  *
- * @phpstan-type CampaignResults array{queued: int, sent: int, failed: int, skipped: int, delivered: int, opened: int, unsubscribed: int}
+ * @phpstan-type CampaignResults array{queued: int, sent: int, failed: int, skipped: int, delivered: int, bounced: int, complained: int, opened: int, unsubscribed: int}
  */
 class EmailCampaigns
 {
@@ -83,7 +83,7 @@ class EmailCampaigns
             ->whereIn('about_id', $ids)
             ->groupBy('about_id', 'status')
             ->toBase()
-            ->selectRaw('about_id, status, count(*) as total, count(opened_at) as opened, count(delivered_at) as delivered')
+            ->selectRaw('about_id, status, count(*) as total, count(opened_at) as opened, count(delivered_at) as delivered, count(bounced_at) as bounced, count(complained_at) as complained')
             ->get()
             ->groupBy('about_id');
 
@@ -108,6 +108,8 @@ class EmailCampaigns
                 'failed' => $count(MessageStatus::Failed),
                 'skipped' => $count(MessageStatus::Skipped),
                 'delivered' => (int) $rows->sum('delivered'),
+                'bounced' => (int) $rows->sum('bounced'),
+                'complained' => (int) $rows->sum('complained'),
                 'opened' => (int) $rows->sum('opened'),
                 'unsubscribed' => (int) $optOuts->get($id, 0),
             ];

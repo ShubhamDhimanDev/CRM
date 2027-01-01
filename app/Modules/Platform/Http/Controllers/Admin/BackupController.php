@@ -3,13 +3,19 @@
 namespace App\Modules\Platform\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Platform\Actions\RecordAudit;
+use App\Modules\Platform\Actions\UpdateSettings;
 use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Data\AuditEntry;
 use App\Modules\Platform\Data\BackupFile;
+use App\Modules\Platform\Data\Settings\BackupSettings;
 use App\Modules\Platform\Data\Settings\RegionalSettings;
 use App\Modules\Platform\Queries\Backups;
+use App\Modules\Platform\Queries\OffServerDisk;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,7 +28,7 @@ class BackupController extends Controller
 {
     public const string PERMISSION = 'platform.backup.manage';
 
-    public function index(Backups $backups, Settings $settings): Response
+    public function index(Backups $backups, OffServerDisk $offServerDisk, Settings $settings): Response
     {
         $regional = $settings->get(RegionalSettings::class);
 
@@ -42,12 +48,27 @@ class BackupController extends Controller
                 'isLate' => $backups->isLate(),
                 'lastFailure' => $backups->lastFailure(),
                 'dailyTime' => $backups->dailyTime() === null ? null : now('UTC')->setTimeFromTimeString($backups->dailyTime())->toIso8601String(),
-                'hasPassword' => filled(config('backup.password')),
-                'leavesServer' => config('backup.disk') !== null,
+                'hasPassword' => $backups->hasPassword(),
+                'leavesServer' => $offServerDisk->takesCopies(),
+                'canLeaveServer' => $offServerDisk->isSetUp(),
+                'isPlaceFixed' => $offServerDisk->isFixed(),
             ],
             'timezone' => $regional->timezone,
             'locale' => $regional->locale,
         ]);
+    }
+
+    /**
+     * Where new backups are kept: on this server only, or also in the
+     * connected storage.
+     */
+    public function update(Request $request, UpdateSettings $updateSettings, #[CurrentUser] User $user): RedirectResponse
+    {
+        $updateSettings->handle($user, BackupSettings::class, $request->validate(BackupSettings::rules()));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Saved. It applies from the next backup on.')]);
+
+        return to_route('platform.backups.index');
     }
 
     public function store(Backups $backups, RecordAudit $recordAudit): RedirectResponse

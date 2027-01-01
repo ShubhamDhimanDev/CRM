@@ -10,13 +10,23 @@ export function EmailState({ email }: { email: DocumentEmail | null }) {
         case 'queued':
             return <>On its way to {email.address}</>;
         case 'sent':
-            return <>Sent to {email.address}</>;
+            return email.deliveredAt === null ? (
+                <>Sent to {email.address}</>
+            ) : (
+                <>
+                    Delivered to {email.address} on{' '}
+                    {new Date(email.deliveredAt).toLocaleString([], {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                    })}
+                </>
+            );
         case 'failed':
         case 'skipped':
             return (
                 <>
                     <span className="font-medium text-destructive">
-                        Not sent
+                        Not delivered
                         {email.address && ` to ${email.address}`}
                     </span>
                     {email.error && (

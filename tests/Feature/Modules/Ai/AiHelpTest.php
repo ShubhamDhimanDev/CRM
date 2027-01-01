@@ -203,6 +203,16 @@ it('drafts the answer to a chat from what was typed', function () {
         ->and(ChatMessage::query()->count())->toBe(2);
 });
 
+it('keeps a draft as short as the app of the chat asks', function () {
+    connectAnthropic();
+    IntegrationConnection::factory()->forProvider('messenger')->withCredentials(['access_token' => 'token-1', 'app_secret' => 'app-secret'])->create(['settings' => ['page_id' => '1001']]);
+    Http::fake(['api.anthropic.com/*' => Http::response(anthropicAnswers(str_repeat('a', 3000)))]);
+    $chat = Chat::factory()->about($this->deal)->create(['contact_id' => $this->deal->contact_id, 'channel' => 'messenger', 'account_id' => '1001']);
+    ChatMessage::factory()->for($chat)->create(['text' => 'Can you come on Friday?']);
+
+    $this->actingAs($this->agent)->postJson(route('ai.chats.draft', $chat))->assertOk()->assertJsonPath('text', str_repeat('a', 2000));
+});
+
 it('drafts the answer to an email for the owner of the mailbox alone', function () {
     connectAnthropic();
     Http::fake(['api.anthropic.com/*' => Http::response(anthropicAnswers('Dear Ada'))]);

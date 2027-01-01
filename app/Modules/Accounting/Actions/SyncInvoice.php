@@ -252,7 +252,7 @@ class SyncInvoice
         }
 
         $refund = $refunds->findOrFail($planned->recordId);
-        $entry = new MoneyEntry($planned->amount, $this->day($refund->detected_at), $reference, $this->account($refund->method ?? PaymentMethod::Online));
+        $entry = new MoneyEntry($planned->amount, $this->day($refund->detected_at), $reference, $this->account($refund->method ?? $refund->payment->method));
         $this->place($link, fn (): ?string => $this->system->findRefund($creditNoteId, $entry), fn (string $key): string => $this->system->createRefund($creditNoteId, $entry, $key));
     }
 

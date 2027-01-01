@@ -5,7 +5,6 @@ namespace App\Modules\Payments\Actions;
 use App\Models\User;
 use App\Modules\Billing\Actions\ReverseInvoicePayment;
 use App\Modules\Billing\Models\Invoice;
-use App\Modules\Payments\Enums\PaymentMethod;
 use App\Modules\Payments\Enums\PaymentStatus;
 use App\Modules\Payments\Events\PaymentReversed;
 use App\Modules\Payments\Models\Payment;
@@ -45,7 +44,7 @@ class ReversePayment
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
             $refusal = match (true) {
-                $payment->method === PaymentMethod::Online => __('An online payment cannot be undone here. Refund it instead.'),
+                $payment->gateway !== null => __('This payment came through the payment provider, so it cannot be undone here. Refund it instead.'),
                 $payment->status !== PaymentStatus::Succeeded => __('This payment is already undone.'),
                 ! $this->madeRefunds->of($payment)->isZero() => __('Money was given back on this payment, so it cannot be undone.'),
                 default => null,

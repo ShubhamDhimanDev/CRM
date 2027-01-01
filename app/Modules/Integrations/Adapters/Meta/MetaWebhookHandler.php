@@ -2,6 +2,7 @@
 
 namespace App\Modules\Integrations\Adapters\Meta;
 
+use App\Modules\Integrations\Adapters\Messenger\MessengerEvents;
 use App\Modules\Integrations\Contracts\AnswersWebhookChallenge;
 use App\Modules\Integrations\Contracts\WebhookHandler;
 use App\Modules\Integrations\Contracts\WebhookIgnored;
@@ -16,7 +17,9 @@ use Illuminate\Http\Request;
 /**
  * Meta's webhooks (#8). One delivery can hold several leads, up to 1,000
  * changes; each lead becomes an event of its own, known by its lead id, so
- * a lead that is delivered twice is stored once. Other changes are not kept.
+ * a lead that is delivered twice is stored once. Messages to the page come to
+ * the same address when the app is also used for Messenger (DES-0042). Other
+ * changes are not kept.
  *
  * A delivery names a lead by id only; its answers are fetched when the event
  * is processed, and tried again while Meta does not give them.
@@ -30,6 +33,7 @@ class MetaWebhookHandler implements AnswersWebhookChallenge, WebhookHandler
         private readonly ProviderApp $apps,
         private readonly MetaLeadSource $leadSource,
         private readonly ReceiveAdLead $receiveAdLead,
+        private readonly MessengerEvents $messengerEvents,
     ) {}
 
     /**
@@ -78,7 +82,7 @@ class MetaWebhookHandler implements AnswersWebhookChallenge, WebhookHandler
             );
         }
 
-        return $events;
+        return [...$events, ...$this->messengerEvents->in($request->getContent())];
     }
 
     public function headersToKeep(): array
@@ -88,6 +92,12 @@ class MetaWebhookHandler implements AnswersWebhookChallenge, WebhookHandler
 
     public function process(WebhookCall $call): void
     {
+        if ($this->messengerEvents->owns($call)) {
+            $this->messengerEvents->process($call);
+
+            return;
+        }
+
         $event = $call->json();
         $pageId = $event['page_id'] ?? null;
         $leadId = $event['leadgen_id'] ?? null;

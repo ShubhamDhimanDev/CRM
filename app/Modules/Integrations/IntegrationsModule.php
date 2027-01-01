@@ -51,7 +51,7 @@ class IntegrationsModule implements ModuleDefinition
     }
 
     /**
-     * Payments, Accounting and AI help are guarded: their adapters are available only
+     * Payments, Accounting, Scheduling and AI help are guarded: their adapters are available only
      * while they are switched on (`ProviderDefinition::$module`).
      */
     public static function dependencies(): array
@@ -65,6 +65,7 @@ class IntegrationsModule implements ModuleDefinition
             'payments' => DependencyKind::Guarded,
             'accounting' => DependencyKind::Guarded,
             'ai' => DependencyKind::Guarded,
+            'scheduling' => DependencyKind::Guarded,
         ];
     }
 }

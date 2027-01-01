@@ -7,6 +7,7 @@ use App\Modules\Billing\Events\InvoiceCredited;
 use App\Modules\Billing\Events\InvoicePaid;
 use App\Modules\Billing\Events\InvoiceVoided;
 use App\Modules\Billing\Models\Invoice;
+use App\Modules\Payments\Actions\CancelReaderPayment;
 use App\Modules\Payments\Enums\CheckoutStatus;
 use App\Modules\Payments\Models\PaymentCheckout;
 use App\Modules\Payments\Queries\PaymentGateways;
@@ -16,7 +17,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use RuntimeException;
 
 /**
- * Stops the open payment pages of an invoice that is void, paid (DES-0011
+ * Stops the open payment pages and card readers of an invoice that is void, paid (DES-0011
  * V13) or credited (DES-0023), so nobody pays it for nothing. Money that still arrives is recorded
  * and accounts is told to give it back.
  */
@@ -31,7 +32,10 @@ class EndCheckoutsOfSettledInvoice implements ShouldQueueAfterCommit
      */
     public array $backoff = [30, 120, 600, 1800];
 
-    public function __construct(private readonly PaymentGateways $gateways) {}
+    public function __construct(
+        private readonly PaymentGateways $gateways,
+        private readonly CancelReaderPayment $cancelReaderPayment,
+    ) {}
 
     public function viaQueue(): string
     {
@@ -72,6 +76,12 @@ class EndCheckoutsOfSettledInvoice implements ShouldQueueAfterCommit
 
     private function end(PaymentCheckout $checkout): void
     {
+        if ($checkout->reader_id !== null) {
+            $this->cancelReaderPayment->handle($checkout);
+
+            return;
+        }
+
         $gateway = $this->gateways->find($checkout->gateway);
 
         if ($gateway === null || ! $gateway->expireCheckout((string) $checkout->external_id)) {

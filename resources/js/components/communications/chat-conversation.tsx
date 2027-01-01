@@ -113,7 +113,7 @@ export function ChatConversation({
                         <p className="text-sm text-muted-foreground">
                             {[
                                 chat.app,
-                                chat.contact.phone ?? 'number hidden',
+                                chat.contact.phone ?? 'no phone number',
                             ].join(', ')}
                             {chat.about?.url && (
                                 <>

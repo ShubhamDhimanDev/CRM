@@ -8,11 +8,14 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Whether messages can reach a customer (DES-0008 "Sending"): the contact
- * has an email address or, while an SMS service is connected, a phone number.
+ * has an email address that emails did not come back from (DES-0039) or, while an SMS service is connected, a phone number.
  */
 class ContactReachability
 {
-    public function __construct(private readonly MessageChannels $channels) {}
+    public function __construct(
+        private readonly MessageChannels $channels,
+        private readonly BouncedAddresses $bounced,
+    ) {}
 
     public function isReachable(Contact $contact): bool
     {
@@ -29,7 +32,15 @@ class ContactReachability
             ChannelType::Sms => $contact->phone_e164,
         });
 
-        return $address !== '' && $this->channels->has($channel) ? $address : null;
+        return $address !== '' && $this->channels->has($channel) && ($channel !== ChannelType::Email || ! $this->hasBounced($contact)) ? $address : null;
+    }
+
+    /**
+     * Whether emails to the contact's address came back.
+     */
+    public function hasBounced(Contact $contact): bool
+    {
+        return $this->bounced->find($contact->email) !== null;
     }
 
     /**

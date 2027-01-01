@@ -219,6 +219,8 @@ export type BackupStatus = {
     dailyTime: string | null;
     hasPassword: boolean;
     leavesServer: boolean;
+    canLeaveServer: boolean;
+    isPlaceFixed: boolean;
 };
 
 export type BackupsPageProps = {

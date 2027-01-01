@@ -43,9 +43,10 @@ return [
     | Copies off the server
     |--------------------------------------------------------------------------
     |
-    | The filesystem disk (config/filesystems.php) that gets a copy of every
-    | backup. It must be used for nothing else. Null keeps the backups on the
-    | server only.
+    | Normally a storage is connected under Admin, Connections, and this stays
+    | empty. A filesystem disk (config/filesystems.php) named here is used
+    | instead, also on a new server that has no connections yet. It must be used
+    | for nothing else.
     |
     */
 

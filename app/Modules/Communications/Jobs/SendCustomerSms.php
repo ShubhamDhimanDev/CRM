@@ -65,7 +65,7 @@ class SendCustomerSms implements ShouldQueue
         }
 
         try {
-            $providerId = $channel->send(new TextMessage((string) $message->to_address, $message->body, "message-{$message->id}", tracksDelivery: true));
+            $providerId = $channel->send(new TextMessage((string) $message->to_address, $message->body, $message->reference(), tracksDelivery: true));
         } catch (MessageNotDelivered $exception) {
             if ($exception->isFinal) {
                 $this->fail($exception);

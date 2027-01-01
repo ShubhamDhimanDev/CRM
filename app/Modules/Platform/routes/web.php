@@ -92,6 +92,7 @@ Route::middleware(['auth', 'verified', ShareAdminNavigation::class])->prefix('ad
     Route::middleware('can:platform.backup.manage')->group(function (): void {
         Route::get('platform/backups', [BackupController::class, 'index'])->name('platform.backups.index');
         Route::post('platform/backups', [BackupController::class, 'store'])->middleware('throttle:5,1,backup')->name('platform.backups.store');
+        Route::put('platform/backups', [BackupController::class, 'update'])->name('platform.backups.update');
     });
 
     Route::middleware('can:platform.role.update')->group(function (): void {

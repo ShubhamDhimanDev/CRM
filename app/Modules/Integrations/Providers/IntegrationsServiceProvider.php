@@ -7,6 +7,7 @@ use App\Modules\Activities\Contracts\TelephonyProvider;
 use App\Modules\Ai\Contracts\TextModel;
 use App\Modules\Communications\Actions\ConnectMailbox;
 use App\Modules\Communications\Contracts\ChatProvider;
+use App\Modules\Communications\Contracts\EmailService;
 use App\Modules\Communications\Contracts\MailboxProvider;
 use App\Modules\Communications\Contracts\MessageChannel;
 use App\Modules\Integrations\Adapters\Anthropic\AnthropicApi;
@@ -18,6 +19,13 @@ use App\Modules\Integrations\Adapters\Google\GmailMailbox;
 use App\Modules\Integrations\Adapters\Google\GoogleApi;
 use App\Modules\Integrations\Adapters\Google\GoogleConnectionChecker;
 use App\Modules\Integrations\Adapters\Google\GoogleWorkspaceOAuth;
+use App\Modules\Integrations\Adapters\GoogleAds\GoogleAdsLeadForms;
+use App\Modules\Integrations\Adapters\GoogleAds\GoogleAdsWebhookHandler;
+use App\Modules\Integrations\Adapters\GoogleMaps\GoogleMaps;
+use App\Modules\Integrations\Adapters\GoogleMaps\GoogleMapsConnectionChecker;
+use App\Modules\Integrations\Adapters\Messenger\MessengerChats;
+use App\Modules\Integrations\Adapters\Messenger\MessengerConnectionChecker;
+use App\Modules\Integrations\Adapters\Messenger\MessengerWebhookHandler;
 use App\Modules\Integrations\Adapters\Meta\MetaConnectionChecker;
 use App\Modules\Integrations\Adapters\Meta\MetaConversions;
 use App\Modules\Integrations\Adapters\Meta\MetaConversionsChecker;
@@ -25,7 +33,14 @@ use App\Modules\Integrations\Adapters\Meta\MetaGraph;
 use App\Modules\Integrations\Adapters\Meta\MetaLeadSource;
 use App\Modules\Integrations\Adapters\Meta\MetaOAuth;
 use App\Modules\Integrations\Adapters\Meta\MetaWebhookHandler;
+use App\Modules\Integrations\Adapters\Postmark\PostmarkApi;
+use App\Modules\Integrations\Adapters\Postmark\PostmarkConnectionChecker;
+use App\Modules\Integrations\Adapters\Postmark\PostmarkEmails;
+use App\Modules\Integrations\Adapters\Postmark\PostmarkWebhookHandler;
+use App\Modules\Integrations\Adapters\S3\S3Backups;
+use App\Modules\Integrations\Adapters\S3\S3ConnectionChecker;
 use App\Modules\Integrations\Adapters\Stripe\StripeApi;
+use App\Modules\Integrations\Adapters\Stripe\StripeCardReaders;
 use App\Modules\Integrations\Adapters\Stripe\StripeConnectionChecker;
 use App\Modules\Integrations\Adapters\Stripe\StripePaymentGateway;
 use App\Modules\Integrations\Adapters\Stripe\StripeWebhookHandler;
@@ -60,7 +75,9 @@ use App\Modules\Leads\Contracts\CaptchaVerifier;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
+use App\Modules\Payments\Contracts\CardReaderGateway;
 use App\Modules\Payments\Contracts\PaymentGateway;
+use App\Modules\Platform\Contracts\BackupStorage;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
@@ -70,6 +87,7 @@ use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\NavigationArea;
 use App\Modules\Platform\Enums\QueueName;
+use App\Modules\Scheduling\Contracts\MapProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -126,7 +144,7 @@ class IntegrationsServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(ProviderRegistry::class, function (ProviderRegistry $providers): void {
-            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->phoneServices(), ...$this->messagingApps(), ...$this->accountingSystems(), ...$this->aiServices());
+            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->emailServices(), ...$this->phoneServices(), ...$this->messagingApps(), ...$this->accountingSystems(), ...$this->backupStorage(), ...$this->maps(), ...$this->aiServices());
         });
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
@@ -229,7 +247,7 @@ class IntegrationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * The ad platforms whose lead forms go to Leads (#8), and that learn what
+     * The ad platforms whose lead forms go to Leads (#8, #15), and that learn what
      * became of the leads (#10).
      *
      * @return list<ProviderDefinition>
@@ -260,6 +278,16 @@ class IntegrationsServiceProvider extends ServiceProvider
                 checker: MetaConversionsChecker::class,
                 setupSteps: MetaConversions::setupSteps(),
             ),
+            new ProviderDefinition(
+                key: GoogleAdsLeadForms::KEY,
+                label: GoogleAdsLeadForms::LABEL,
+                description: 'Takes over the leads of the lead forms in your ads on Google Search, YouTube and Display.',
+                fields: GoogleAdsLeadForms::fields(),
+                capabilities: [AdLeadSource::class => GoogleAdsLeadForms::class],
+                module: 'leads',
+                webhookHandler: GoogleAdsWebhookHandler::class,
+                setupSteps: GoogleAdsLeadForms::setupSteps(),
+            ),
         ];
     }
 
@@ -274,13 +302,35 @@ class IntegrationsServiceProvider extends ServiceProvider
             new ProviderDefinition(
                 key: StripeApi::KEY,
                 label: StripeApi::LABEL,
-                description: 'Lets customers pay invoices online, on a page of Stripe.',
+                description: 'Lets customers pay invoices online, on a page of Stripe, or in person on a card reader.',
                 fields: StripePaymentGateway::fields(),
-                capabilities: [PaymentGateway::class => StripePaymentGateway::class],
+                capabilities: [PaymentGateway::class => StripePaymentGateway::class, CardReaderGateway::class => StripeCardReaders::class],
                 module: 'payments',
                 checker: StripeConnectionChecker::class,
                 webhookHandler: StripeWebhookHandler::class,
                 setupSteps: StripePaymentGateway::setupSteps(),
+            ),
+        ];
+    }
+
+    /**
+     * What sends the emails to customers and reports whether they arrive (#55).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function emailServices(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: PostmarkApi::KEY,
+                label: PostmarkApi::LABEL,
+                description: 'Sends the emails to customers and reports which arrived and which came back.',
+                fields: PostmarkApi::fields(),
+                capabilities: [EmailService::class => PostmarkEmails::class],
+                module: 'communications',
+                checker: PostmarkConnectionChecker::class,
+                webhookHandler: PostmarkWebhookHandler::class,
+                setupSteps: PostmarkApi::setupSteps(),
             ),
         ];
     }
@@ -334,7 +384,7 @@ class IntegrationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * The messaging apps customers write with (#11).
+     * The messaging apps customers write with (#11, #15).
      *
      * @return list<ProviderDefinition>
      */
@@ -351,6 +401,17 @@ class IntegrationsServiceProvider extends ServiceProvider
                 checker: WhatsAppConnectionChecker::class,
                 webhookHandler: WhatsAppWebhookHandler::class,
                 setupSteps: WhatsAppChats::setupSteps(),
+            ),
+            new ProviderDefinition(
+                key: MessengerChats::KEY,
+                label: MessengerChats::LABEL,
+                description: 'Brings messages to your Facebook page, and from the Chat button of your Google listing, into the CRM as chats and leads, and sends your answers.',
+                fields: MessengerChats::fields(),
+                capabilities: [ChatProvider::class => MessengerChats::class],
+                module: 'communications',
+                checker: MessengerConnectionChecker::class,
+                webhookHandler: MessengerWebhookHandler::class,
+                setupSteps: MessengerChats::setupSteps(),
             ),
         ];
     }
@@ -396,6 +457,47 @@ class IntegrationsServiceProvider extends ServiceProvider
                 module: 'ai',
                 checker: AnthropicConnectionChecker::class,
                 setupSteps: AnthropicApi::setupSteps(),
+            ),
+        ];
+    }
+
+    /**
+     * Where copies of the backups go (#68).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function backupStorage(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: S3Backups::KEY,
+                label: S3Backups::LABEL,
+                description: 'Keeps encrypted copies of the backups away from this server, also in Cloudflare R2 or Backblaze B2.',
+                fields: S3Backups::fields(),
+                capabilities: [BackupStorage::class => S3Backups::class],
+                checker: S3ConnectionChecker::class,
+                setupSteps: S3Backups::setupSteps(),
+            ),
+        ];
+    }
+
+    /**
+     * The map of the dispatch board (#59).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function maps(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: GoogleMaps::KEY,
+                label: GoogleMaps::LABEL,
+                description: 'Shows the jobs of a day on a map on the Dispatch page. Sends the addresses of jobs to Google.',
+                fields: GoogleMaps::fields(),
+                capabilities: [MapProvider::class => GoogleMaps::class],
+                module: 'scheduling',
+                checker: GoogleMapsConnectionChecker::class,
+                setupSteps: GoogleMaps::setupSteps(),
             ),
         ];
     }

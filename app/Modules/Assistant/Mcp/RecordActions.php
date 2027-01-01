@@ -23,6 +23,8 @@ final class RecordActions
 
     private const string LOGIN = 'The login of the person, which they change themselves.';
 
+    private const string READER = 'Charges a card on a reader, with the customer and a person of the staff next to it.';
+
     /**
      * Routes Claude cannot use, and why.
      */
@@ -41,8 +43,12 @@ final class RecordActions
         'reporting.ad-spend.export' => self::FILE,
         'communications.emails.attachment' => self::FILE,
         'communications.chats.file' => self::FILE,
+        'scheduling.dispatch.map' => 'A map for the browser. The dispatch board has the same jobs with their addresses.',
         'scheduling.bookings.photos.show' => self::FILE,
         'scheduling.bookings.signature.show' => self::FILE,
+        'payments.reader.store' => self::READER,
+        'payments.reader.check' => self::READER,
+        'payments.reader.cancel' => self::READER,
         'scheduling.bookings.signature.store' => 'The customer signs on the screen of the technician.',
         'platform.exports.download' => self::FILE,
         'platform.imports.report' => self::FILE,
@@ -125,6 +131,7 @@ final class RecordActions
             self::sensitive('communications.contacts.marketing', $area, 'Switch follow-up emails and SMS to a contact off, or on again: review requests, service reminders, email sequences and win-back emails. Switch them on only when the customer asked for it.', ['allowed' => 'required; true or false'], ['contacts.contact.update']),
             self::sensitive('communications.contacts.consent.store', $area, 'Note that a contact agreed to marketing emails, or to marketing SMS, so that campaigns can write to them. One is no consent to the other. Only when the customer said so.', ['channel' => 'email or sms; email when left out', 'wording' => 'required; how the customer agreed, for example "Asked on the phone"; at most 500 characters'], ['contacts.contact.update']),
             self::sensitive('communications.contacts.consent.destroy', $area, 'Remove the consent of a contact to marketing emails, or to marketing SMS. Campaigns no longer write to them that way.', ['channel' => 'email or sms; email when left out'], permissions: ['contacts.contact.update']),
+            self::sensitive('communications.contacts.bounced-email.destroy', $area, 'Let the CRM write to the email address of a contact again after emails came back. Only when the person says that the address works. Nothing is sent again by itself.', permissions: ['contacts.contact.update']),
             self::sensitive('portal.email.approve', $area, 'Open the customer portal for the new email address of a contact. Only when the person confirms that the address is the customer\'s own: whoever reads it sees the quotes, invoices and bookings.', ['email' => 'required; the new address, as the contact page shows it']),
             self::read('contacts.merge.show', $area, 'Compare two contacts before merging them, and see what would move.', permissions: $merge),
             self::sensitive('contacts.merge', $area, 'Merge another contact into this one. Cannot be undone.', [
@@ -448,14 +455,14 @@ final class RecordActions
         $use = ['communications.chat.use'];
 
         return [
-            self::read('communications.chats.index', $area, 'List the WhatsApp chats of the contacts you can see, the last one first. Ask for only ["list"].', [
+            self::read('communications.chats.index', $area, 'List the WhatsApp and Messenger chats of the contacts you can see, the last one first. Ask for only ["list"].', [
                 'filter' => 'optional; open, unread or done',
                 'search' => 'optional; name, email or phone number of the customer',
                 'limit' => 'optional; how many to read',
             ], $use),
-            self::read('communications.chats.show', $area, 'Read a chat. "windowEndsAt" is until when any text may be sent; without it only a template. Ask for only ["chat"].', ['messages' => 'optional; how many of the last messages to read'], $use),
-            self::read('communications.chats.templates', $area, 'List the texts Meta approved, which may be sent at any time. Meta charges for them.', permissions: $use),
-            self::sensitive('communications.chats.reply', $area, 'Send the customer a WhatsApp message. Give either a text or a template with its values. Meta may charge for it.', [
+            self::read('communications.chats.show', $area, 'Read a chat. "windowEndsAt" is until when any text may be sent; without it only a template, and in Messenger nothing. Ask for only ["chat"].', ['messages' => 'optional; how many of the last messages to read'], $use),
+            self::read('communications.chats.templates', $area, 'List the texts Meta approved, which may be sent at any time in WhatsApp. Meta charges for them. Messenger has none.', permissions: $use),
+            self::sensitive('communications.chats.reply', $area, 'Send the customer a message in the app they wrote with, WhatsApp or Messenger. Give either a text or a template with its values. Meta may charge for it.', [
                 'key' => 'a new UUID for each message; the same key again sends nothing',
                 'text' => 'the message; only while "windowEndsAt" of communications.chats.show is set',
                 'template' => 'an object {name, language} from communications.chats.templates',

@@ -86,6 +86,11 @@ class MetaLeadSource implements AdLeadSource
         return $this->connections->exists(MetaGraph::KEY) && $this->apps->for(MetaGraph::KEY) !== null;
     }
 
+    public function canListForms(): bool
+    {
+        return true;
+    }
+
     public function listForms(): array
     {
         $forms = [];

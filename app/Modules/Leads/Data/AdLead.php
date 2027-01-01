@@ -14,8 +14,15 @@ final readonly class AdLead
     public const string PAYLOAD_KEY = '_ad';
 
     /**
+     * The longest id that can be stored.
+     */
+    public const int ID_MAX = 191;
+
+    /**
      * @param  string  $id  The platform's id of the lead
      * @param  array<string, string|list<string>>  $answers  By the name of the question
+     * @param  array<string, string>  $clickIds  By name, such as `gclid`
+     * @param  list<AdFormQuestion>  $questions  What the lead itself tells about its form, for a platform that cannot be asked
      */
     public function __construct(
         public string $id,
@@ -27,6 +34,8 @@ final readonly class AdLead
         public ?string $adsetName = null,
         public ?string $adId = null,
         public ?string $adName = null,
+        public array $clickIds = [],
+        public array $questions = [],
     ) {}
 
     /**
@@ -48,7 +57,8 @@ final readonly class AdLead
                 'ad_name' => $this->adName,
                 'form_external_id' => $this->formId,
                 'form_name' => $formName,
-            ], fn (?string $value): bool => $value !== null && $value !== ''),
+                'click_ids' => $this->clickIds,
+            ], fn (string|array|null $value): bool => $value !== null && $value !== '' && $value !== []),
         ];
     }
 }
