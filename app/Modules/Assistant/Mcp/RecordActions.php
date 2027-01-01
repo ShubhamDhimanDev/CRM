@@ -444,14 +444,14 @@ final class RecordActions
         $use = ['communications.chat.use'];
 
         return [
-            self::read('communications.chats.index', $area, 'List the WhatsApp chats of the contacts you can see, the last one first. Ask for only ["list"].', [
+            self::read('communications.chats.index', $area, 'List the WhatsApp and Messenger chats of the contacts you can see, the last one first. Ask for only ["list"].', [
                 'filter' => 'optional; open, unread or done',
                 'search' => 'optional; name, email or phone number of the customer',
                 'limit' => 'optional; how many to read',
             ], $use),
-            self::read('communications.chats.show', $area, 'Read a chat. "windowEndsAt" is until when any text may be sent; without it only a template. Ask for only ["chat"].', ['messages' => 'optional; how many of the last messages to read'], $use),
-            self::read('communications.chats.templates', $area, 'List the texts Meta approved, which may be sent at any time. Meta charges for them.', permissions: $use),
-            self::sensitive('communications.chats.reply', $area, 'Send the customer a WhatsApp message. Give either a text or a template with its values. Meta may charge for it.', [
+            self::read('communications.chats.show', $area, 'Read a chat. "windowEndsAt" is until when any text may be sent; without it only a template, and in Messenger nothing. Ask for only ["chat"].', ['messages' => 'optional; how many of the last messages to read'], $use),
+            self::read('communications.chats.templates', $area, 'List the texts Meta approved, which may be sent at any time in WhatsApp. Meta charges for them. Messenger has none.', permissions: $use),
+            self::sensitive('communications.chats.reply', $area, 'Send the customer a message in the app they wrote with, WhatsApp or Messenger. Give either a text or a template with its values. Meta may charge for it.', [
                 'key' => 'a new UUID for each message; the same key again sends nothing',
                 'text' => 'the message; only while "windowEndsAt" of communications.chats.show is set',
                 'template' => 'an object {name, language} from communications.chats.templates',

@@ -22,12 +22,25 @@ related:
         ADR-0007,
     ]
 amended_by:
-    [TASK-0032, TASK-0059, TASK-0063, TASK-0064, TASK-0080, TASK-0107, DES-0035]
+    [
+        TASK-0032,
+        TASK-0059,
+        TASK-0063,
+        TASK-0064,
+        TASK-0080,
+        TASK-0107,
+        DES-0035,
+        DES-0042,
+    ]
 superseded_by:
 tags: [integrations, adapters, oauth, webhooks, http, security]
 ---
 
 # DES-0004: Integration adapters, connections and webhook ingestion
+
+> **Amended 2026-12-31 by [DES-0042](DES-0042-more-lead-sources.md):** adapters `google_ads`
+> (`AdLeadSource`) and `messenger` (`ChatProvider`). A Google Ads lead is proven by a key in its
+> body, not by a signature.
 
 > **Amended 2026-12-30 by [DES-0035](DES-0035-accounting-sync-xero.md):** the accounting
 > contract is `AccountingSystem` in the new module Accounting, not `AccountingSync` in Billing.

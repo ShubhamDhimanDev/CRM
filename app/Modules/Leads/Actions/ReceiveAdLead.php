@@ -51,8 +51,16 @@ class ReceiveAdLead
         return $submission;
     }
 
-    private function source(AdLeadSource $platform, AdLead $lead): LeadSource
+    /**
+     * The source of the lead's form. When the lead itself describes the form,
+     * a question that is new is added to it.
+     */
+    public function source(AdLeadSource $platform, AdLead $lead): LeadSource
     {
+        if ($lead->questions !== []) {
+            return $this->registerAdForm->handle($platform, new AdForm($lead->formId, null, questions: $lead->questions));
+        }
+
         return LeadSource::query()->where('key', RegisterAdForm::keyFor($platform->key(), $lead->formId))->first()
             ?? $this->registerAdForm->handle($platform, $this->form($platform, $lead));
     }

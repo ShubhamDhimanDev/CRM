@@ -56,7 +56,7 @@ class SendChatMessage implements ShouldQueue
         $provider = $providers->working($message->chat);
 
         if ($provider === null) {
-            $this->fail(new ChatFailed(__('The number this chat was written to is not connected any more.')));
+            $this->fail(new ChatFailed(__('The account this chat was written to is not connected any more.')));
 
             return;
         }

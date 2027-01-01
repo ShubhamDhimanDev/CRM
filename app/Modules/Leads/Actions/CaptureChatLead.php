@@ -101,6 +101,8 @@ class CaptureChatLead
             contactId: $chat->contact_id,
             message: $text,
             attribution: new AttributionData(
+                // Messenger names the ad, but no click that tells the channel.
+                utmMedium: $isFromAd && ! isset($message->ad['click_id']) ? 'paid_social' : null,
                 referrer: $message->ad['url'] ?? null,
                 clickIds: ['ctwa_clid' => $message->ad['click_id'] ?? null],
                 adId: $message->ad['id'] ?? null,

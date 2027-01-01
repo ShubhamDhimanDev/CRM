@@ -27,6 +27,11 @@ class WhatsAppChats implements ChatProvider
     public const string LABEL = 'WhatsApp';
 
     /**
+     * The longest text WhatsApp takes.
+     */
+    private const int TEXT_MAX = 4096;
+
+    /**
      * How many pages of 100 templates are read.
      */
     private const int TEMPLATE_PAGES = 5;
@@ -89,6 +94,16 @@ class WhatsAppChats implements ChatProvider
     public function accountId(): ?string
     {
         return $this->connections->for(self::KEY)?->setting('phone_number_id');
+    }
+
+    public function textMax(): int
+    {
+        return self::TEXT_MAX;
+    }
+
+    public function hasTemplates(): bool
+    {
+        return true;
     }
 
     public function send(OutgoingChatMessage $message): string

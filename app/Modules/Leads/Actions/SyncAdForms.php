@@ -28,7 +28,7 @@ class SyncAdForms
     {
         $new = 0;
 
-        foreach ($this->platforms->available() as $platform) {
+        foreach ($this->platforms->withForms() as $platform) {
             foreach ($platform->listForms() as $form) {
                 if ($form->isActive || LeadSource::query()->where('key', RegisterAdForm::keyFor($platform->key(), $form->id))->exists()) {
                     $new += (int) $this->registerAdForm->handle($platform, $form)->wasRecentlyCreated;

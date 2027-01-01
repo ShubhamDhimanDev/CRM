@@ -56,7 +56,7 @@ class ChatMessage extends Model
     public const int ERROR_MAX = 1000;
 
     /**
-     * The longest text WhatsApp takes.
+     * The longest text any of the apps takes; each has its own limit too.
      */
     public const int TEXT_MAX = 4096;
 
