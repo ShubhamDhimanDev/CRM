@@ -12,4 +12,5 @@ return [
     ['key' => 'scheduling', 'enabled' => true],
     ['key' => 'reporting', 'enabled' => true],
     ['key' => 'accounting', 'enabled' => true],
+    ['key' => 'ai', 'enabled' => true],
 ];

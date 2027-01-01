@@ -67,6 +67,10 @@ _Last updated: 2027-01-01_
   (#51, TASK-0350 and TASK-0351, in review). Xero is a user decision (2026-12-30). Built with
   simulated answers; a real account has to be connected to check it.
   [DES-0035](designs/DES-0035-accounting-sync-xero.md) waits for the user.
+- **AI summaries (2026-12-31):** Claude sums up deals and drafts answers to chats and emails (#70,
+  TASK-0450 and TASK-0451, in review). Off until an account is connected; tried with simulated
+  answers only. It sends customer data to Anthropic.
+  [DES-0045](designs/DES-0045-ai-summaries-reply-drafts.md) waits for the user.
 - **Card reader payments (2027-01-01):** staff take a card payment in person from an invoice
   (#47, TASK-0400 and TASK-0401, in review), on the readers of Stripe. Built with simulated
   answers and off until a reader is chosen; a real account and reader have to check it.

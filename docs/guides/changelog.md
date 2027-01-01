@@ -66,6 +66,9 @@ to come.
 - **Conversion events:** the CRM can tell Meta which leads of its ads became qualified or
   bought. This sends customer data to Meta. Off until switched on under Admin, Leads,
   Conversion events, where it says what is sent.
+- **AI help:** Claude sums up a deal, and drafts the answer to a chat or an email when somebody
+  asks. A person checks and sends it. Works once an account of Anthropic is connected, which
+  charges for each text and gets the messages of that customer.
 - **Quotes:** catalogue with price changes and import, quotes with versions, PDF,
   a page where the customer accepts, follow-up tasks.
 - **Invoices and payments:** invoices by hand or automatic, voiding,

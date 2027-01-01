@@ -5,8 +5,10 @@ import {
     reply,
     templates as templatesRoute,
 } from '@/actions/App/Modules/Communications/Http/Controllers/ChatController';
+import { chat as draftAnswer } from '@/actions/App/Modules/Ai/Http/Controllers/ReplyDraftController';
 import { FormField } from '@/components/admin/form-field';
 import { SelectField } from '@/components/admin/select-field';
+import { DraftReply } from '@/components/ai/draft-reply';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -130,6 +132,11 @@ function TextForm({
                 }}
             />
             <InputError id="chat-text-error" message={error} />
+            <DraftReply
+                route={draftAnswer(chatId)}
+                text={form.data.text}
+                onChange={(text) => form.setData('text', text)}
+            />
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p
                     id="chat-text-description"
