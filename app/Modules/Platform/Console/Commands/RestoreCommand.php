@@ -2,7 +2,6 @@
 
 namespace App\Modules\Platform\Console\Commands;
 
-use App\Modules\Platform\Actions\CopyBackupsOffServer;
 use App\Modules\Platform\Actions\CreateBackup;
 use App\Modules\Platform\Actions\RecordAudit;
 use App\Modules\Platform\Actions\RestoreBackup;
@@ -15,10 +14,13 @@ use App\Modules\Platform\Data\CrmVersion;
 use App\Modules\Platform\Data\UnpackedBackup;
 use App\Modules\Platform\Enums\BackupReason;
 use App\Modules\Platform\Queries\Backups;
+use App\Modules\Platform\Queries\OffServerDisk;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Number;
 use Throwable;
@@ -39,7 +41,9 @@ class RestoreCommand extends Command
 {
     use HoldsBackupLock;
 
-    public function handle(Backups $backups, RestoreBackup $restoreBackup, CreateBackup $createBackup, DatabaseDump $databaseDump, RecordAudit $recordAudit): int
+    private const string NOT_FOUND = 'There is no such backup. Run `php artisan crm:restore` for a list.';
+
+    public function handle(Backups $backups, RestoreBackup $restoreBackup, CreateBackup $createBackup, DatabaseDump $databaseDump, RecordAudit $recordAudit, OffServerDisk $offServerDisk): int
     {
         if (! $backups->isSupported()) {
             $this->components->error('Only MySQL and MariaDB databases can be restored.');
@@ -50,17 +54,17 @@ class RestoreCommand extends Command
         $name = $this->argument('backup');
 
         if (! is_string($name) || $name === '') {
-            $this->listBackups($backups);
+            $this->listBackups($backups, $offServerDisk);
 
             return self::SUCCESS;
         }
 
-        return $this->whileHoldingBackupLock(function () use ($name, $backups, $restoreBackup, $createBackup, $databaseDump, $recordAudit): int {
+        return $this->whileHoldingBackupLock(function () use ($name, $backups, $restoreBackup, $createBackup, $databaseDump, $recordAudit, $offServerDisk): int {
             $unpacked = null;
             $isClosed = false;
 
             try {
-                $path = $this->locate($name, $backups);
+                $path = $this->locate($name, $backups, $offServerDisk);
                 $unpacked = $this->unpack($path, $restoreBackup);
                 $this->assertFits($unpacked, $databaseDump, $backups);
 
@@ -110,7 +114,7 @@ class RestoreCommand extends Command
         });
     }
 
-    private function listBackups(Backups $backups): void
+    private function listBackups(Backups $backups, OffServerDisk $offServerDisk): void
     {
         $this->table(['Backup', 'Made (UTC)', 'Why', 'CRM', 'Size'], array_map(fn (BackupFile $backup): array => [
             $backup->name(),
@@ -121,7 +125,17 @@ class RestoreCommand extends Command
         ], $backups->all()));
 
         $here = array_map(fn (BackupFile $backup): string => $backup->name(), $backups->all());
-        $elsewhere = array_filter(CopyBackupsOffServer::disk()?->files() ?? [], fn (string $name): bool => BackupFile::timeOf($name) !== null && ! in_array($name, $here, true));
+
+        try {
+            $files = $offServerDisk->get()?->files() ?? [];
+        } catch (Throwable $exception) {
+            $files = [];
+            $failure = $offServerDisk->failure('The backups off the server could not be listed.', $exception);
+            Log::error($failure->getMessage(), ['exception' => $failure]);
+            $this->components->warn($failure->getMessage());
+        }
+
+        $elsewhere = array_filter($files, fn (string $name): bool => BackupFile::timeOf($name) !== null && ! in_array($name, $here, true));
 
         if ($elsewhere !== []) {
             $this->line('Off the server only: '.implode(', ', $elsewhere));
@@ -134,7 +148,7 @@ class RestoreCommand extends Command
      * A file on the server, or a backup that is only off the server, which is
      * fetched first.
      */
-    private function locate(string $name, Backups $backups): string
+    private function locate(string $name, Backups $backups, OffServerDisk $offServerDisk): string
     {
         if (is_file($name)) {
             return $name;
@@ -146,27 +160,41 @@ class RestoreCommand extends Command
             return $path;
         }
 
-        $disk = CopyBackupsOffServer::disk();
-
-        if ($disk === null || BackupFile::timeOf($name) === null || ! $disk->exists($name)) {
-            throw new BackupNotPossible('There is no such backup. Run `php artisan crm:restore` for a list.');
+        if (BackupFile::timeOf($name) === null) {
+            throw new BackupNotPossible(self::NOT_FOUND);
         }
 
-        $this->components->info('Fetching the copy that is off the server.');
         $backups->prepareDirectory();
-        $stream = $disk->readStream($name);
 
         // Under another name until it is whole.
-        if ($stream === null || file_put_contents("{$path}.part", $stream) !== $disk->size($name)) {
+        try {
+            $this->fetch($name, "{$path}.part", $offServerDisk->get());
+        } catch (Throwable $exception) {
             File::delete("{$path}.part");
+            $failure = $offServerDisk->failure('The copy off the server could not be fetched.', $exception);
+            Log::error($failure->getMessage(), ['exception' => $failure]);
 
-            throw new BackupNotPossible('The copy off the server could not be fetched.');
+            throw $failure;
         }
 
         chmod("{$path}.part", 0600);
         File::move("{$path}.part", $path);
 
         return $path;
+    }
+
+    private function fetch(string $name, string $path, ?Filesystem $disk): void
+    {
+        if ($disk === null || ! $disk->exists($name)) {
+            throw new BackupNotPossible(self::NOT_FOUND);
+        }
+
+        $this->components->info('Fetching the copy that is off the server.');
+        $stream = $disk->readStream($name);
+
+        if ($stream === null || file_put_contents($path, $stream) !== $disk->size($name)) {
+            throw new BackupNotPossible('The copy off the server did not arrive whole. Try again.');
+        }
     }
 
     /**

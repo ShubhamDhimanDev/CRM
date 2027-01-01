@@ -312,6 +312,7 @@ final class CoreActions
             ]),
             self::read('platform.backups.index', 'System', 'List the backups on the server, with what went wrong in the last run. They cannot be opened or restored from here.'),
             self::change('platform.backups.store', 'System', 'Make a backup now. It starts within a minute; read the list again to see it. Needs no fields.'),
+            self::change('platform.backups.update', 'System', 'Choose where new backups are kept: on the server only, or also in the storage connected under Connections.', fields: ['copy_off_server' => 'required; true to also copy them there, false for the server only']),
         ];
     }
 }

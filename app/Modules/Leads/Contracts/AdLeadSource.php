@@ -27,7 +27,13 @@ interface AdLeadSource
     public function isAvailable(): bool;
 
     /**
-     * The lead forms of the connected account.
+     * Whether it tells which lead forms there are. Of one that does not, a
+     * form is known from its first lead on.
+     */
+    public function canListForms(): bool;
+
+    /**
+     * The lead forms of the connected account; none when it cannot list them.
      *
      * @return list<AdForm>
      *
@@ -36,7 +42,7 @@ interface AdLeadSource
     public function listForms(): array;
 
     /**
-     * One form; null when the platform does not know it.
+     * One form; null when the platform does not know it, or does not say.
      *
      * @throws AdPlatformFailed
      */

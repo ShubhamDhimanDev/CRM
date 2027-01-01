@@ -25,8 +25,8 @@ use Illuminate\Validation\ValidationException;
  * sent once.
  *
  * Any text may be sent until 24 hours after the customer's last message, a
- * rule of WhatsApp; after that only a template Meta approved. The caller
- * checks that the user may answer in the chat.
+ * rule of Meta; after that only a template Meta approved, where the app has
+ * them. The caller checks that the user may answer in the chat.
  */
 class SendChatReply
 {
@@ -83,12 +83,18 @@ class SendChatReply
      */
     private function send(User $actor, Chat $chat, string $key, array $content): ChatMessage
     {
-        if ($this->providers->working($chat) === null) {
-            throw ValidationException::withMessages(['chat' => __('The number this chat was written to is not connected any more.')]);
+        $provider = $this->providers->working($chat);
+
+        if ($provider === null) {
+            throw ValidationException::withMessages(['chat' => __('The account this chat was written to is not connected any more.')]);
+        }
+
+        if ($content['kind'] === ChatMessageKind::Text && mb_strlen((string) $content['text']) > $provider->textMax()) {
+            throw ValidationException::withMessages(['text' => __(':app takes no more than :max characters.', ['app' => $provider->label(), 'max' => $provider->textMax()])]);
         }
 
         try {
-            return DB::transaction(function () use ($actor, $chat, $key, $content): ChatMessage {
+            return DB::transaction(function () use ($actor, $chat, $key, $content, $provider): ChatMessage {
                 $sent = $this->sentBefore($chat, $key);
 
                 if ($sent !== null) {
@@ -99,7 +105,9 @@ class SendChatReply
                 $chat = Chat::query()->lockForUpdate()->findOrFail($chat->id);
 
                 if ($content['kind'] === ChatMessageKind::Text && $chat->windowEndsAt() === null) {
-                    throw ValidationException::withMessages(['text' => __('The customer last wrote more than 24 hours ago. Send a template instead.')]);
+                    throw ValidationException::withMessages(['text' => $provider->hasTemplates()
+                        ? __('The customer last wrote more than 24 hours ago. Send a template instead.')
+                        : __('The customer last wrote more than 24 hours ago. :app takes no answer until they write again.', ['app' => $provider->label()])]);
                 }
 
                 $now = CarbonImmutable::now()->startOfSecond();

@@ -27,4 +27,14 @@ class AdPlatforms
 
         return $platforms;
     }
+
+    /**
+     * Those whose forms can be fetched.
+     *
+     * @return list<AdLeadSource>
+     */
+    public function withForms(): array
+    {
+        return array_values(array_filter($this->available(), fn (AdLeadSource $platform): bool => $platform->canListForms()));
+    }
 }

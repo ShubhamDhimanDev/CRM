@@ -303,7 +303,40 @@ export type DispatchBoard = {
     vehicles: ListOption[];
 };
 
-export type DispatchPageProps = { board: DispatchBoard };
+export type DispatchPageProps = {
+    board: DispatchBoard;
+    hasMap: boolean;
+    /** Where the user can connect a map service, while none is. */
+    connectMapUrl: string | null;
+};
+
+export type MapPlace = {
+    latitude: number;
+    longitude: number;
+    /** False when only the street or the town was found. */
+    isExact: boolean;
+};
+
+/** Where the jobs of a day are. */
+export type DispatchMapPlaces = {
+    date: string;
+    /** Jobs that were looked up; without a place, the address is unknown. */
+    places: { jobId: number; place: MapPlace | null }[];
+    business: MapPlace | null;
+    /** Addresses that are not looked up yet. */
+    pending: number;
+    /** The map service gave no answer. */
+    failed: boolean;
+};
+
+export type MapSetup = { browserKey: string; mapId: string };
+
+export type DispatchMapPageProps = {
+    board: DispatchBoard;
+    setup: MapSetup;
+    /** Loaded after the page; of the day before while a new day loads. */
+    map?: DispatchMapPlaces;
+};
 
 export type BusinessHoursValues = {
     /** Monday (1) first. */

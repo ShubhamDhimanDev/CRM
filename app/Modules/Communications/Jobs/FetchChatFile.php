@@ -60,11 +60,12 @@ class FetchChatFile implements ShouldQueue
         $provider = $providers->working($message->chat);
 
         if ($provider === null) {
-            throw new ChatFailed(__('The number this chat was written to is not connected any more.'), canRetry: true);
+            throw new ChatFailed(__('The account this chat was written to is not connected any more.'), canRetry: true);
         }
 
         try {
-            $contents = $provider->file($file['id'], self::MAX_BYTES)->contents;
+            $fetched = $provider->file($file['id'], self::MAX_BYTES);
+            $contents = $fetched->contents;
         } catch (ChatFailed $exception) {
             if (! $exception->canRetry) {
                 $this->fail($exception);
@@ -83,11 +84,11 @@ class FetchChatFile implements ShouldQueue
         }
 
         // The contact may have been erased in the meantime.
-        $isKept = DB::transaction(function () use ($file, $path, $contents): bool {
+        $isKept = DB::transaction(function () use ($file, $path, $contents, $fetched): bool {
             $message = ChatMessage::query()->lockForUpdate()->find($this->messageId);
 
             return $message !== null && ! isset($message->file['path'])
-                && $message->update(['file' => [...array_diff_key($file, ['problem' => true]), 'path' => $path, 'size' => strlen($contents)]]);
+                && $message->update(['file' => [...array_diff_key($file, ['problem' => true]), 'path' => $path, 'size' => strlen($contents), 'type' => $fetched->type ?? $file['type']]]);
         });
 
         if (! $isKept) {

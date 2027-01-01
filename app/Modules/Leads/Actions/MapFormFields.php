@@ -250,8 +250,10 @@ class MapFormFields
 
         $clickIds = [];
 
+        $adClickIds = is_array($ad['click_ids'] ?? null) ? $ad['click_ids'] : [];
+
         foreach (FieldTargets::CLICK_IDS as $name) {
-            $clickIds[$name] = $value($name);
+            $clickIds[$name] = $this->text($adClickIds[$name] ?? null) ?? $value($name);
         }
 
         return new AttributionData(

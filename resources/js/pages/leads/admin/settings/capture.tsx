@@ -93,7 +93,7 @@ export default function LeadCaptureSettings({
                     id="chat_quiet_days"
                     label="Days in which a chat message is no new enquiry"
                     error={form.errors.chat_quiet_days}
-                    description="Counted from when the customer's last deal was closed or their last chat became a lead, so that a thank you does not become a deal. After that, a WhatsApp message of a customer without an open deal is a new lead. A message from an ad always is one."
+                    description="Counted from when the customer's last deal was closed or their last chat became a lead, so that a thank you does not become a deal. After that, a chat message of a customer without an open deal is a new lead. A message from an ad always is one."
                 >
                     <Input
                         {...controlProps(

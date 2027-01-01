@@ -40,6 +40,14 @@ class Backups
     }
 
     /**
+     * Whether new backups are encrypted; others never leave the server.
+     */
+    public function hasPassword(): bool
+    {
+        return filled(config('backup.password'));
+    }
+
+    /**
      * The time of the daily backup (`HH:MM`, UTC), or null when it is off.
      */
     public function dailyTime(): ?string
