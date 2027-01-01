@@ -1,5 +1,5 @@
 ---
-id: DES-0045
+id: DES-0042
 title: Google Ads lead forms and Messenger chats
 type: design
 status: draft
@@ -7,11 +7,11 @@ owner: software-architect
 area: cross-cutting
 created: 2026-12-31
 updated: 2026-12-31
-related: [REQ-0001, DES-0004, DES-0007, DES-0036, TASK-0450, TASK-0451]
+related: [REQ-0001, DES-0004, DES-0007, DES-0036, TASK-0420, TASK-0421]
 tags: [leads, google-ads, messenger, integrations, phase-3]
 ---
 
-# DES-0045: Google Ads lead forms and Messenger chats
+# DES-0042: Google Ads lead forms and Messenger chats
 
 ## Context & goals
 

@@ -1,5 +1,5 @@
 ---
-id: TASK-0450
+id: TASK-0420
 title: Take in the leads of Google Ads lead forms
 type: task
 status: in-review
@@ -9,15 +9,15 @@ plan: none
 depends_on: []
 created: 2026-12-31
 updated: 2026-12-31
-related: [REQ-0001, DES-0045]
+related: [REQ-0001, DES-0042]
 tags: [leads, integrations, phase-3]
 ---
 
-# TASK-0450: Take in the leads of Google Ads lead forms
+# TASK-0420: Take in the leads of Google Ads lead forms
 
 ## Description
 
-Part of feature #15 of [REQ-0001](../requirements/REQ-0001-universal-crm-baseline.md). Design: [DES-0045](../designs/DES-0045-more-lead-sources.md).
+Part of feature #15 of [REQ-0001](../requirements/REQ-0001-universal-crm-baseline.md). Design: [DES-0042](../designs/DES-0042-more-lead-sources.md).
 
 ## Acceptance criteria
 

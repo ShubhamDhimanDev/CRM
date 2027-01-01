@@ -19,7 +19,8 @@ related:
         TASK-0152,
         DES-0021,
         DES-0036,
-        DES-0045,
+        DES-0042,
+        DES-0041,
         ADR-0007,
     ]
 tags: [privacy, compliance, personal-data, client-setup]
@@ -59,6 +60,7 @@ notice, with the country where each one keeps the data.
 | Google (Gmail)                                                | A user connects their mailbox                                     | The emails staff write in the CRM. The CRM reads the sender and recipients of each new email in that mailbox, and keeps only emails with a known contact                                                                                                                                       |
 | Push services of browsers (Google, Mozilla, Apple, Microsoft) | A user switches on push alerts                                    | An encrypted alert for that user's browser; it can name a customer or deal, but the push service cannot read it                                                                                                                                                                                |
 | Twilio                                                        | Connected for SMS and calls                                       | Phone numbers of customers and of staff who gave theirs, the text of every SMS, and when and how long a call was. Twilio keeps its own log                                                                                                                                                     |
+| Google (Maps)                                                 | Google Maps connected                                             | The addresses of jobs, without names, when somebody opens the map of a day; and the IP address and browser of the staff who look at the map                                                                                                                                                    |
 | Object storage                                                | Files kept outside the server                                     | Uploaded files and PDFs                                                                                                                                                                                                                                                                        |
 
 - The font of the CRM is part of the release and comes from the client's own
@@ -80,6 +82,7 @@ notice, with the country where each one keeps the data.
 | Service reminders, with the vehicle                        | As long as the contact; deleted when it is erased                                                                                                        |
 | Sign-in links to the customer portal, with the address     | Up to two days after the link ran out                                                                                                                    |
 | Photos and signatures of jobs                              | As long as the job; deleted when the contact is erased                                                                                                   |
+| Positions of addresses on the map                          | 29 days, without the address or a name, also after erasing the contact                                                                                   |
 | Emails of connected mailboxes                              | As long as their contact, also after disconnecting; texts and addresses are encrypted in the database. Received files are not copied, only listed        |
 | WhatsApp and Messenger chats, with photos and files        | As long as the contact; texts are encrypted in the database. Deleted when the contact is erased. The first message of a new lead is also in its timeline |
 | Which conversion events were sent to Meta                  | As long as the deal, without customer data                                                                                                               |

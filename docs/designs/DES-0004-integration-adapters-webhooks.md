@@ -30,7 +30,7 @@ amended_by:
         TASK-0080,
         TASK-0107,
         DES-0035,
-        DES-0045,
+        DES-0042,
     ]
 superseded_by:
 tags: [integrations, adapters, oauth, webhooks, http, security]
@@ -38,7 +38,7 @@ tags: [integrations, adapters, oauth, webhooks, http, security]
 
 # DES-0004: Integration adapters, connections and webhook ingestion
 
-> **Amended 2026-12-31 by [DES-0045](DES-0045-more-lead-sources.md):** adapters `google_ads`
+> **Amended 2026-12-31 by [DES-0042](DES-0042-more-lead-sources.md):** adapters `google_ads`
 > (`AdLeadSource`) and `messenger` (`ChatProvider`). A Google Ads lead is proven by a key in its
 > body, not by a signature.
 
@@ -96,6 +96,10 @@ tags: [integrations, adapters, oauth, webhooks, http, security]
 > connect dialog shows them with the webhook address. `CallProvider` also
 > repeats a POST that carries an `Idempotency-Key`. Stripe's package sends its
 > requests through `CallProvider` and without its description of the server.
+>
+> **Amended 2026-12-31 by [TASK-0201](../tasks/TASK-0201-backup-copies-off-server.md):**
+> a new contract, `BackupStorage` of Platform, with Amazon S3 as its adapter. Amazon's
+> package sends its requests itself, not through `CallProvider`.
 
 ## Context & goals
 

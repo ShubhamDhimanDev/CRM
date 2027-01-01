@@ -6,7 +6,7 @@ status: proposed
 owner: software-architect
 deciders: [user, software-architect]
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-31
 related: [ADR-0007, ADR-0010, REQ-0001, TASK-0200]
 superseded_by:
 tags: [backups, database, operations]
@@ -17,7 +17,8 @@ tags: [backups, database, operations]
 ## Context
 
 Every install needs a daily backup that is encrypted, kept off the server and known to
-be restorable (REQ-0001 #68). [ADR-0007](ADR-0007-mysql-production-vps-hosting.md)
+be restorable (REQ-0001 #68).
+Since 2026-12-31 that package is in and Amazon S3 can be connected (TASK-0201). [ADR-0007](ADR-0007-mysql-production-vps-hosting.md)
 section 5 left the tool open. It must work on PHP 8.3 and 8.4, on MySQL 8 and MariaDB
 10.11 ([ADR-0010](ADR-0010-php-83-and-mariadb-support.md)), on a server the client
 manages through a panel, and best without a step on the server.

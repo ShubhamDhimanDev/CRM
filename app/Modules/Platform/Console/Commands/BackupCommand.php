@@ -22,7 +22,7 @@ use PDOException;
 use Throwable;
 
 /**
- * Makes a backup, copies it off the server when a disk is set, and deletes
+ * Makes a backup, copies it off the server when a storage is set up, and deletes
  * the ones that are no longer kept (TASK-0200). The scheduler runs it daily.
  *
  * A failure is logged, shown on the backups page, and sent to the operators
@@ -57,8 +57,13 @@ class BackupCommand extends Command
                 $this->components->info("Backup made: {$backup->path} (".Number::fileSize($backup->size, 1).').');
 
                 $pruneBackups->handle();
-                $copyBackupsOffServer->handle();
-                $backups->forgetFailure();
+
+                // A deploy does not wait for the copy, nor fail when the
+                // storage is down; the next daily run copies this one too.
+                if ($reason !== BackupReason::Deploy) {
+                    $copyBackupsOffServer->handle();
+                    $backups->forgetFailure();
+                }
             } catch (Throwable $exception) {
                 $this->reportFailure($exception, $backups, $operatorAddresses);
 

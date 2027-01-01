@@ -14,7 +14,7 @@ use App\Modules\Integrations\Queries\ActiveConnection;
 use Carbon\CarbonImmutable;
 
 /**
- * What happens in the Messenger chats of the page (#15, DES-0045): messages
+ * What happens in the Messenger chats of the page (#15, DES-0042): messages
  * and buttons of customers, and how far they read. Each becomes an event of
  * its own, so one that is delivered twice is handled once.
  *

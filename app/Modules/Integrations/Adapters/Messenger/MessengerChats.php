@@ -20,7 +20,7 @@ use RuntimeException;
 
 /**
  * Facebook Messenger, through the client's own Meta app and Facebook page
- * (#15, DES-0045). Customers write from the page, from an ad, or from the
+ * (#15, DES-0042). Customers write from the page, from an ad, or from the
  * Chat button of the business on Google Search and Maps.
  *
  * Meta has no approved texts for Messenger: 24 hours after the customer's last

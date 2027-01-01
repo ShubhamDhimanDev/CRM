@@ -39,6 +39,7 @@ final class RecordActions
         'reporting.ad-spend.export' => self::FILE,
         'communications.emails.attachment' => self::FILE,
         'communications.chats.file' => self::FILE,
+        'scheduling.dispatch.map' => 'A map for the browser. The dispatch board has the same jobs with their addresses.',
         'scheduling.bookings.photos.show' => self::FILE,
         'scheduling.bookings.signature.show' => self::FILE,
         'scheduling.bookings.signature.store' => 'The customer signs on the screen of the technician.',

@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The leads Google Ads sends (#15, DES-0045), one in each delivery. Google
+ * The leads Google Ads sends (#15, DES-0042), one in each delivery. Google
  * does not sign them: the key the administrator entered at Google is in the
  * body. It is taken out before the lead is stored.
  *

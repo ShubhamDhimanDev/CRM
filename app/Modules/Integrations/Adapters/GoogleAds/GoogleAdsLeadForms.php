@@ -13,7 +13,7 @@ use RuntimeException;
 
 /**
  * The lead forms of Google Ads, on Search, YouTube and Display (#15,
- * DES-0045). Google sends each lead with its answers to the webhook and has
+ * DES-0042). Google sends each lead with its answers to the webhook and has
  * nothing to ask in return, so a form is known from its first lead on.
  */
 class GoogleAdsLeadForms implements AdLeadSource

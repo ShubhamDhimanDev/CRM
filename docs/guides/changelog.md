@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-26
-updated: 2026-12-30
+updated: 2026-12-31
 related: [TASK-0145, ADR-0008, PLAN-0001]
 tags: [release, changelog, versioning]
 ---
@@ -90,6 +90,9 @@ to come.
   Xero every few minutes, with the customer. What Xero refuses shows on the invoice, with the
   reason. Off until Xero is connected and the sync is switched on under Admin, Commerce,
   Accounting sync. Payments entered in Xero do not come back.
+- **Map of the jobs:** the Dispatch page shows a day on a Google map, by technician and in
+  order. Off until Google Maps is connected under Admin, Integrations, Connections, with the
+  client's own Google account. Google charges above a free number of maps and addresses.
 
 ### Company accounts
 
@@ -164,7 +167,8 @@ to come.
 
 - Every day the database, the uploaded files and the settings of the server are backed
   up, encrypted when a password is set. Admins see the backups under Admin, Backups,
-  and are told when one fails. See [Backups](backups.md).
+  and are told when one fails. Encrypted copies go to Amazon S3 once an account is
+  connected. See [Backups](backups.md).
 
 ### Security
 
