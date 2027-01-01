@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { CreditCard, Plus, TriangleAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { acknowledgeRefund } from '@/actions/App/Modules/Payments/Http/Controllers/PaymentController';
 import { ListCell } from '@/components/data-table/list-cell';
@@ -10,10 +10,19 @@ import {
 } from '@/components/payments/payment-dialogs';
 import type { PaymentChoices } from '@/components/payments/payment-dialogs';
 import {
+    ReaderPaymentStatus,
+    TakeCardPaymentDialog,
+} from '@/components/payments/reader-payment';
+import type {
+    ReaderChoices,
+    ReaderPayment,
+} from '@/components/payments/reader-payment';
+import {
     RefundPaymentDialog,
     UndoRefundDialog,
 } from '@/components/payments/refund-dialogs';
 import type { RefundChoices } from '@/components/payments/refund-dialogs';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -66,10 +75,15 @@ export type InvoicePaymentsPanelProps = PaymentChoices & {
     /** Newest first. */
     payments: InvoicePayment[];
     canRecord: boolean;
+    /** Null when no card can be taken now. */
+    cardReaders: ReaderChoices | null;
+    /** Null when no reader is asking for a card. */
+    readerPayment: ReaderPayment | null;
 };
 
 type PanelDialog =
     | { name: 'record' }
+    | { name: 'card'; choices: ReaderChoices }
     | { name: 'reverse'; payment: InvoicePayment }
     | { name: 'refund'; payment: InvoicePayment; choices: RefundChoices }
     | { name: 'undo-refund'; refund: InvoiceRefund };
@@ -80,9 +94,13 @@ type OpenDialog = (dialog: PanelDialog, button: HTMLButtonElement) => void;
 export function InvoicePaymentsPanel({
     payments,
     canRecord,
+    cardReaders,
+    readerPayment,
     ...choices
 }: InvoicePaymentsPanelProps) {
     const [dialog, setDialog] = useState<PanelDialog | null>(null);
+    /** Why the last try on a card reader did not work. */
+    const [cardFailure, setCardFailure] = useState<string | null>(null);
     const panel = useRef<HTMLDivElement>(null);
     const opener = useRef<HTMLButtonElement>(null);
     const { currency } = choices;
@@ -121,21 +139,60 @@ export function InvoicePaymentsPanel({
                     ))}
                 </ul>
             )}
+            {readerPayment && (
+                <ReaderPaymentStatus
+                    key={readerPayment.id}
+                    payment={readerPayment}
+                    currency={currency}
+                    onEnd={setCardFailure}
+                />
+            )}
+            {cardFailure && !readerPayment && canRecord && (
+                <Alert variant="destructive">
+                    <TriangleAlert aria-hidden="true" />
+                    <AlertDescription>{cardFailure}</AlertDescription>
+                </Alert>
+            )}
             {canRecord && (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(event) =>
-                        open({ name: 'record' }, event.currentTarget)
-                    }
-                >
-                    <Plus aria-hidden="true" />
-                    Record payment
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    {cardReaders && !readerPayment && (
+                        <Button
+                            size="sm"
+                            onClick={(event) => {
+                                setCardFailure(null);
+                                open(
+                                    { name: 'card', choices: cardReaders },
+                                    event.currentTarget,
+                                );
+                            }}
+                        >
+                            <CreditCard aria-hidden="true" />
+                            Take card payment
+                        </Button>
+                    )}
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(event) =>
+                            open({ name: 'record' }, event.currentTarget)
+                        }
+                    >
+                        <Plus aria-hidden="true" />
+                        Record payment
+                    </Button>
+                </div>
             )}
 
             {dialog?.name === 'record' && (
                 <RecordPaymentDialog {...dialogProps} choices={choices} />
+            )}
+            {dialog?.name === 'card' && (
+                <TakeCardPaymentDialog
+                    {...dialogProps}
+                    invoiceId={choices.invoiceId}
+                    receiptAddress={choices.receiptAddress}
+                    choices={dialog.choices}
+                />
             )}
             {dialog?.name === 'reverse' && (
                 <ReversePaymentDialog

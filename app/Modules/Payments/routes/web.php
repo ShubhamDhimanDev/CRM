@@ -3,6 +3,7 @@
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Payments\Http\Controllers\OnlinePaymentController;
 use App\Modules\Payments\Http\Controllers\PaymentController;
+use App\Modules\Payments\Http\Controllers\ReaderPaymentController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,6 +18,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'module:payments'])->group(function (): void {
     Route::post('invoices/{invoice}/payments', [PaymentController::class, 'store'])->whereNumber('invoice')->name('payments.store');
+    Route::post('invoices/{invoice}/reader-payments', [ReaderPaymentController::class, 'store'])->whereNumber('invoice')->name('payments.reader.store');
+    Route::post('payments/reader/{checkout}/check', [ReaderPaymentController::class, 'check'])->whereNumber('checkout')->name('payments.reader.check');
+    Route::post('payments/reader/{checkout}/cancel', [ReaderPaymentController::class, 'cancel'])->whereNumber('checkout')->name('payments.reader.cancel');
     Route::post('payments/{payment}/reverse', [PaymentController::class, 'reverse'])->whereNumber('payment')->name('payments.reverse');
     Route::post('payments/{payment}/refund', [PaymentController::class, 'refund'])->whereNumber('payment')->name('payments.refund');
     Route::post('payments/refunds/{refund}/undo', [PaymentController::class, 'undoRefund'])->whereNumber('refund')->name('payments.refunds.undo');

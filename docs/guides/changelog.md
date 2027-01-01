@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-26
-updated: 2026-12-31
+updated: 2027-01-01
 related: [TASK-0145, ADR-0008, PLAN-0001]
 tags: [release, changelog, versioning]
 ---
@@ -93,6 +93,14 @@ to come.
 - **Map of the jobs:** the Dispatch page shows a day on a Google map, by technician and in
   order. Off until Google Maps is connected under Admin, Integrations, Connections, with the
   client's own Google account. Google charges above a free number of maps and addresses.
+
+### Card readers
+
+- **Card payments in person:** staff send the amount of an invoice to a card reader of Stripe, and
+  the CRM records the payment and sends the receipt. Off until Stripe is connected and a reader is
+  chosen under Admin, Commerce, Card readers. Only readers with their own internet connection work.
+- A Stripe connection made before needs write access to PaymentIntents and Terminal for its
+  restricted key, and the event `payment_intent.succeeded` for its webhook.
 
 ### Company accounts
 

@@ -31,6 +31,7 @@ use App\Modules\Integrations\Adapters\Meta\MetaWebhookHandler;
 use App\Modules\Integrations\Adapters\S3\S3Backups;
 use App\Modules\Integrations\Adapters\S3\S3ConnectionChecker;
 use App\Modules\Integrations\Adapters\Stripe\StripeApi;
+use App\Modules\Integrations\Adapters\Stripe\StripeCardReaders;
 use App\Modules\Integrations\Adapters\Stripe\StripeConnectionChecker;
 use App\Modules\Integrations\Adapters\Stripe\StripePaymentGateway;
 use App\Modules\Integrations\Adapters\Stripe\StripeWebhookHandler;
@@ -65,6 +66,7 @@ use App\Modules\Leads\Contracts\CaptchaVerifier;
 use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
+use App\Modules\Payments\Contracts\CardReaderGateway;
 use App\Modules\Payments\Contracts\PaymentGateway;
 use App\Modules\Platform\Contracts\BackupStorage;
 use App\Modules\Platform\Contracts\ModuleRegistry;
@@ -291,9 +293,9 @@ class IntegrationsServiceProvider extends ServiceProvider
             new ProviderDefinition(
                 key: StripeApi::KEY,
                 label: StripeApi::LABEL,
-                description: 'Lets customers pay invoices online, on a page of Stripe.',
+                description: 'Lets customers pay invoices online, on a page of Stripe, or in person on a card reader.',
                 fields: StripePaymentGateway::fields(),
-                capabilities: [PaymentGateway::class => StripePaymentGateway::class],
+                capabilities: [PaymentGateway::class => StripePaymentGateway::class, CardReaderGateway::class => StripeCardReaders::class],
                 module: 'payments',
                 checker: StripeConnectionChecker::class,
                 webhookHandler: StripeWebhookHandler::class,

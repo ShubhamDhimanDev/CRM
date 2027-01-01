@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-31_
+_Last updated: 2027-01-01_
 
 - **Phase:** M0 and M1 (lead capture and pipeline) are built except the
   staging server, M2 (quotes, invoices, payments) is built, and M3 (automation, bookings,
@@ -63,6 +63,10 @@ _Last updated: 2026-12-31_
   (#51, TASK-0350 and TASK-0351, in review). Xero is a user decision (2026-12-30). Built with
   simulated answers; a real account has to be connected to check it.
   [DES-0035](designs/DES-0035-accounting-sync-xero.md) waits for the user.
+- **Card reader payments (2027-01-01):** staff take a card payment in person from an invoice
+  (#47, TASK-0400 and TASK-0401, in review), on the readers of Stripe. Built with simulated
+  answers and off until a reader is chosen; a real account and reader have to check it.
+  [DES-0040](designs/DES-0040-card-reader-payments.md) waits for the user.
 - **Map of the jobs (2026-12-31):** the dispatch board on a Google map (#59, TASK-0410, in
   review), built with simulated answers. Off until a Google account is connected.
   [DES-0041](designs/DES-0041-dispatch-map.md) waits for the user.

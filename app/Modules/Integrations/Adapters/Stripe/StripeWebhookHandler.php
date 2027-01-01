@@ -18,8 +18,8 @@ use Stripe\Exception\SignatureVerificationException;
 use Stripe\WebhookSignature;
 
 /**
- * Stripe's webhooks (#46): what became of a payment page and refunds, made in
- * the CRM or in the client's dashboard. Everything needed is in the event itself.
+ * Stripe's webhooks (#46): what became of a payment page, payments on a card
+ * reader (#47) and refunds, made in the CRM or in the client's dashboard. Everything needed is in the event itself.
  *
  * The client may use their account for other things too; events about those
  * are ignored.
@@ -34,6 +34,8 @@ class StripeWebhookHandler implements WebhookHandler
         'checkout.session.async_payment_succeeded',
         'checkout.session.async_payment_failed',
         'checkout.session.expired',
+        // On a card reader. Stripe also sends it for a payment page, which is known by its session.
+        'payment_intent.succeeded',
         'refund.created',
         'refund.updated',
         'refund.failed',
@@ -105,7 +107,7 @@ class StripeWebhookHandler implements WebhookHandler
                 'unpaid' => GatewayEventType::PaymentPending,
                 default => null,
             },
-            'checkout.session.async_payment_succeeded' => GatewayEventType::PaymentSucceeded,
+            'checkout.session.async_payment_succeeded', 'payment_intent.succeeded' => GatewayEventType::PaymentSucceeded,
             'checkout.session.async_payment_failed' => GatewayEventType::PaymentFailed,
             'checkout.session.expired' => GatewayEventType::CheckoutExpired,
             'refund.created', 'refund.updated', 'refund.failed' => in_array($object['status'] ?? null, ['failed', 'canceled'], true)
@@ -119,6 +121,7 @@ class StripeWebhookHandler implements WebhookHandler
         }
 
         $isRefund = in_array($type, [GatewayEventType::RefundDetected, GatewayEventType::RefundFailed], true);
+        $isReader = $call->event_type === 'payment_intent.succeeded';
         $id = $this->text($object, 'id');
         $currency = strtoupper($this->text($object, 'currency') ?? '');
 
@@ -127,9 +130,13 @@ class StripeWebhookHandler implements WebhookHandler
             type: $type,
             occurredAt: $this->occurredAt($call),
             checkoutExternalId: $isRefund ? null : $id,
-            paymentExternalId: $this->text($object, 'payment_intent'),
+            paymentExternalId: $isReader ? $id : $this->text($object, 'payment_intent'),
             refundExternalId: $isRefund ? $id : null,
-            amount: $this->amount($object[$isRefund ? 'amount' : 'amount_total'] ?? null, $currency),
+            amount: $this->amount($object[match (true) {
+                $isRefund => 'amount',
+                $isReader => 'amount_received',
+                default => 'amount_total',
+            }] ?? null, $currency),
             currency: $currency === '' ? null : $currency,
             refundReference: $isRefund && is_array($object['metadata'] ?? null) ? $this->text($object['metadata'], StripePaymentGateway::REFUND_REFERENCE) : null,
         );

@@ -16,6 +16,7 @@ use App\Modules\Notifications\Enums\NotificationChannel;
 use App\Modules\Payments\Access\CheckoutsOfErasedContact;
 use App\Modules\Payments\Actions\AlertAccountsOfRefund;
 use App\Modules\Payments\Actions\PaymentTimeline;
+use App\Modules\Payments\Data\Settings\CardReaderSettings;
 use App\Modules\Payments\Data\Settings\OnlinePaymentSettings;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Models\PaymentCheckout;
@@ -23,6 +24,7 @@ use App\Modules\Payments\Models\PaymentRefund;
 use App\Modules\Payments\PaymentsModule;
 use App\Modules\Payments\Policies\PaymentPolicy;
 use App\Modules\Payments\Policies\PaymentRefundPolicy;
+use App\Modules\Payments\Queries\CardReaderSettingsPage;
 use App\Modules\Payments\Queries\CustomerPayments;
 use App\Modules\Payments\Queries\PaymentMoneyValues;
 use App\Modules\Payments\Queries\PaymentsOfInvoice;
@@ -116,6 +118,12 @@ class PaymentsServiceProvider extends ServiceProvider
                 page: 'payments/admin/settings/online', permission: 'payments.settings.update', settingsClass: OnlinePaymentSettings::class,
                 description: 'Whether customers may pay a part of an invoice online.',
             ));
+            $sections->add(new SettingsSection(
+                key: CardReaderSettings::group(), module: PaymentsModule::key(), label: 'Card readers', group: AdminGroup::Commerce, order: 65,
+                page: 'payments/admin/settings/card-readers', permission: 'payments.settings.update', settingsClass: CardReaderSettings::class,
+                description: 'The readers staff use to take card payments in person.',
+                props: fn (CardReaderSettingsPage $page): array => $page->props(),
+            ));
         });
 
         $this->callAfterResolving(MoneyValueRegistry::class, function (MoneyValueRegistry $registry): void {
@@ -141,7 +149,7 @@ class PaymentsServiceProvider extends ServiceProvider
         );
 
         return [
-            $scoped(Payment::RECORD_PERMISSION, 'Record payments', 'Enter payments received by bank transfer, cash or other ways.', [
+            $scoped(Payment::RECORD_PERMISSION, 'Record payments', 'Enter payments received by bank transfer, cash or other ways, and take card payments with a card reader.', [
                 DefaultRole::Admin->value => VisibilityScope::All,
                 DefaultRole::Accounts->value => VisibilityScope::All,
                 DefaultRole::Manager->value => VisibilityScope::Team,
@@ -170,7 +178,7 @@ class PaymentsServiceProvider extends ServiceProvider
             new PermissionDefinition(
                 name: 'payments.settings.update',
                 label: 'Change payment settings',
-                description: 'Allow part payments online and set the smallest amount.',
+                description: 'Allow part payments online, set the smallest amount and choose the card readers.',
                 group: 'Payments',
                 defaultRoles: [DefaultRole::Admin->value, DefaultRole::Accounts->value],
             ),

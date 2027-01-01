@@ -32,7 +32,7 @@ class StripePaymentGateway implements PaymentGateway, RefundsPayments
     /**
      * Stripe's codes for an amount it does not take.
      */
-    private const array AMOUNT_ERRORS = ['amount_too_small', 'amount_too_large'];
+    public const array AMOUNT_ERRORS = ['amount_too_small', 'amount_too_large'];
 
     /**
      * The metadata that holds the CRM's id of a refund.
@@ -65,9 +65,10 @@ class StripePaymentGateway implements PaymentGateway, RefundsPayments
     {
         return [
             'Open the Stripe dashboard. Use test mode to try it first; the key and the webhook must come from the same mode.',
-            'Create a restricted key that may write Checkout Sessions, Refunds and nothing else. The secret key works too, but can do much more.',
+            'Create a restricted key that may write Checkout Sessions, Refunds and nothing else. To take card payments in person, also let it write PaymentIntents and Terminal. The secret key works too, but can do much more.',
             'Add a webhook endpoint with the address below, for events of your own account, with the full (snapshot) payload.',
             'Let it send these events: '.implode(', ', StripeWebhookHandler::EVENTS).'.',
+            'For payments in person, register your card reader under Terminal in the Stripe dashboard. Then choose it under Card readers in the CRM settings. Readers with a screen work, such as the Stripe Reader S700 or the BBPOS WisePOS E.',
             'Copy the key and the signing secret of the endpoint into the fields below.',
         ];
     }

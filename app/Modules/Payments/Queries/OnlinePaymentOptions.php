@@ -65,7 +65,7 @@ class OnlinePaymentOptions
     private function option(PaymentGateway $gateway, Money $due, Currency $currency): ?OnlinePaymentOption
     {
         $step = $gateway->amountStep($currency);
-        $maximum = $this->wholeSteps($due, $step);
+        $maximum = OnlinePaymentOption::wholeSteps($due, $step);
         $smallest = $gateway->minimumAmount($currency);
 
         if ($maximum->isZero() || $maximum->isNegative() || $maximum->compare($smallest) < 0) {
@@ -85,20 +85,12 @@ class OnlinePaymentOptions
 
         $wanted = $settings->minimumPart();
         $minimum = $wanted->compare($smallest) > 0 ? $wanted : $smallest;
-        $rounded = $this->wholeSteps($minimum, $step);
+        $rounded = OnlinePaymentOption::wholeSteps($minimum, $step);
 
         if (! $rounded->equals($minimum)) {
             $rounded = $rounded->plus($step);
         }
 
         return $rounded->compare($maximum) < 0 ? $rounded : $maximum;
-    }
-
-    /**
-     * The amount without what is left over after the last whole step.
-     */
-    private function wholeSteps(Money $amount, Money $step): Money
-    {
-        return $amount->minus(Money::of($amount->amount->mod($step->amount)));
     }
 }

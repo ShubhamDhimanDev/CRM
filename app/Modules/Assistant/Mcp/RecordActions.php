@@ -21,6 +21,8 @@ final class RecordActions
 
     private const string LOGIN = 'The login of the person, which they change themselves.';
 
+    private const string READER = 'Charges a card on a reader, with the customer and a person of the staff next to it.';
+
     /**
      * Routes Claude cannot use, and why.
      */
@@ -42,6 +44,9 @@ final class RecordActions
         'scheduling.dispatch.map' => 'A map for the browser. The dispatch board has the same jobs with their addresses.',
         'scheduling.bookings.photos.show' => self::FILE,
         'scheduling.bookings.signature.show' => self::FILE,
+        'payments.reader.store' => self::READER,
+        'payments.reader.check' => self::READER,
+        'payments.reader.cancel' => self::READER,
         'scheduling.bookings.signature.store' => 'The customer signs on the screen of the technician.',
         'platform.exports.download' => self::FILE,
         'platform.imports.report' => self::FILE,
