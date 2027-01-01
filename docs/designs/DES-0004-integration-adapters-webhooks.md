@@ -6,7 +6,7 @@ status: approved
 owner: software-architect
 area: backend
 created: 2026-12-10
-updated: 2026-12-25
+updated: 2026-12-31
 related:
     [
         TASK-0004,
@@ -83,6 +83,10 @@ tags: [integrations, adapters, oauth, webhooks, http, security]
 > connect dialog shows them with the webhook address. `CallProvider` also
 > repeats a POST that carries an `Idempotency-Key`. Stripe's package sends its
 > requests through `CallProvider` and without its description of the server.
+>
+> **Amended 2026-12-31 by [TASK-0201](../tasks/TASK-0201-backup-copies-off-server.md):**
+> a new contract, `BackupStorage` of Platform, with Amazon S3 as its adapter. Amazon's
+> package sends its requests itself, not through `CallProvider`.
 
 ## Context & goals
 

@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-26
-updated: 2026-12-30
+updated: 2026-12-31
 related: [TASK-0145, ADR-0008, PLAN-0001]
 tags: [release, changelog, versioning]
 ---
@@ -162,7 +162,8 @@ to come.
 
 - Every day the database, the uploaded files and the settings of the server are backed
   up, encrypted when a password is set. Admins see the backups under Admin, Backups,
-  and are told when one fails. See [Backups](backups.md).
+  and are told when one fails. Encrypted copies go to Amazon S3 once an account is
+  connected. See [Backups](backups.md).
 
 ### Security
 
