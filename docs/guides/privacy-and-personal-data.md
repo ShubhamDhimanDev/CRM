@@ -19,7 +19,7 @@ related:
         TASK-0152,
         DES-0021,
         DES-0036,
-        DES-0041,
+        DES-0045,
         ADR-0007,
     ]
 tags: [privacy, compliance, personal-data, client-setup]

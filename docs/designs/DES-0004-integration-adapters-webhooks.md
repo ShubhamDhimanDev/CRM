@@ -30,7 +30,7 @@ amended_by:
         TASK-0080,
         TASK-0107,
         DES-0035,
-        DES-0041,
+        DES-0045,
     ]
 superseded_by:
 tags: [integrations, adapters, oauth, webhooks, http, security]
@@ -38,7 +38,7 @@ tags: [integrations, adapters, oauth, webhooks, http, security]
 
 # DES-0004: Integration adapters, connections and webhook ingestion
 
-> **Amended 2026-12-31 by [DES-0041](DES-0041-more-lead-sources.md):** adapters `google_ads`
+> **Amended 2026-12-31 by [DES-0045](DES-0045-more-lead-sources.md):** adapters `google_ads`
 > (`AdLeadSource`) and `messenger` (`ChatProvider`). A Google Ads lead is proven by a key in its
 > body, not by a signature.
 

@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
  * Meta's webhooks (#8). One delivery can hold several leads, up to 1,000
  * changes; each lead becomes an event of its own, known by its lead id, so
  * a lead that is delivered twice is stored once. Messages to the page come to
- * the same address when the app is also used for Messenger (DES-0041). Other
+ * the same address when the app is also used for Messenger (DES-0045). Other
  * changes are not kept.
  *
  * A delivery names a lead by id only; its answers are fetched when the event

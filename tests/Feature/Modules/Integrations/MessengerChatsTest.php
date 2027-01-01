@@ -25,7 +25,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Feature\Modules\Billing\Fixtures\MoneyFixtures;
 
 /*
-| Facebook Messenger as Meta sends and answers it (#15, DES-0041), signed with
+| Facebook Messenger as Meta sends and answers it (#15, DES-0045), signed with
 | the app secret of the connection. Nothing is sent to Meta.
 */
 

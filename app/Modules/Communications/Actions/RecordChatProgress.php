@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * What a messaging app reports about a whole chat, not about one message
- * (DES-0041): everything sent up to a moment was delivered or read. A message
+ * (DES-0045): everything sent up to a moment was delivered or read. A message
  * that failed or waits is left alone, and a status never goes backwards.
  */
 class RecordChatProgress

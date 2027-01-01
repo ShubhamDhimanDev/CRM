@@ -11,7 +11,7 @@ import type { ChatsPageProps } from '@/types';
 /** How often new messages are asked for, in milliseconds. */
 const REFRESH = 10_000;
 
-/** The chats in messaging apps with customers (DES-0036, DES-0041). */
+/** The chats in messaging apps with customers (DES-0036, DES-0045). */
 export default function Chats({
     chat,
     isConnected,

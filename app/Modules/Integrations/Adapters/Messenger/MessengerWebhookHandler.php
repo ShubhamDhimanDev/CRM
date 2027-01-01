@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 /**
  * The webhook address of a Meta app that is used for Messenger only
- * (DES-0041). What is in a delivery, `MessengerEvents` knows.
+ * (DES-0045). What is in a delivery, `MessengerEvents` knows.
  */
 class MessengerWebhookHandler implements AnswersWebhookChallenge, WebhookHandler
 {
