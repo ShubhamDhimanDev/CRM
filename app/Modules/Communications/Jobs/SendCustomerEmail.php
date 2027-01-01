@@ -2,11 +2,11 @@
 
 namespace App\Modules\Communications\Jobs;
 
+use App\Modules\Communications\Actions\HandOverEmail;
 use App\Modules\Communications\Actions\MarkMessageFailed;
 use App\Modules\Communications\Actions\SendCustomerMessage;
 use App\Modules\Communications\Data\MessageNotDelivered;
 use App\Modules\Communications\Enums\MessageStatus;
-use App\Modules\Communications\Mail\CustomerEmail;
 use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Communications\Queries\MarketingConsent;
 use App\Modules\Platform\Actions\StoreDocument;
@@ -14,15 +14,13 @@ use App\Modules\Platform\Enums\QueueName;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
-use Symfony\Component\Mime\Exception\RfcComplianceException;
 use Throwable;
 
 /**
- * Hands one stored email to the mail server (DES-0008 "Sending"). After the
+ * Hands one stored email to the email service or mail server (DES-0008
+ * "Sending", DES-0039). After the
  * last try the message is `failed`, and the timeline says so.
  *
  * It runs at least once: a worker that stops right after the mail server
@@ -68,22 +66,22 @@ class SendCustomerEmail implements ShouldQueue
         }
 
         try {
-            $sent = Mail::to($message->to_address)->send(new CustomerEmail($message));
-        } catch (RfcComplianceException) {
-            $this->fail(new MessageNotDelivered(__('The email address is not valid.')));
+            $id = app(HandOverEmail::class)->handle((string) $message->to_address, $message);
+        } catch (MessageNotDelivered $exception) {
+            if ($exception->isFinal) {
+                $this->fail($exception);
 
-            return;
-        } catch (TransportExceptionInterface $exception) {
-            // Without the original, whose text can name the mail account.
-            throw new MessageNotDelivered($exception->getCode() === 0
-                ? __('The mail server could not be reached.')
-                : __('The mail server refused the email (code :code).', ['code' => $exception->getCode()]));
+                return;
+            }
+
+            throw $exception;
         }
 
-        $message->update([
+        // Not when a report of the email service was faster than this line.
+        CustomerMessage::query()->whereKey($message->id)->where('status', MessageStatus::Queued)->update([
             'status' => MessageStatus::Sent,
             'sent_at' => CarbonImmutable::now(),
-            'provider_message_id' => Str::limit((string) $sent?->getMessageId(), 191, '') ?: null,
+            'provider_message_id' => Str::limit((string) $id, 191, '') ?: null,
         ]);
     }
 

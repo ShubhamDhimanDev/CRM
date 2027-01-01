@@ -47,6 +47,7 @@ class CreditNotesOfInvoice
                         'status' => $message->status->value,
                         'address' => $message->to_address,
                         'error' => $message->error,
+                        'deliveredAt' => $message->delivered_at?->toIso8601String(),
                         'createdAt' => $message->created_at?->toIso8601String(),
                     ],
                     'can' => [

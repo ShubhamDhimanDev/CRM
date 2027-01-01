@@ -76,8 +76,12 @@ export type CampaignResults = {
     failed: number;
     /** Not sent, because the customer unsubscribed meanwhile. */
     skipped: number;
-    /** SMS only: the phone company said so. */
+    /** The phone company or the email service said so. */
     delivered: number;
+    /** Emails that came back. */
+    bounced: number;
+    /** Emails marked as spam. */
+    complained: number;
     /** Emails only. */
     opened: number;
     unsubscribed: number;
@@ -111,6 +115,8 @@ export type CampaignAudience = {
         withoutAddress: number;
         /** Did not agree to marketing messages of this kind, or unsubscribed. */
         withoutConsent: number;
+        /** Emails to the address came back. */
+        bounced: number;
         /** Contacts whose address another one has too. */
         sameAddress: number;
     };

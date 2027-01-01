@@ -6,15 +6,12 @@ use App\Models\User;
 use App\Modules\Communications\Data\MessageNotDelivered;
 use App\Modules\Communications\Data\TextMessage;
 use App\Modules\Communications\Enums\ChannelType;
-use App\Modules\Communications\Mail\CustomerEmail;
 use App\Modules\Communications\Models\CustomerMessage;
 use App\Modules\Communications\Models\EmailCampaign;
 use App\Modules\Communications\Queries\MessageChannels;
 use App\Modules\Communications\Queries\PreviewTemplate;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Sends a campaign to the user who writes it, with sample values (DES-0033):
@@ -26,6 +23,7 @@ class SendCampaignTest
     public function __construct(
         private readonly PreviewTemplate $previewTemplate,
         private readonly MessageChannels $channels,
+        private readonly HandOverEmail $handOverEmail,
     ) {}
 
     /**
@@ -42,13 +40,14 @@ class SendCampaignTest
         }
 
         try {
-            Mail::to($actor->email)->send(new CustomerEmail(new CustomerMessage([
+            $this->handOverEmail->handle($actor->email, new CustomerMessage([
                 'subject' => __('[Test] :subject', ['subject' => $rendered->subject]),
                 'html' => $rendered->html,
                 'body' => $rendered->text,
-            ])));
-        } catch (TransportExceptionInterface) {
-            throw ValidationException::withMessages(['campaign' => __('The mail server did not take the test email. Try again later.')]);
+                'is_marketing' => true,
+            ]));
+        } catch (MessageNotDelivered $exception) {
+            throw ValidationException::withMessages(['campaign' => __('The test email could not be sent. :reason', ['reason' => $exception->getMessage()])]);
         }
     }
 

@@ -17,7 +17,8 @@ use Illuminate\Validation\ValidationException;
  * Who a campaign goes to (DES-0033): the contacts the filters of the contacts
  * list find among those the user may see, less everybody without an email
  * address (or a phone number, for an SMS) and everybody who did not agree to
- * marketing messages of this kind or unsubscribed.
+ * marketing messages of this kind or unsubscribed. Nor to an address that emails
+ * came back from (DES-0039).
  */
 class CampaignAudience
 {
@@ -25,6 +26,7 @@ class CampaignAudience
         private readonly ListRegistry $lists,
         private readonly ListQuery $listQuery,
         private readonly MarketingConsent $consent,
+        private readonly BouncedAddresses $bounced,
     ) {}
 
     /**
@@ -54,14 +56,15 @@ class CampaignAudience
     /**
      * How many get the message, and why the others do not.
      *
-     * @return array{matching: int, recipients: int, withoutAddress: int, withoutConsent: int, sameAddress: int}
+     * @return array{matching: int, recipients: int, withoutAddress: int, withoutConsent: int, bounced: int, sameAddress: int}
      */
     public function counts(User $user, ListState $state, ChannelType $channel = ChannelType::Email): array
     {
         $address = 'contacts.'.MarketingConsent::contactColumnFor($channel);
         $matching = $this->contacts($user, $state)->count();
         $withoutAddress = $this->contacts($user, $state)->whereNull($address)->count();
-        $agreed = $this->recipients($user, $state, $channel)->count();
+        $agreed = $this->agreed($user, $state, $channel)->count();
+        $reachable = $this->recipients($user, $state, $channel)->count();
         $recipients = $this->recipients($user, $state, $channel)->distinct()->count($address);
 
         return [
@@ -69,7 +72,8 @@ class CampaignAudience
             'recipients' => $recipients,
             'withoutAddress' => $withoutAddress,
             'withoutConsent' => $matching - $withoutAddress - $agreed,
-            'sameAddress' => $agreed - $recipients,
+            'bounced' => $agreed - $reachable,
+            'sameAddress' => $reachable - $recipients,
         ];
     }
 
@@ -80,6 +84,16 @@ class CampaignAudience
      * @return Builder<Contact>
      */
     public function recipients(User $user, ListState $state, ChannelType $channel = ChannelType::Email): Builder
+    {
+        $agreed = $this->agreed($user, $state, $channel);
+
+        return $channel === ChannelType::Email ? $this->bounced->constrain($agreed, hasBounced: false) : $agreed;
+    }
+
+    /**
+     * @return Builder<Contact>
+     */
+    private function agreed(User $user, ListState $state, ChannelType $channel): Builder
     {
         return $this->consent->constrain($this->contacts($user, $state)->whereNotNull('contacts.'.MarketingConsent::contactColumnFor($channel)), channel: $channel);
     }

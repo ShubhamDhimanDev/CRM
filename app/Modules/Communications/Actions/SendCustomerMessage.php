@@ -226,6 +226,7 @@ class SendCustomerMessage
             'error' => match (true) {
                 $isRefused => self::unsubscribedReason(),
                 $channel === ChannelType::Sms => __('The contact has no phone number that gets SMS.'),
+                $this->reachability->hasBounced($message->contact) => __('Emails to this address came back. Check the address on the contact page.'),
                 $message->text !== null || $this->routes->hasText($message->template) => __('The contact has no email address.'),
                 default => __('The message template is switched off or has no text.'),
             },

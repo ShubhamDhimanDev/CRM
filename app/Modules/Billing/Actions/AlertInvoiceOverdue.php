@@ -47,7 +47,9 @@ class AlertInvoiceOverdue
         ])];
 
         if (! $this->reachability->isReachable($invoice->contact)) {
-            $body[] = __('The customer has no email address, so the CRM cannot send a reminder.');
+            $body[] = $this->reachability->hasBounced($invoice->contact)
+                ? __('Emails to the customer came back, so the CRM cannot send a reminder.')
+                : __('The customer has no email address, so the CRM cannot send a reminder.');
         }
 
         $this->notifyUsers->handle(

@@ -6,7 +6,7 @@ status: draft
 owner: software-architect
 area: cross-cutting
 created: 2026-12-29
-updated: 2026-12-30
+updated: 2026-12-31
 related:
     [
         REQ-0001,
@@ -98,7 +98,7 @@ opening it again are sensitive now, because a sequence may write to the customer
 
 ## Open questions
 
-- Delivery tracking (delivered, bounced, spam) needs an email provider that reports it.
+- Delivery tracking (delivered, bounced, spam): built in [DES-0039](DES-0039-email-delivery-tracking.md).
 - Consent: the CRM writes to its own customers and enquirers until they unsubscribe. Consent
   given beforehand is recorded since [DES-0033](DES-0033-email-campaigns.md), and only email
   campaigns ask for it.

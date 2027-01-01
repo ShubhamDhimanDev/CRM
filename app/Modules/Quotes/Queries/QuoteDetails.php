@@ -114,7 +114,7 @@ class QuoteDetails
     /**
      * What became of the last email with the quote.
      *
-     * @return array{status: string, address: string|null, error: string|null, createdAt: string|null}|null
+     * @return array{status: string, address: string|null, error: string|null, deliveredAt: string|null, createdAt: string|null}|null
      */
     private function email(Quote $quote): ?array
     {
@@ -124,6 +124,7 @@ class QuoteDetails
             'status' => $message->status->value,
             'address' => $message->to_address,
             'error' => $message->error,
+            'deliveredAt' => $message->delivered_at?->toIso8601String(),
             'createdAt' => $message->created_at?->toIso8601String(),
         ];
     }

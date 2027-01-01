@@ -55,6 +55,10 @@ _Last updated: 2027-01-01_
   (TASK-0360 to TASK-0363), tried with simulated messages only. Conversion events send
   customer data to Meta and stay off until the user decides.
   [DES-0036](designs/DES-0036-whatsapp-chats-meta-conversions.md) waits for the user.
+- **Delivered and bounced emails (2026-12-31):** the open part of #55, through Postmark
+  (TASK-0390, in review). Off until an account is connected; tried with simulated reports only.
+  Postmark is not confirmed by the user. [DES-0039](designs/DES-0039-email-delivery-tracking.md)
+  waits for the user.
 - **More lead sources (2026-12-31):** #15 built, in review (TASK-0420, TASK-0421): lead forms
   of Google Ads, and Messenger chats, which Google's Chat button on the business listing can
   open. Off until connected; tried with simulated calls only.

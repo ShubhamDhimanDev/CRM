@@ -174,18 +174,31 @@ export default function CampaignResultsAdmin({
                     >
                         {share(isSms ? results.delivered : results.opened)}
                     </StatTile>
+                    {!isSms && results.delivered > 0 && (
+                        <StatTile
+                            label="Delivered"
+                            value={results.delivered.toLocaleString()}
+                        >
+                            {share(results.delivered)}
+                        </StatTile>
+                    )}
                     <StatTile
                         label="Unsubscribed"
                         value={results.unsubscribed.toLocaleString()}
                     >
-                        {share(results.unsubscribed)}
+                        {results.complained > 0
+                            ? `${results.complained.toLocaleString()} marked it as spam`
+                            : share(results.unsubscribed)}
                     </StatTile>
                     <StatTile
                         label="Not delivered"
                         value={(
                             results.failed + results.skipped
                         ).toLocaleString()}
-                    />
+                    >
+                        {results.bounced > 0 &&
+                            `${results.bounced.toLocaleString()} came back`}
+                    </StatTile>
                 </dl>
             )}
             {status !== 'scheduled' && (
