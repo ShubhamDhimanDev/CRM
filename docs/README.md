@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-30_
+_Last updated: 2026-12-31_
 
 - **Phase:** M0 and M1 (lead capture and pipeline) are built except the
   staging server, M2 (quotes, invoices, payments) is built, and M3 (automation, bookings,
@@ -36,8 +36,8 @@ _Last updated: 2026-12-30_
 - **Deferred to Phase 2:** MySQL CI job.
 - **Daily backups (2026-12-28):** built with a tested restore (TASK-0200, in review;
   [guide](guides/backups.md)). [ADR-0011](decisions/ADR-0011-backups-built-into-the-crm.md)
-  waits for the user. Backups stay on the server only for now (user decision
-  2026-12-28); a client install needs copies off it.
+  waits for the user. Copies off the server go to Amazon S3 once an account is connected
+  (TASK-0201, in review); not checked with a real one.
 - **Lead scoring and incomplete leads (2026-12-28):** built, in review (TASK-0210,
   TASK-0211). [DES-0021](designs/DES-0021-lead-scoring-incomplete-leads.md) approved.
 - **Follow-up emails (2026-12-29):** review requests, email sequences, win-back emails

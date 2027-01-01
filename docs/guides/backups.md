@@ -5,8 +5,8 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-28
-updated: 2026-12-28
-related: [TASK-0200, ADR-0011, ADR-0007]
+updated: 2026-12-31
+related: [TASK-0200, TASK-0201, ADR-0011, ADR-0007]
 tags: [backups, restore, operations]
 ---
 
@@ -43,10 +43,22 @@ the Claude connection and `.env`. No web address leads to it.
 
 2. The time is `BACKUP_TIME`, 02:15 UTC unless set. Choose one at night for the
    business. An empty value switches the daily backup off.
-3. Copies off the server: add a disk to `config/filesystems.php` that is used for
-   nothing else, install its Laravel package, and name it in `BACKUP_DISK`. It must be
-   in the region of the install (ADR-0007). Without a password nothing is copied.
+3. Copies off the server: connect **Amazon S3** under Admin, Connections. The page has the
+   steps at Amazon. Use a bucket in the region of the install (ADR-0007): Sydney,
+   `ap-southeast-2`, for Australia. Cloudflare R2 and Backblaze B2 work too, with their
+   endpoint. Without a password nothing is copied.
 4. Run `php artisan optimize`, then `php artisan crm:backup`.
+
+### How the copies work
+
+- Each daily or requested backup is copied, along with any that is missing there. The
+  backup before a deploy follows with the next daily run, so storage that is down does not
+  stop a deploy.
+- The copies are kept as long as the ones on the server. Other files in the bucket are
+  not touched.
+- A copy that fails counts as a failed backup: it shows on the page, and people are told.
+- `BACKUP_DISK` in `.env` names a disk of `config/filesystems.php` to use instead of the
+  connection.
 
 ## Go back to a backup
 
@@ -62,6 +74,19 @@ stops halfway, the CRM stays closed; fix the cause and run it again.
 
 Use `--stay-closed` to look at it before others do.
 
+## When the server is lost
+
+The connection to the storage was in the lost database, so the new server needs the keys
+in `.env` until the backup is back.
+
+1. Set the server up as below, with the password of the backups in `BACKUP_PASSWORD`.
+2. Add `BACKUP_DISK=s3`, `AWS_BUCKET`, `AWS_DEFAULT_REGION`, `AWS_ACCESS_KEY_ID` and
+   `AWS_SECRET_ACCESS_KEY`; for another storage than Amazon also `AWS_ENDPOINT` and
+   `AWS_USE_PATH_STYLE_ENDPOINT=true`. Run `php artisan optimize:clear`.
+3. `php artisan crm:restore` lists the backups there; restore one by its name. If the
+   connection uses a folder, download the file at the storage and restore it by its path.
+4. Remove those lines again. The restored connection takes over.
+
 ## Move to a new server
 
 1. Set the server up and bring the code, the same version or a newer one, with an empty
@@ -73,6 +98,8 @@ Use `--stay-closed` to look at it before others do.
 ## Gotchas
 
 - **Test a restore** now and then, on another server or database.
+- **A test copy of a live install** has its connection to the storage too. Disconnect it
+  there first, or it adds to the backups of the live one and deletes them.
 - Everything entered after the backup is gone. The backup made just before the restore
   still has it.
 - Reminders and other timed messages that were sent after the backup are due again, and

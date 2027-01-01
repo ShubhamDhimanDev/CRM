@@ -67,7 +67,7 @@ export default function Backups({
                         : `Made every day at ${time.format(new Date(status.dailyTime))}.`}{' '}
                     {status.leavesServer
                         ? 'Encrypted backups are also copied off this server.'
-                        : 'They are kept on this server only, so they are lost if the server is.'}{' '}
+                        : 'They are kept on this server only, so they are lost if the server is. Amazon S3 under Connections keeps copies elsewhere.'}{' '}
                     Going back to a backup is done on the server.
                 </p>
 

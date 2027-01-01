@@ -4,51 +4,44 @@ namespace App\Modules\Platform\Actions;
 
 use App\Modules\Platform\Data\BackupNotPossible;
 use App\Modules\Platform\Queries\Backups;
+use App\Modules\Platform\Queries\OffServerDisk;
 use Illuminate\Contracts\Filesystem\Filesystem;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * Copies every encrypted backup that is not there yet to the disk in
- * `backup.disk` (TASK-0200), so a copy that failed is made up for by the next
- * run. Does nothing without a disk.
+ * Copies every encrypted backup that is not there yet to the storage off
+ * the server (TASK-0200, TASK-0201), so a copy that failed is made up for by
+ * the next run. Does nothing when none is set up.
  */
 class CopyBackupsOffServer
 {
     public function __construct(
         private readonly Backups $backups,
         private readonly PruneBackups $pruneBackups,
+        private readonly OffServerDisk $offServerDisk,
     ) {}
-
-    public static function disk(): ?Filesystem
-    {
-        $name = config('backup.disk');
-
-        return is_string($name) ? Storage::disk($name) : null;
-    }
 
     /**
      * @throws BackupNotPossible
      */
     public function handle(): void
     {
-        if (config('backup.disk') === null) {
+        if (! $this->offServerDisk->isSetUp()) {
             return;
         }
 
-        if (blank(config('backup.password'))) {
+        if (! $this->backups->hasPassword()) {
             throw new BackupNotPossible('The backup is on the server only. Set BACKUP_PASSWORD: backups leave the server only encrypted.');
         }
 
         try {
-            $this->copy(self::disk() ?? throw new BackupNotPossible('BACKUP_DISK is not a filesystem disk.'));
-        } catch (BackupNotPossible $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
-            Log::error('The backup could not be copied off the server.', ['exception' => $exception]);
+            $disk = $this->offServerDisk->get();
 
-            throw new BackupNotPossible('The backup is on the server only. It could not be copied to the disk in BACKUP_DISK; the log of the CRM has the details.', previous: $exception);
+            if ($disk !== null) {
+                $this->copy($disk);
+            }
+        } catch (Throwable $exception) {
+            throw $this->offServerDisk->failure('The backup is on the server only.', $exception);
         }
     }
 
@@ -71,7 +64,7 @@ class CopyBackupsOffServer
                 }
 
                 if (! $isCopied || $disk->size($backup->name()) !== $backup->size) {
-                    throw new BackupNotPossible('The backup is on the server only. The disk in BACKUP_DISK did not take the copy.');
+                    throw new BackupNotPossible('The backup is on the server only. The storage off the server did not take the copy whole.');
                 }
             }
 

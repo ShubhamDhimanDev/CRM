@@ -21,6 +21,8 @@ use App\Modules\Integrations\Adapters\Meta\MetaGraph;
 use App\Modules\Integrations\Adapters\Meta\MetaLeadSource;
 use App\Modules\Integrations\Adapters\Meta\MetaOAuth;
 use App\Modules\Integrations\Adapters\Meta\MetaWebhookHandler;
+use App\Modules\Integrations\Adapters\S3\S3Backups;
+use App\Modules\Integrations\Adapters\S3\S3ConnectionChecker;
 use App\Modules\Integrations\Adapters\Stripe\StripeApi;
 use App\Modules\Integrations\Adapters\Stripe\StripeConnectionChecker;
 use App\Modules\Integrations\Adapters\Stripe\StripePaymentGateway;
@@ -57,6 +59,7 @@ use App\Modules\Notifications\Contracts\NotificationTypeRegistry;
 use App\Modules\Notifications\Data\NotificationType;
 use App\Modules\Notifications\Enums\NotificationChannel;
 use App\Modules\Payments\Contracts\PaymentGateway;
+use App\Modules\Platform\Contracts\BackupStorage;
 use App\Modules\Platform\Contracts\ModuleRegistry;
 use App\Modules\Platform\Contracts\NavigationRegistry;
 use App\Modules\Platform\Contracts\PermissionRegistry;
@@ -122,7 +125,7 @@ class IntegrationsServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(ProviderRegistry::class, function (ProviderRegistry $providers): void {
-            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->phoneServices(), ...$this->messagingApps(), ...$this->accountingSystems());
+            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->phoneServices(), ...$this->messagingApps(), ...$this->accountingSystems(), ...$this->backupStorage());
         });
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
@@ -371,6 +374,26 @@ class IntegrationsServiceProvider extends ServiceProvider
                 oauth: XeroOAuth::class,
                 setupSteps: XeroOAuth::setupSteps(),
                 accountNoun: 'organisation',
+            ),
+        ];
+    }
+
+    /**
+     * Where copies of the backups go (#68).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function backupStorage(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: S3Backups::KEY,
+                label: S3Backups::LABEL,
+                description: 'Keeps encrypted copies of the backups away from this server, also in Cloudflare R2 or Backblaze B2.',
+                fields: S3Backups::fields(),
+                capabilities: [BackupStorage::class => S3Backups::class],
+                checker: S3ConnectionChecker::class,
+                setupSteps: S3Backups::setupSteps(),
             ),
         ];
     }
