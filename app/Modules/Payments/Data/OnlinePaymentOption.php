@@ -5,7 +5,8 @@ namespace App\Modules\Payments\Data;
 use App\Modules\Platform\Data\Money;
 
 /**
- * One way to pay an invoice online now, with the amounts it takes.
+ * One way to pay an invoice by card now, online or on a card reader, with the
+ * amounts it takes.
  */
 final readonly class OnlinePaymentOption
 {
@@ -22,6 +23,14 @@ final readonly class OnlinePaymentOption
         public Money $maximum,
         public Money $step,
     ) {}
+
+    /**
+     * The amount without what is left over after the last whole step.
+     */
+    public static function wholeSteps(Money $amount, Money $step): Money
+    {
+        return $amount->minus(Money::of($amount->amount->mod($step->amount)));
+    }
 
     public function allowsPart(): bool
     {

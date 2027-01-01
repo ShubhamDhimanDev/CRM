@@ -9,5 +9,11 @@ use SensitiveParameter;
  */
 final readonly class ChatFile
 {
-    public function __construct(#[SensitiveParameter] public string $contents) {}
+    /**
+     * @param  string|null  $type  The media type, from an app that did not say it with the message
+     */
+    public function __construct(
+        #[SensitiveParameter] public string $contents,
+        public ?string $type = null,
+    ) {}
 }

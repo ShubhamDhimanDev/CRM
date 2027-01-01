@@ -215,7 +215,7 @@ class CommunicationsServiceProvider extends ServiceProvider
             ), new NotificationType(
                 key: NotifyChatMessage::TYPE,
                 label: 'New chat message',
-                description: 'When a customer you look after writes in WhatsApp, once until the chat is read.',
+                description: 'When a customer you look after writes in WhatsApp or Messenger, once until the chat is read.',
                 channels: [NotificationChannel::Database, NotificationChannel::Mail, NotificationChannel::Push],
                 defaults: [NotificationChannel::Push],
             ));
@@ -336,7 +336,7 @@ class CommunicationsServiceProvider extends ServiceProvider
             ), new PermissionDefinition(
                 name: Chat::PERMISSION,
                 label: 'Read and answer chats',
-                description: 'Read the WhatsApp chats of the contacts they can see, and answer them.',
+                description: 'Read the WhatsApp and Messenger chats of the contacts they can see, and answer them.',
                 group: 'Communications',
                 defaultRoles: [DefaultRole::Admin->value, DefaultRole::Manager->value, DefaultRole::Agent->value],
             ), new PermissionDefinition(

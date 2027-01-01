@@ -14,4 +14,4 @@ Template: [guide.md](../templates/guide.md).
 | [Changelog](changelog.md)                                                 | What each release brings, and upgrade notes; 1.0.0 is a draft                                                        | current | 2026-12-28 |
 | [Add an action for Claude](add-an-action-for-claude.md)                   | Listing a new route for the MCP server, choosing its kind, testing it                                                | current | 2026-12-28 |
 | [Connect Claude to the admin panel](connect-claude-to-the-admin-panel.md) | Server steps, connecting in Claude, ending a connection                                                              | current | 2026-12-28 |
-| [Backups](backups.md)                                                     | Daily backups, their password, copies off the server, going back to one, moving to a new server                      | current | 2026-12-28 |
+| [Backups](backups.md)                                                     | Daily backups, their password, copies off the server, going back to one, moving to a new server                      | current | 2027-01-01 |

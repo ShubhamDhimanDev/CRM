@@ -185,7 +185,7 @@ it('shows the types of enabled modules with the user\'s effective choices', func
                     [
                         'key' => 'communications.chat_message',
                         'label' => 'New chat message',
-                        'description' => 'When a customer you look after writes in WhatsApp, once until the chat is read.',
+                        'description' => 'When a customer you look after writes in WhatsApp or Messenger, once until the chat is read.',
                         'inApp' => true,
                         'channels' => [
                             ['channel' => 'mail', 'enabled' => false, 'configurable' => true, 'mandatory' => false, 'available' => true],

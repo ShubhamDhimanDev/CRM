@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-31_
+_Last updated: 2027-01-01_
 
 - **Phase:** M0 and M1 (lead capture and pipeline) are built except the
   staging server, M2 (quotes, invoices, payments) is built, and M3 (automation, bookings,
@@ -36,8 +36,8 @@ _Last updated: 2026-12-31_
 - **Deferred to Phase 2:** MySQL CI job.
 - **Daily backups (2026-12-28):** built with a tested restore (TASK-0200, in review;
   [guide](guides/backups.md)). [ADR-0011](decisions/ADR-0011-backups-built-into-the-crm.md)
-  waits for the user. Backups stay on the server only for now (user decision
-  2026-12-28); a client install needs copies off it.
+  waits for the user. Copies off the server go to Amazon S3 once an account is connected
+  (TASK-0201, in review); not checked with a real one.
 - **Lead scoring and incomplete leads (2026-12-28):** built, in review (TASK-0210,
   TASK-0211). [DES-0021](designs/DES-0021-lead-scoring-incomplete-leads.md) approved.
 - **Follow-up emails (2026-12-29):** review requests, email sequences, win-back emails
@@ -59,10 +59,21 @@ _Last updated: 2026-12-31_
   (TASK-0390, in review). Off until an account is connected; tried with simulated reports only.
   Postmark is not confirmed by the user. [DES-0039](designs/DES-0039-email-delivery-tracking.md)
   waits for the user.
+- **More lead sources (2026-12-31):** #15 built, in review (TASK-0420, TASK-0421): lead forms
+  of Google Ads, and Messenger chats, which Google's Chat button on the business listing can
+  open. Off until connected; tried with simulated calls only.
+  [DES-0042](designs/DES-0042-more-lead-sources.md) waits for the user.
 - **Accounting sync (2026-12-30):** invoices, credit notes, payments and refunds go to Xero
   (#51, TASK-0350 and TASK-0351, in review). Xero is a user decision (2026-12-30). Built with
   simulated answers; a real account has to be connected to check it.
   [DES-0035](designs/DES-0035-accounting-sync-xero.md) waits for the user.
+- **Card reader payments (2027-01-01):** staff take a card payment in person from an invoice
+  (#47, TASK-0400 and TASK-0401, in review), on the readers of Stripe. Built with simulated
+  answers and off until a reader is chosen; a real account and reader have to check it.
+  [DES-0040](designs/DES-0040-card-reader-payments.md) waits for the user.
+- **Map of the jobs (2026-12-31):** the dispatch board on a Google map (#59, TASK-0410, in
+  review), built with simulated answers. Off until a Google account is connected.
+  [DES-0041](designs/DES-0041-dispatch-map.md) waits for the user.
 - **Requirements:**
   [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
   baseline (70 capabilities), approved 2026-12-10.
@@ -259,7 +270,7 @@ _Last updated: 2026-12-31_
   review). New routes need a line for it: [guide](guides/add-an-action-for-claude.md).
 - **Phase 2, technicians (2026-12-28):** the job sheet with checklist, photos and
   signature (#60, TASK-0220) and dispatch with vehicles and routes (#59, TASK-0221),
-  both in review. A map inside the CRM needs a Google Maps key.
+  both in review.
 - **Security reviews (2026-12-28):** M0 to M3, the Claude connection and the deploy
   (REV-0021 to REV-0025, tasks in review). One design choice and the
   new deploy key on the server wait for the user.

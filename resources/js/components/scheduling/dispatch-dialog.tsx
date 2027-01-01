@@ -10,6 +10,8 @@ type Props = {
     job: DispatchJob;
     technicianId: number;
     board: DispatchBoard;
+    /** Stays on the map afterwards. */
+    isOnMap?: boolean;
     onClose: () => void;
     onReturnFocus: () => void;
 };
@@ -19,12 +21,14 @@ export function DispatchDialog({
     job,
     technicianId,
     board,
+    isOnMap = false,
     onClose,
     onReturnFocus,
 }: Props) {
     const form = useForm({
         technician_id: String(technicianId),
         vehicle_id: job.vehicleId === null ? null : String(job.vehicleId),
+        on_map: isOnMap,
     });
     const chosen = board.technicians.find(
         ({ id }) => String(id) === form.data.technician_id,
@@ -39,6 +43,8 @@ export function DispatchDialog({
             onSubmit={() =>
                 form.submit(update(job.id), {
                     preserveScroll: true,
+                    // Keeps the page, and with it the map that is drawn.
+                    ...(isOnMap ? { only: ['board'] } : {}),
                     onSuccess: onClose,
                 })
             }
@@ -61,6 +67,7 @@ export function DispatchDialog({
                 onChange={(id) =>
                     // A vehicle was chosen for the technician before.
                     form.setData({
+                        ...form.data,
                         technician_id: id ?? '',
                         vehicle_id: null,
                     })

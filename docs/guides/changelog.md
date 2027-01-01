@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-26
-updated: 2026-12-31
+updated: 2027-01-01
 related: [TASK-0145, ADR-0008, PLAN-0001]
 tags: [release, changelog, versioning]
 ---
@@ -58,6 +58,11 @@ to come.
 - **WhatsApp:** customers write to the WhatsApp number of the business, staff read and answer
   on the page Chats, and somebody new becomes a lead. Works once a WhatsApp Business account
   is connected; Meta charges for some messages.
+- **Google Ads lead forms:** leads that people leave in an ad on Google come in like those of
+  Meta. Works once the key is entered in each lead form at Google.
+- **Messenger:** messages to the Facebook page come to the page Chats and can be answered there.
+  The Chat button of the Google business listing can open Messenger, WhatsApp or SMS. Works once
+  a Facebook page is connected.
 - **Conversion events:** the CRM can tell Meta which leads of its ads became qualified or
   bought. This sends customer data to Meta. Off until switched on under Admin, Leads,
   Conversion events, where it says what is sent.
@@ -88,6 +93,17 @@ to come.
   Xero every few minutes, with the customer. What Xero refuses shows on the invoice, with the
   reason. Off until Xero is connected and the sync is switched on under Admin, Commerce,
   Accounting sync. Payments entered in Xero do not come back.
+- **Map of the jobs:** the Dispatch page shows a day on a Google map, by technician and in
+  order. Off until Google Maps is connected under Admin, Integrations, Connections, with the
+  client's own Google account. Google charges above a free number of maps and addresses.
+
+### Card readers
+
+- **Card payments in person:** staff send the amount of an invoice to a card reader of Stripe, and
+  the CRM records the payment and sends the receipt. Off until Stripe is connected and a reader is
+  chosen under Admin, Commerce, Card readers. Only readers with their own internet connection work.
+- A Stripe connection made before needs write access to PaymentIntents and Terminal for its
+  restricted key, and the event `payment_intent.succeeded` for its webhook.
 
 ### Company accounts
 
@@ -162,7 +178,8 @@ to come.
 
 - Every day the database, the uploaded files and the settings of the server are backed
   up, encrypted when a password is set. Admins see the backups under Admin, Backups,
-  and are told when one fails. See [Backups](backups.md).
+  and are told when one fails. Encrypted copies go to Amazon S3 once an account is
+  connected. See [Backups](backups.md).
 
 ### Security
 

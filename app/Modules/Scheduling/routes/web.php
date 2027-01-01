@@ -39,6 +39,7 @@ Route::middleware(['auth', 'verified', 'module:'.SchedulingModule::key()])->name
 
         Route::get('calendar', [CalendarController::class, 'index'])->name('calendar');
         Route::get('dispatch', [DispatchController::class, 'index'])->name('dispatch');
+        Route::get('dispatch/map', [DispatchController::class, 'map'])->name('dispatch.map');
         Route::get('my-jobs', [CalendarController::class, 'myJobs'])->name('my-jobs');
 
         Route::prefix('bookings/{booking}')->whereNumber(['booking', 'photo'])->name('bookings.')->group(function (): void {

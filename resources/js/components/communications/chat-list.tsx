@@ -100,12 +100,12 @@ export function ChatList({
                                     >
                                         {chat.contact}
                                     </span>
-                                    <time
-                                        dateTime={chat.lastMessageAt}
-                                        className="shrink-0 text-xs text-muted-foreground"
-                                    >
-                                        {timeSince(chat.lastMessageAt)}
-                                    </time>
+                                    <span className="shrink-0 text-xs text-muted-foreground">
+                                        {chat.app},{' '}
+                                        <time dateTime={chat.lastMessageAt}>
+                                            {timeSince(chat.lastMessageAt)}
+                                        </time>
+                                    </span>
                                 </span>
                                 <span className="flex items-center justify-between gap-3">
                                     <span className="truncate text-muted-foreground">

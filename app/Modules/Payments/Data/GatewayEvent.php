@@ -20,6 +20,7 @@ final readonly class GatewayEvent
      * @param  string|null  $refundReference  The CRM's own id of a refund it asked for (`RefundRequest::$reference`)
      * @param  Money|null  $amount  What was paid or refunded
      * @param  string|null  $currency  Of the amount, an upper-case ISO 4217 code
+     * @param  string|null  $failureReason  Why a payment on a card reader failed, in words for the staff
      */
     public function __construct(
         public string $gateway,
@@ -31,5 +32,6 @@ final readonly class GatewayEvent
         public ?Money $amount = null,
         public ?string $currency = null,
         public ?string $refundReference = null,
+        public ?string $failureReason = null,
     ) {}
 }

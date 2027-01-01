@@ -28,7 +28,7 @@ class PaymentsModule implements ModuleDefinition
 
     public static function description(): string
     {
-        return 'Payments on invoices, entered by hand or made online.';
+        return 'Payments on invoices, entered by hand, made online or taken with a card reader.';
     }
 
     public static function icon(): string
