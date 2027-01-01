@@ -73,6 +73,7 @@ use App\Modules\Scheduling\Jobs\SendServiceReminder;
 use App\Modules\Scheduling\Listeners\NotifyTechnician;
 use App\Modules\Scheduling\MergeFields\BookingMergeFields;
 use App\Modules\Scheduling\MergeFields\ServiceMergeFields;
+use App\Modules\Scheduling\Models\AddressLocation;
 use App\Modules\Scheduling\Models\Booking;
 use App\Modules\Scheduling\Models\BookingPhoto;
 use App\Modules\Scheduling\Models\ServiceReminder;
@@ -84,6 +85,7 @@ use App\Modules\Scheduling\Policies\ServiceReminderPolicy;
 use App\Modules\Scheduling\Queries\BookingsOfDeal;
 use App\Modules\Scheduling\Queries\BookingView;
 use App\Modules\Scheduling\SchedulingModule;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
@@ -127,6 +129,10 @@ class SchedulingServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(PackSectionRegistry::class, function (PackSectionRegistry $sections): void {
             $sections->registerSettingsGroups(BusinessHoursSettings::class, BookingWindowsSettings::class, TechnicianDigestSettings::class, JobSheetSettings::class, ServiceRemindersSettings::class);
+        });
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('model:prune', ['--model' => [AddressLocation::class]])->dailyAt('03:25')->onOneServer();
         });
 
         $this->registerPages();
