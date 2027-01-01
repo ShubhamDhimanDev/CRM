@@ -12,6 +12,7 @@ use App\Modules\Integrations\Contracts\IntegrationRequestFailed;
 use App\Modules\Integrations\Data\ProviderField;
 use App\Modules\Integrations\Models\IntegrationConnection;
 use App\Modules\Integrations\Queries\ActiveConnection;
+use ArrayObject;
 use finfo;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -150,7 +151,8 @@ class MessengerChats implements ChatProvider
             throw new ChatFailed(__('Messenger did not give the file.'));
         }
 
-        $isTooLarge = false;
+        // Filled when the download is stopped for its size.
+        $tooLarge = new ArrayObject;
 
         try {
             $contents = $this->callProvider->handle(
@@ -160,10 +162,10 @@ class MessengerChats implements ChatProvider
                     ->accept('*/*')
                     ->timeout(60)
                     ->withoutRedirecting()
-                    ->withOptions(['progress' => function (int $total, int $loaded) use ($maxBytes, &$isTooLarge): void {
+                    ->withOptions(['progress' => function (int $total, int $loaded) use ($maxBytes, $tooLarge): void {
                         // Messenger does not say how large a file is.
                         if (max($total, $loaded) > $maxBytes) {
-                            $isTooLarge = true;
+                            $tooLarge->append(max($total, $loaded));
 
                             throw new RuntimeException('The download is stopped.');
                         }
@@ -171,7 +173,7 @@ class MessengerChats implements ChatProvider
                     ->get($fileId),
             )->body();
         } catch (IntegrationRequestFailed $exception) {
-            throw $isTooLarge
+            throw $tooLarge->count() > 0
                 ? $this->tooLarge($maxBytes)
                 : new ChatFailed(__('Messenger did not give the file.'), canRetry: $exception->isOutage());
         }
