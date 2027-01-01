@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-26
-updated: 2026-12-30
+updated: 2027-01-01
 related: [TASK-0145, ADR-0008, PLAN-0001]
 tags: [release, changelog, versioning]
 ---
@@ -85,6 +85,14 @@ to come.
   Xero every few minutes, with the customer. What Xero refuses shows on the invoice, with the
   reason. Off until Xero is connected and the sync is switched on under Admin, Commerce,
   Accounting sync. Payments entered in Xero do not come back.
+
+### Card readers
+
+- **Card payments in person:** staff send the amount of an invoice to a card reader of Stripe, and
+  the CRM records the payment and sends the receipt. Off until Stripe is connected and a reader is
+  chosen under Admin, Commerce, Card readers. Only readers with their own internet connection work.
+- A Stripe connection made before needs write access to PaymentIntents and Terminal for its
+  restricted key, and the event `payment_intent.succeeded` for its webhook.
 
 ### Company accounts
 

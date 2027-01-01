@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Billing\Data\Settings\InvoicingSettings;
+use App\Modules\Payments\Data\Settings\CardReaderSettings;
 use App\Modules\Payments\Data\Settings\OnlinePaymentSettings;
 use App\Modules\Platform\Actions\UpdateSettings;
 use App\Modules\Platform\Contracts\Settings;
@@ -24,6 +25,7 @@ dataset('commerce settings pages', [
     'quotes' => ['quotes/settings/defaults', QuoteDefaultsSettings::class, ['valid_days' => 10, 'intro' => 'Hello', 'terms' => null]],
     'invoices' => ['billing/settings/invoicing', InvoicingSettings::class, ['trigger' => 'manual', 'auto_mode' => 'issue_and_send']],
     'online payments' => ['payments/settings/online', OnlinePaymentSettings::class, ['allow_partial' => false, 'minimum_partial_amount' => '25.50']],
+    'card readers' => ['payments/settings/card-readers', CardReaderSettings::class, ['readers' => [['id' => 'tmr_1', 'name' => 'Front desk']]]],
     'documents' => ['platform/settings/documents', DocumentSettings::class, ['paper_size' => 'letter', 'footer_text' => 'ABN 12 345']],
 ]);
 
@@ -70,6 +72,9 @@ it('refuses a value that cannot be right', function (string $page, string $group
     'unknown thing to do with it' => ['billing/settings/invoicing', InvoicingSettings::class, ['auto_mode' => null], 'auto_mode'],
     'least amount below zero' => ['payments/settings/online', OnlinePaymentSettings::class, ['minimum_partial_amount' => '-1'], 'minimum_partial_amount'],
     'least amount with a currency' => ['payments/settings/online', OnlinePaymentSettings::class, ['minimum_partial_amount' => '$5'], 'minimum_partial_amount'],
+    'card reader without a name' => ['payments/settings/card-readers', CardReaderSettings::class, ['readers' => [['id' => 'tmr_1', 'name' => '']]], 'readers.0.name'],
+    'card reader chosen twice' => ['payments/settings/card-readers', CardReaderSettings::class, ['readers' => [['id' => 'tmr_1', 'name' => 'A'], ['id' => 'tmr_1', 'name' => 'B']]], 'readers.0.id'],
+    'card reader with a path as its id' => ['payments/settings/card-readers', CardReaderSettings::class, ['readers' => [['id' => '../refunds', 'name' => 'A']]], 'readers.0.id'],
     'unknown paper size' => ['platform/settings/documents', DocumentSettings::class, ['paper_size' => 'a5'], 'paper_size'],
     'footer that does not fit' => ['platform/settings/documents', DocumentSettings::class, ['footer_text' => str_repeat('a', 301)], 'footer_text'],
 ]);
@@ -83,6 +88,7 @@ it('goes away with its module', function (string $page, array $modules) {
     'quotes' => ['quotes/settings/defaults', ['quotes', 'billing', 'payments', 'accounting']],
     'invoices' => ['billing/settings/invoicing', ['billing', 'payments', 'accounting']],
     'online payments' => ['payments/settings/online', ['payments', 'accounting']],
+    'card readers' => ['payments/settings/card-readers', ['payments', 'accounting']],
 ]);
 
 it('offers an invoice after a job only while there are jobs', function () {

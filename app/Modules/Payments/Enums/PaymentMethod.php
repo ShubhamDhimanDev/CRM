@@ -4,7 +4,8 @@ namespace App\Modules\Payments\Enums;
 
 /**
  * How a customer paid (DES-0011 "Payments"). `online` comes from a gateway;
- * the others are entered by hand.
+ * the others are entered by hand. `card_terminal` can be both: with a gateway
+ * it came through a card reader of the CRM (DES-0040).
  */
 enum PaymentMethod: string
 {

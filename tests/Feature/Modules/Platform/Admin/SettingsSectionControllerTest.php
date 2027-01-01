@@ -92,6 +92,7 @@ it('shows a section with its values and the admin menu from the registry', funct
             ['key' => 'quotes.defaults', 'label' => 'Quotes', 'href' => '/admin/quotes/settings/defaults', 'confirmsPassword' => false],
             ['key' => 'billing.invoicing', 'label' => 'Invoices', 'href' => '/admin/billing/settings/invoicing', 'confirmsPassword' => false],
             ['key' => 'payments.online', 'label' => 'Online payments', 'href' => '/admin/payments/settings/online', 'confirmsPassword' => false],
+            ['key' => 'payments.card_readers', 'label' => 'Card readers', 'href' => '/admin/payments/settings/card-readers', 'confirmsPassword' => false],
             ['key' => 'accounting.sync', 'label' => 'Accounting sync', 'href' => '/admin/accounting/settings/sync', 'confirmsPassword' => false],
         ]);
 });

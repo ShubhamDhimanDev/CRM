@@ -247,6 +247,11 @@ export type InvoicingSettingsValues = {
     auto_mode: string;
 };
 
+/** A card reader staff may use, with the name they read. */
+export type CardReader = { id: string; name: string };
+
+export type CardReaderSettingsValues = { readers: CardReader[] };
+
 export type OnlinePaymentSettingsValues = {
     allow_partial: boolean;
     /** Null for the smallest amount the payment provider accepts. */
