@@ -19,6 +19,8 @@ final class RecordActions
 
     private const string FILE = 'A file to download in the browser.';
 
+    private const string WRITES_ITSELF = 'Sends the record to another AI service, which costs money. Claude can read it and write this itself.';
+
     private const string LOGIN = 'The login of the person, which they change themselves.';
 
     /**
@@ -45,6 +47,9 @@ final class RecordActions
         'platform.exports.download' => self::FILE,
         'platform.imports.report' => self::FILE,
         'communications.emails.content' => 'The email as a web page. Its text is in the conversation.',
+        'ai.deals.summary' => self::WRITES_ITSELF,
+        'ai.chats.draft' => self::WRITES_ITSELF,
+        'ai.emails.draft' => self::WRITES_ITSELF,
         'pipelines.board.index' => 'Only leads to the board of the default pipeline.',
         'integrations.oauth.redirect' => 'Part of a sign-in at the provider, in the browser.',
         'integrations.oauth.callback' => 'Part of a sign-in at the provider, in the browser.',

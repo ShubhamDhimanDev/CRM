@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { email as draftAnswer } from '@/actions/App/Modules/Ai/Http/Controllers/ReplyDraftController';
 import {
     answer,
     show,
@@ -179,6 +180,7 @@ export function EmailThread({
                             dialog === 'reply' ? 'Reply' : 'Reply to everybody'
                         }
                         action={answer(thread.id)}
+                        draftRoute={draftAnswer(thread.id)}
                         to={toField(thread.answer.to)}
                         cc={
                             dialog === 'reply-all'

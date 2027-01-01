@@ -4,10 +4,14 @@ namespace App\Modules\Integrations\Providers;
 
 use App\Modules\Accounting\Contracts\AccountingSystem;
 use App\Modules\Activities\Contracts\TelephonyProvider;
+use App\Modules\Ai\Contracts\TextModel;
 use App\Modules\Communications\Actions\ConnectMailbox;
 use App\Modules\Communications\Contracts\ChatProvider;
 use App\Modules\Communications\Contracts\MailboxProvider;
 use App\Modules\Communications\Contracts\MessageChannel;
+use App\Modules\Integrations\Adapters\Anthropic\AnthropicApi;
+use App\Modules\Integrations\Adapters\Anthropic\AnthropicConnectionChecker;
+use App\Modules\Integrations\Adapters\Anthropic\AnthropicTextModel;
 use App\Modules\Integrations\Adapters\Captcha\RecaptchaCaptcha;
 use App\Modules\Integrations\Adapters\Captcha\TurnstileCaptcha;
 use App\Modules\Integrations\Adapters\Google\GmailMailbox;
@@ -122,7 +126,7 @@ class IntegrationsServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(ProviderRegistry::class, function (ProviderRegistry $providers): void {
-            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->phoneServices(), ...$this->messagingApps(), ...$this->accountingSystems());
+            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->phoneServices(), ...$this->messagingApps(), ...$this->accountingSystems(), ...$this->aiServices());
         });
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
@@ -371,6 +375,27 @@ class IntegrationsServiceProvider extends ServiceProvider
                 oauth: XeroOAuth::class,
                 setupSteps: XeroOAuth::setupSteps(),
                 accountNoun: 'organisation',
+            ),
+        ];
+    }
+
+    /**
+     * The services that write summaries and drafts (#70).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function aiServices(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: AnthropicApi::KEY,
+                label: AnthropicApi::LABEL,
+                description: 'Sums up deals and drafts answers to customers when somebody asks for it. Sends customer data to Anthropic.',
+                fields: AnthropicApi::fields(),
+                capabilities: [TextModel::class => AnthropicTextModel::class],
+                module: 'ai',
+                checker: AnthropicConnectionChecker::class,
+                setupSteps: AnthropicApi::setupSteps(),
             ),
         ];
     }

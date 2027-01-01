@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { InvoiceSyncPanel } from '@/components/accounting/invoice-sync-panel';
+import { DealSummaryPanel } from '@/components/ai/deal-summary-panel';
 import { ScheduledStepsPanel } from '@/components/automation/scheduled-steps-panel';
 import { CompanyCreditPanel } from '@/components/billing/company-credit-panel';
 import { DealInvoicesPanel } from '@/components/billing/deal-invoices-panel';
@@ -29,6 +30,7 @@ type PanelComponent = ComponentType<Record<string, unknown>>;
 /** Each panel's props come from its own module's server code. */
 const components: Record<string, PanelComponent> = {
     'accounting/invoice-sync': InvoiceSyncPanel as unknown as PanelComponent,
+    'ai/deal-summary': DealSummaryPanel as unknown as PanelComponent,
     'automation/scheduled-steps':
         ScheduledStepsPanel as unknown as PanelComponent,
     'billing/company-credit': CompanyCreditPanel as unknown as PanelComponent,

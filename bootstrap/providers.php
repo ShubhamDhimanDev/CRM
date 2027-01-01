@@ -2,6 +2,7 @@
 
 use App\Modules\Accounting\Providers\AccountingServiceProvider;
 use App\Modules\Activities\Providers\ActivitiesServiceProvider;
+use App\Modules\Ai\Providers\AiServiceProvider;
 use App\Modules\Assistant\Providers\AssistantServiceProvider;
 use App\Modules\Automation\Providers\AutomationServiceProvider;
 use App\Modules\Billing\Providers\BillingServiceProvider;
@@ -46,5 +47,6 @@ return [
     AccountingServiceProvider::class,
     ReportingServiceProvider::class,
     PortalServiceProvider::class,
+    AiServiceProvider::class,
     AssistantServiceProvider::class,
 ];

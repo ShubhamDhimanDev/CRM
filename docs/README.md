@@ -6,7 +6,7 @@ stands. **Read [RULES.md](RULES.md) before creating or editing anything in
 
 ## Current status
 
-_Last updated: 2026-12-30_
+_Last updated: 2026-12-31_
 
 - **Phase:** M0 and M1 (lead capture and pipeline) are built except the
   staging server, M2 (quotes, invoices, payments) is built, and M3 (automation, bookings,
@@ -59,6 +59,10 @@ _Last updated: 2026-12-30_
   (#51, TASK-0350 and TASK-0351, in review). Xero is a user decision (2026-12-30). Built with
   simulated answers; a real account has to be connected to check it.
   [DES-0035](designs/DES-0035-accounting-sync-xero.md) waits for the user.
+- **AI summaries (2026-12-31):** Claude sums up deals and drafts answers to chats and emails (#70,
+  TASK-0450 and TASK-0451, in review). Off until an account is connected; tried with simulated
+  answers only. It sends customer data to Anthropic.
+  [DES-0045](designs/DES-0045-ai-summaries-reply-drafts.md) waits for the user.
 - **Requirements:**
   [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
   baseline (70 capabilities), approved 2026-12-10.

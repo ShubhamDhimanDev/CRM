@@ -1,5 +1,6 @@
 export type * from './access';
 export type * from './accounting';
+export type * from './ai';
 export type * from './assistant';
 export type * from './auth';
 export type * from './automation';

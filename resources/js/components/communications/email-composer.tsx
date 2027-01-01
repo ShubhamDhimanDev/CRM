@@ -4,6 +4,7 @@ import { template as templateText } from '@/actions/App/Modules/Communications/H
 import { FormDialog } from '@/components/admin/form-dialog';
 import { FormField } from '@/components/admin/form-field';
 import { SelectField } from '@/components/admin/select-field';
+import { DraftReply } from '@/components/ai/draft-reply';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { EMAIL_LIMITS } from '@/lib/emails';
@@ -22,6 +23,8 @@ type Props = {
     hasSubject?: boolean;
     /** Texts to start from, filled in for the record. */
     templates?: { record: TimelineRecord; options: ListOption[] };
+    /** Where AI drafts the text; only for an answer. */
+    draftRoute?: RouteDefinition<'post'>;
     onClose: () => void;
     onReturnFocus: () => void;
 };
@@ -45,6 +48,7 @@ export function EmailComposer({
     cc = '',
     hasSubject = false,
     templates,
+    draftRoute,
     onClose,
     onReturnFocus,
 }: Props) {
@@ -191,6 +195,13 @@ export function EmailComposer({
                     }
                 />
             </FormField>
+            {draftRoute && (
+                <DraftReply
+                    route={draftRoute}
+                    text={form.data.text}
+                    onChange={(text) => form.setData('text', text)}
+                />
+            )}
             <FormField
                 id="email-files"
                 label="Files (optional)"

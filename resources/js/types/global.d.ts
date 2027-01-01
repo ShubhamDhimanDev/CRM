@@ -16,6 +16,8 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             /** The customer portal, on the pages behind a public link only. */
             portalUrl?: string | null;
+            /** Whether AI can draft answers; on pages with a composer only (DES-0045). */
+            canDraftReplies?: boolean;
             /** Signed-in pages only (TASK-0018). */
             navigation?: Navigation;
             /** Enabled module keys; signed-in pages only. */
