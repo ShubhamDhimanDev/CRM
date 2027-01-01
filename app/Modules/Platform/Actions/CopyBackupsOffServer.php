@@ -11,7 +11,8 @@ use Throwable;
 /**
  * Copies every encrypted backup that is not there yet to the storage off
  * the server (TASK-0200, TASK-0201), so a copy that failed is made up for by
- * the next run. Does nothing when none is set up.
+ * the next run. Does nothing when none is
+ * set up, or when the administrators keep the backups on this server only.
  */
 class CopyBackupsOffServer
 {
@@ -26,7 +27,7 @@ class CopyBackupsOffServer
      */
     public function handle(): void
     {
-        if (! $this->offServerDisk->isSetUp()) {
+        if (! $this->offServerDisk->takesCopies()) {
             return;
         }
 

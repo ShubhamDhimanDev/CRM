@@ -223,7 +223,7 @@ shared kernel (`App\Models\User`, Fortify actions, `App\Concerns`).
 | **billing**        | H        | H          | H             | H        | H          | H         | H              | H, E      |       | H      | E          | -       |          |           |              |
 | **payments**       | H        | H          | H             | H        | H          |           |                |           |       |        |            | H       | -        |           |              |
 | **reporting**      | H        |            |               | H        | H          |           |                | H         | H     | G      | G          | G       | G        | -         |              |
-| **integrations**   | H        |            | H             |          |            |           | H              |           | H     |        |            |         | G        |           | -            |
+| **integrations**   | H        |            | H             |          |            |           | H              |           | H     |        | G          |         | G        |           | -            |
 
 Layers (every edge points down, so the graph is acyclic):
 

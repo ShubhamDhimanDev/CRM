@@ -1,9 +1,10 @@
-import { Form, Head, usePoll } from '@inertiajs/react';
+import { Form, Head, router, usePoll } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
     index,
     store,
+    update,
 } from '@/actions/App/Modules/Platform/Http/Controllers/Admin/BackupController';
 import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
@@ -65,9 +66,6 @@ export default function Backups({
                     {status.dailyTime === null
                         ? 'The daily backup is switched off.'
                         : `Made every day at ${time.format(new Date(status.dailyTime))}.`}{' '}
-                    {status.leavesServer
-                        ? 'Encrypted backups are also copied off this server.'
-                        : 'They are kept on this server only, so they are lost if the server is. Amazon S3 under Connections keeps copies elsewhere.'}{' '}
                     Going back to a backup is done on the server.
                 </p>
 
@@ -90,6 +88,8 @@ export default function Backups({
                 </Form>
             </div>
 
+            <PlaceChoice status={status} />
+
             {backups.length === 0 ? (
                 <EmptyState
                     title="No backups yet"
@@ -110,6 +110,89 @@ export default function Backups({
                 </ul>
             )}
         </>
+    );
+}
+
+/** S3 is optional: the backups always stay here, and can also go there. */
+function PlaceChoice({ status }: { status: BackupStatus }) {
+    const [isSaving, setIsSaving] = useState(false);
+    const isLocked = status.isPlaceFixed || !status.canLeaveServer;
+
+    const choose = (copyOffServer: boolean) =>
+        router.put(
+            update(),
+            { copy_off_server: copyOffServer },
+            {
+                preserveScroll: true,
+                onStart: () => setIsSaving(true),
+                onFinish: () => setIsSaving(false),
+            },
+        );
+
+    return (
+        <fieldset className="space-y-3 rounded-md border bg-card p-4 text-sm">
+            <legend className="sr-only">Where backups are kept</legend>
+            <p className="font-medium" aria-hidden="true">
+                Where backups are kept
+            </p>
+            <PlaceOption
+                label="On this server only"
+                help="Lost if the server is lost."
+                checked={!status.leavesServer}
+                disabled={isSaving || isLocked}
+                onChoose={() => choose(false)}
+            />
+            <PlaceOption
+                label="On this server and in Amazon S3"
+                help={
+                    status.isPlaceFixed
+                        ? 'The settings of the server send the copies to a storage of their own.'
+                        : status.canLeaveServer
+                          ? 'Encrypted backups are also copied there.'
+                          : 'Optional. Connect Amazon S3 under Connections to choose this.'
+                }
+                checked={status.leavesServer}
+                disabled={isSaving || isLocked}
+                onChoose={() => choose(true)}
+            />
+        </fieldset>
+    );
+}
+
+function PlaceOption({
+    label,
+    help,
+    checked,
+    disabled,
+    onChoose,
+}: {
+    label: string;
+    help: string;
+    checked: boolean;
+    disabled: boolean;
+    onChoose: () => void;
+}) {
+    const id = useId();
+
+    return (
+        <div className="flex items-start gap-3">
+            <input
+                type="radio"
+                id={id}
+                name="place"
+                className="mt-0.5 size-4 accent-primary"
+                checked={checked}
+                disabled={disabled}
+                aria-describedby={`${id}-help`}
+                onChange={onChoose}
+            />
+            <div>
+                <label htmlFor={id}>{label}</label>
+                <p id={`${id}-help`} className="text-muted-foreground">
+                    {help}
+                </p>
+            </div>
+        </div>
     );
 }
 

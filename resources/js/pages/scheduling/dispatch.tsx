@@ -1,30 +1,23 @@
-import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Head, setLayoutProps } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { index } from '@/actions/App/Modules/Scheduling/Http/Controllers/DispatchController';
 import { EmptyState } from '@/components/empty-state';
-import Heading from '@/components/heading';
 import { DispatchColumn } from '@/components/scheduling/dispatch-column';
 import { DispatchDialog } from '@/components/scheduling/dispatch-dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DispatchHeader } from '@/components/scheduling/dispatch-header';
 import type { DispatchJob, DispatchPageProps } from '@/types';
 
-const visitOptions = {
-    only: ['board'],
-    preserveState: true,
-    preserveScroll: true,
-    replace: true,
-};
-
 /** Who does which job of a day, and with which vehicle (DES-0022). */
-export default function DispatchPage({ board }: DispatchPageProps) {
+export default function DispatchPage({
+    board,
+    hasMap,
+    connectMapUrl,
+}: DispatchPageProps) {
     const [sending, setSending] = useState<{
         job: DispatchJob;
         technicianId: number;
     } | null>(null);
     const heading = useRef<HTMLDivElement>(null);
-    const at = (date: string) => index({ query: { date } });
 
     setLayoutProps({ breadcrumbs: [{ title: 'Dispatch', href: index() }] });
 
@@ -32,61 +25,13 @@ export default function DispatchPage({ board }: DispatchPageProps) {
         <>
             <Head title="Dispatch" />
             <div className="space-y-4 px-4 py-5 md:px-6">
-                <div className="page-header justify-between">
-                    <div
-                        ref={heading}
-                        tabIndex={-1}
-                        aria-live="polite"
-                        className="outline-none"
-                    >
-                        <Heading title="Dispatch" description={board.label} />
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Button variant="outline" size="sm" asChild>
-                            <Link
-                                href={at(board.previous)}
-                                {...visitOptions}
-                                aria-label="Previous day"
-                            >
-                                <ChevronLeft aria-hidden="true" />
-                            </Link>
-                        </Button>
-                        <Button variant="outline" size="sm" asChild>
-                            <Link href={at(board.today)} {...visitOptions}>
-                                Today
-                            </Link>
-                        </Button>
-                        <Button variant="outline" size="sm" asChild>
-                            <Link
-                                href={at(board.next)}
-                                {...visitOptions}
-                                aria-label="Next day"
-                            >
-                                <ChevronRight aria-hidden="true" />
-                            </Link>
-                        </Button>
-                        <Input
-                            key={board.date}
-                            type="date"
-                            aria-label="Go to a day"
-                            defaultValue={board.date}
-                            className="h-9 w-40"
-                            // While typing, the browser reports half a date too.
-                            onBlur={(event) => {
-                                const { value } = event.target;
-
-                                if (value && value !== board.date) {
-                                    router.visit(at(value), visitOptions);
-                                }
-                            }}
-                            onKeyDown={(event) => {
-                                if (event.key === 'Enter') {
-                                    event.currentTarget.blur();
-                                }
-                            }}
-                        />
-                    </div>
-                </div>
+                <DispatchHeader
+                    board={board}
+                    view="list"
+                    hasMap={hasMap}
+                    connectMapUrl={connectMapUrl}
+                    headingRef={heading}
+                />
 
                 {board.technicians.length === 0 ? (
                     <EmptyState

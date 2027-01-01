@@ -5,7 +5,7 @@ type: guide
 status: current
 owner: devops-engineer
 created: 2026-12-28
-updated: 2026-12-31
+updated: 2027-01-01
 related: [TASK-0200, TASK-0201, ADR-0011, ADR-0007]
 tags: [backups, restore, operations]
 ---
@@ -54,6 +54,9 @@ the Claude connection and `.env`. No web address leads to it.
 - Each daily or requested backup is copied, along with any that is missing there. The
   backup before a deploy follows with the next daily run, so storage that is down does not
   stop a deploy.
+- S3 is optional. Under Admin, Backups, administrators choose "On this server only" or
+  "On this server and in Amazon S3"; a connected bucket is used unless they choose the
+  first. Copies that are already there then stay, and can still be restored.
 - The copies are kept as long as the ones on the server. Other files in the bucket are
   not touched.
 - A copy that fails counts as a failed backup: it shows on the page, and people are told.

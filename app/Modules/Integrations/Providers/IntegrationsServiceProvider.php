@@ -14,6 +14,8 @@ use App\Modules\Integrations\Adapters\Google\GmailMailbox;
 use App\Modules\Integrations\Adapters\Google\GoogleApi;
 use App\Modules\Integrations\Adapters\Google\GoogleConnectionChecker;
 use App\Modules\Integrations\Adapters\Google\GoogleWorkspaceOAuth;
+use App\Modules\Integrations\Adapters\GoogleMaps\GoogleMaps;
+use App\Modules\Integrations\Adapters\GoogleMaps\GoogleMapsConnectionChecker;
 use App\Modules\Integrations\Adapters\Meta\MetaConnectionChecker;
 use App\Modules\Integrations\Adapters\Meta\MetaConversions;
 use App\Modules\Integrations\Adapters\Meta\MetaConversionsChecker;
@@ -69,6 +71,7 @@ use App\Modules\Platform\Enums\AdminGroup;
 use App\Modules\Platform\Enums\DefaultRole;
 use App\Modules\Platform\Enums\NavigationArea;
 use App\Modules\Platform\Enums\QueueName;
+use App\Modules\Scheduling\Contracts\MapProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -125,7 +128,7 @@ class IntegrationsServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(ProviderRegistry::class, function (ProviderRegistry $providers): void {
-            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->phoneServices(), ...$this->messagingApps(), ...$this->accountingSystems(), ...$this->backupStorage());
+            $providers->register(...$this->captchaProviders(), ...$this->adPlatforms(), ...$this->paymentGateways(), ...$this->mailboxes(), ...$this->phoneServices(), ...$this->messagingApps(), ...$this->accountingSystems(), ...$this->backupStorage(), ...$this->maps());
         });
 
         $this->callAfterResolving(PermissionRegistry::class, function (PermissionRegistry $permissions): void {
@@ -394,6 +397,27 @@ class IntegrationsServiceProvider extends ServiceProvider
                 capabilities: [BackupStorage::class => S3Backups::class],
                 checker: S3ConnectionChecker::class,
                 setupSteps: S3Backups::setupSteps(),
+            ),
+        ];
+    }
+
+    /**
+     * The map of the dispatch board (#59).
+     *
+     * @return list<ProviderDefinition>
+     */
+    private function maps(): array
+    {
+        return [
+            new ProviderDefinition(
+                key: GoogleMaps::KEY,
+                label: GoogleMaps::LABEL,
+                description: 'Shows the jobs of a day on a map on the Dispatch page. Sends the addresses of jobs to Google.',
+                fields: GoogleMaps::fields(),
+                capabilities: [MapProvider::class => GoogleMaps::class],
+                module: 'scheduling',
+                checker: GoogleMapsConnectionChecker::class,
+                setupSteps: GoogleMaps::setupSteps(),
             ),
         ];
     }

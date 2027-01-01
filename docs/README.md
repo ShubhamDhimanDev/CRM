@@ -59,6 +59,9 @@ _Last updated: 2026-12-31_
   (#51, TASK-0350 and TASK-0351, in review). Xero is a user decision (2026-12-30). Built with
   simulated answers; a real account has to be connected to check it.
   [DES-0035](designs/DES-0035-accounting-sync-xero.md) waits for the user.
+- **Map of the jobs (2026-12-31):** the dispatch board on a Google map (#59, TASK-0410, in
+  review), built with simulated answers. Off until a Google account is connected.
+  [DES-0041](designs/DES-0041-dispatch-map.md) waits for the user.
 - **Requirements:**
   [REQ-0001](requirements/REQ-0001-universal-crm-baseline.md) universal CRM
   baseline (70 capabilities), approved 2026-12-10.
@@ -255,7 +258,7 @@ _Last updated: 2026-12-31_
   review). New routes need a line for it: [guide](guides/add-an-action-for-claude.md).
 - **Phase 2, technicians (2026-12-28):** the job sheet with checklist, photos and
   signature (#60, TASK-0220) and dispatch with vehicles and routes (#59, TASK-0221),
-  both in review. A map inside the CRM needs a Google Maps key.
+  both in review.
 - **Security reviews (2026-12-28):** M0 to M3, the Claude connection and the deploy
   (REV-0021 to REV-0025, tasks in review). One design choice and the
   new deploy key on the server wait for the user.

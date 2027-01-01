@@ -241,3 +241,28 @@ it('is offered under Connections and shows on the backups page', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('status.leavesServer', true));
     actingAs($admin)->get(route('integrations.connections.index'))->assertOk()->assertSee('Amazon S3')->assertDontSee('secret-key');
 });
+
+it('keeps the backups on the server when the administrator chooses so, and can still get older copies back', function () {
+    CrmRelease::factory()->installed(config('crm.version'))->create();
+    ($this->connect)();
+    artisan('crm:backup')->assertSuccessful();
+    $copied = ($this->newest)()->name();
+    $admin = staffMember(DefaultRole::Admin);
+
+    actingAs($admin)->put(route('platform.backups.update'), ['copy_off_server' => false])->assertRedirect(route('platform.backups.index'));
+    actingAs($admin)->get(route('platform.backups.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('status.leavesServer', false)->where('status.canLeaveServer', true));
+    File::deleteDirectory("{$this->storage}/app/backups");
+    $this->travel(1)->minutes();
+    artisan('crm:backup')->assertSuccessful();
+
+    expect(array_keys($this->s3->objects))->toBe([$copied])
+        ->and(($this->newest)()->isCopiedOffServer)->toBeFalse();
+
+    artisan('crm:restore', ['backup' => $copied, '--force' => true])->assertSuccessful();
+});
+
+it('lets only those who manage backups choose where they are kept', function () {
+    actingAs(staffMember(DefaultRole::Agent))->put(route('platform.backups.update'), ['copy_off_server' => false])->assertForbidden();
+    actingAs(staffMember(DefaultRole::Admin))->put(route('platform.backups.update'), ['copy_off_server' => 'maybe'])->assertInvalid('copy_off_server');
+});

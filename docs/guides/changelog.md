@@ -85,6 +85,9 @@ to come.
   Xero every few minutes, with the customer. What Xero refuses shows on the invoice, with the
   reason. Off until Xero is connected and the sync is switched on under Admin, Commerce,
   Accounting sync. Payments entered in Xero do not come back.
+- **Map of the jobs:** the Dispatch page shows a day on a Google map, by technician and in
+  order. Off until Google Maps is connected under Admin, Integrations, Connections, with the
+  client's own Google account. Google charges above a free number of maps and addresses.
 
 ### Company accounts
 

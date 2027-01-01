@@ -124,7 +124,7 @@ class DispatchBoard
     /**
      * The address of the business, where the day starts.
      */
-    private function origin(): ?string
+    public function origin(): ?string
     {
         $address = $this->settings->get(BusinessSettings::class)->address;
         $parts = array_filter([...$address['lines'], trim("{$address['locality']} {$address['region']} {$address['postcode']}")], fn (string $part): bool => $part !== '');

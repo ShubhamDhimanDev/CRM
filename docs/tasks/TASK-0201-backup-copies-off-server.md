@@ -8,7 +8,7 @@ priority: high
 plan: none
 depends_on: [TASK-0200]
 created: 2026-12-31
-updated: 2026-12-31
+updated: 2027-01-01
 related: [REQ-0001, ADR-0011, DES-0004]
 tags: [backups, storage, s3, phase-2]
 ---
@@ -25,6 +25,7 @@ The rest of #68: an administrator connects storage, and encrypted backups are co
 - [x] Encrypted backups are copied there, old copies are deleted, and a missing copy is made up for.
 - [x] A backup that is only there can be restored.
 - [x] A failure says what is wrong, without the keys.
+- [x] Administrators choose on the Backups page between this server only and also Amazon S3.
 - [x] Without a connection nothing leaves the server.
 - [ ] Checked with a real Amazon account.
 
@@ -46,6 +47,7 @@ The rest of #68: an administrator connects storage, and encrypted backups are co
 <!-- Append-only. Newest at the bottom. Format: - YYYY-MM-DD - <agent> - <what happened> -->
 
 - 2026-12-31 - main session - created and built. Checked by tests with simulated answers, and with a 60 MB file sent to and fetched from a test server that speaks S3, not with a real account.
+- 2027-01-01 - user - the storage has to be optional: on the local server, or S3 if wanted. Added the choice to the Backups page.
 
 ## Outcome
 

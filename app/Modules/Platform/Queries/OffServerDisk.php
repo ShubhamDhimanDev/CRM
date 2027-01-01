@@ -3,7 +3,9 @@
 namespace App\Modules\Platform\Queries;
 
 use App\Modules\Platform\Contracts\BackupStorage;
+use App\Modules\Platform\Contracts\Settings;
 use App\Modules\Platform\Data\BackupNotPossible;
+use App\Modules\Platform\Data\Settings\BackupSettings;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
@@ -16,15 +18,36 @@ use Throwable;
  */
 class OffServerDisk
 {
-    public function __construct(private readonly Container $container) {}
+    public function __construct(
+        private readonly Container $container,
+        private readonly Settings $settings,
+    ) {}
 
     public function isSetUp(): bool
     {
-        return $this->configuredName() !== null || $this->connectedStorage() !== null;
+        return $this->isFixed() || $this->connectedStorage() !== null;
     }
 
     /**
-     * Null when nothing is set up.
+     * Whether the server decides with `BACKUP_DISK`, and nobody can choose.
+     */
+    public function isFixed(): bool
+    {
+        return $this->configuredName() !== null;
+    }
+
+    /**
+     * Whether new backups are copied: a storage is set up and the
+     * administrators did not choose to keep them on this server only.
+     */
+    public function takesCopies(): bool
+    {
+        return $this->isFixed() || ($this->settings->get(BackupSettings::class)->copy_off_server && $this->connectedStorage() !== null);
+    }
+
+    /**
+     * Also gives the storage when no new backups are copied to it, to get an
+     * older one back. Null when nothing is set up.
      *
      * @throws BackupNotPossible
      */
